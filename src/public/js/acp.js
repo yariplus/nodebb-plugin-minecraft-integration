@@ -1,6 +1,6 @@
 /* globals app, ajaxify, config, requirejs, socket, $ */
 
-define('admin/plugins/minecraft-integration', ['settings', 'translator'], function (settings, translator) {
+define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts'], function (settings, translator, alerts) {
   var miACP = {}
   var $form
   var $tabServers
@@ -12,8 +12,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator'], functi
   var $serverList
   var $serverTemplate
 
-  const $avatarCDN = $('[name="avatarCDN"]')
-  const $avatarVariables = $('#avatarVariables')
+  let $avatarCDN
+  let $avatarVariables
 
   function log (memo, object) {
     if (typeof memo === 'object') {
@@ -24,8 +24,22 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator'], functi
     }
   }
 
+  // NodeBB only translates admin/* namespaces when rendering ACP pages on the
+  // server, so the [[mi:...]] keys in the page are translated here first.
   miACP.init = function () {
+    const $root = $('#minecraft-integration-admin')
+
+    translator.translate($root.html(), html => {
+      $root.html(html)
+      init()
+    })
+  }
+
+  function init () {
     log('Loading admin data...')
+
+    $avatarCDN = $('[name="avatarCDN"]')
+    $avatarVariables = $('#avatarVariables')
 
     $form = $('#minecraft-integration')
     $tabServers = $('#mi-tab-servers')
@@ -182,9 +196,9 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator'], functi
 
         socket.emit('admin.MinecraftIntegration.setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err) {
           if (err) {
-            app.alertError(err)
+            alerts.error(err)
           } else {
-            app.alertSuccess('Saved settings for ' + config.name)
+            alerts.success('Saved settings for ' + config.name)
             log('Save settings', config)
           }
         })
@@ -323,7 +337,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator'], functi
         bootbox.confirm('Are you sure?<br/><br/>This will remove all avatars from the database.', function (result) {
           if (result) {
             socket.emit('admin.MinecraftIntegration.resetAvatars', { }, function () {
-              app.alert({
+              alerts.alert({
                 type: 'info',
                 alert_id: 'mi-alert-avatars',
                 title: 'Avatars Cleared'
@@ -382,10 +396,13 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator'], functi
       log(servers)
 
       // Make this parse the template properly.
-      templates.parse('admin/plugins/server', {}, template => {
-        translator.translate(template, translatedTemplate => {
-          $serverTemplate = $($.parseHTML(translatedTemplate))
-          servers.forEach(addServer)
+      // app.parseAndTranslate leaves non-admin namespaces untranslated in the ACP.
+      require(['benchpress'], benchpress => {
+        benchpress.render('admin/plugins/server', {}).then(template => {
+          translator.translate(template, translatedTemplate => {
+            $serverTemplate = $($.parseHTML(translatedTemplate))
+            servers.forEach(addServer)
+          })
         })
       })
     })

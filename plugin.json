@@ -3,23 +3,25 @@
   "name": "Minecraft Integration",
   "description": "NodeBB plugin to integrate your forum with your Minecraft Server using widgets, user syncing, group/rank syncing, sso, bukkit/bungeecord/sponge communication, and more.",
   "url": "https://github.com/yariplus/nodebb-plugin-minecraft-integration",
-  "library": "library.js",
-  "less": [
-    "public/less/style.less"
+  "scss": [
+    "public/scss/style.scss"
   ],
   "scripts": [
     "public/js/client.js"
   ],
   "acpScripts": [
-    "public/js/acp.js",
     "public/js/acp-widgets.js"
   ],
+  "modules": {
+    "../admin/plugins/minecraft-integration.js": "public/js/acp.js",
+    "rainbowvis.js": "public/vendor/rainbowvis.js"
+  },
   "hooks": [
     { "hook": "static:app.load",                         "method": "load" },
     { "hook": "action:nodebb.ready",                     "method": "onNodeBBReady" },
     { "hook": "filter:widgets.getWidgets",               "method": "Hooks.filter.widgets.getWidgets" },
     { "hook": "filter:admin.header.build",               "method": "Hooks.filter.admin.header.build" },
-    { "hook": "filter:user.profileLinks",                "method": "Hooks.filter.user.profileLinks" },
+    { "hook": "filter:user.profileMenu",                 "method": "Hooks.filter.user.profileMenu" },
     { "hook": "filter:widget.render:mi-chat",            "method": "Widgets.renderChat" },
     { "hook": "filter:widget.render:mi-directory",       "method": "Widgets.renderDirectory" },
     { "hook": "filter:widget.render:mi-gallery",         "method": "Widgets.renderGallery" },
@@ -48,5 +50,5 @@
     "js": "public/js"
   },
   "languages": "public/language",
-  "defaultLang": "en_US"
+  "defaultLang": "en-US"
 }

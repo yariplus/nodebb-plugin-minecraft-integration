@@ -4,7 +4,16 @@ $(() => {
   console.log('Loading Minecraft Integration...')
 
   const servers = {}
-  const staticDir = '/plugins/nodebb-plugin-minecraft-integration/public/'
+  // app.alertError/app.alertSuccess were removed from NodeBB; use the alerts module.
+  const alertError = message => require(['alerts'], alerts => alerts.error(message))
+  const alertSuccess = message => require(['alerts'], alerts => alerts.success(message))
+
+  // Copy-to-clipboard for elements carrying data-clipboard-text.
+  $(document).on('click', '.mi-player-id, .mi-serveraddresscopy', function () {
+    const text = $(this).attr('data-clipboard-text')
+    if (!text || !navigator.clipboard) return
+    navigator.clipboard.writeText(text).then(() => alertSuccess('Copied!'))
+  })
   let charts = []
 
   function log (memo, object) {
@@ -165,23 +174,6 @@ $(() => {
   $(window).on('action:ajaxify.end', (event, data) => {
     // Minecraft profile page.
     if (data.url.match(/user\/[^\/]*\/minecraft/)) {
-      require(['//cdnjs.cloudflare.com/ajax/libs/clipboard.js/1.5.5/clipboard.min.js'], Clipboard => {
-        const clipboard = new Clipboard('.mi-player-id')
-
-        $('.mi-player-id').mouseout(function () {
-          $(this).tooltip('destroy')
-        })
-
-        clipboard.on('success', e => {
-          e.clearSelection()
-          $(e.trigger).tooltip({
-            title: 'Copied!',
-            placement: 'bottom'
-          })
-          $(e.trigger).tooltip('show')
-        })
-      })
-
       $('.mi-btn-unlink-player').click(function () {
         let id = $(this).closest('tr').find('.mi-player-id').html().trim()
 
@@ -201,11 +193,11 @@ $(() => {
             if (result) {
               socket.emit('plugins.MinecraftIntegration.unlink', {id}, err => {
                 if (err) {
-                  app.alertError(err.message)
+                  alertError(err.message)
                   return log(err.message)
                 }
 
-                app.alertSuccess(`Successfully Unlinked ${id}`)
+                alertSuccess(`Successfully Unlinked ${id}`)
               })
             }
           },
@@ -564,31 +556,13 @@ $(() => {
     }
   }
 
-  require(['//cdnjs.cloudflare.com/ajax/libs/clipboard.js/1.5.5/clipboard.min.js'], Clipboard => {
-    const clipboard = new Clipboard('.mi-serveraddresscopy')
-    $('.mi-serveraddresscopy')
-      .mouseout(function () {
-        $(this).tooltip('destroy')
-        $(this).removeClass('mi-highlight')
-        $(this).prev().removeClass('mi-highlight')
-      })
-      .mouseenter(function () {
-        $(this).addClass('mi-highlight')
-        $(this).prev().addClass('mi-highlight')
-      })
-      .removeClass('hide')
-    clipboard.on('success', e => {
-      e.clearSelection()
-      $(e.trigger).tooltip({
-        title: 'Copied!',
-        placement: 'bottom'
-      })
-      $(e.trigger).tooltip('show')
-    })
+  $(document).on('mouseenter mouseleave', '.mi-serveraddresscopy', function (e) {
+    $(this).toggleClass('mi-highlight', e.type === 'mouseenter')
+    $(this).prev().toggleClass('mi-highlight', e.type === 'mouseenter')
   })
 
   function getRainbow ($widget, range, cb) {
-    require([`${staticDir}js/vendor/rainbowvis.js`], Rainbow => {
+    require(['rainbowvis'], Rainbow => {
       const rainbow = new Rainbow()
       let colorStart = $widget.attr('data-color-start') || 'white', colorEnd = $widget.attr('data-color-end') || 'white'
 

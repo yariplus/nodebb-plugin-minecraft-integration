@@ -69,7 +69,7 @@ Updater.init = () => {
   if (scheduler) clearTimeout(scheduler)
 
   // Only start on primary node.
-  if (!(nconf.get('isPrimary') === 'true' && !nconf.get('jobsDisabled'))) return
+  if (!nconf.get('runJobs')) return
   scheduler = setTimeout(Updater.updateServers, 60000)
 }
 

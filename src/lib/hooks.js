@@ -7,6 +7,8 @@ import Config from './config'
 import { getWidgets } from './widgets'
 import async from 'async'
 
+const jsesc = require.main.require('jsesc')
+
 const Hooks = {
   filter: {
     scripts: {
@@ -74,14 +76,21 @@ const Hooks = {
         // TODO: User creation, check for linked MC name and disallow.
         callback(null, userData)
       },
-      profileLinks (links, next) {
-        links.push({
+      profileMenu (data, next) {
+        data.links.push({
           id: 'minecraft',
           route: 'minecraft',
           icon: 'fa-cube',
-          name: 'Minecraft'
+          name: 'Minecraft',
+          visibility: {
+            self: true,
+            other: true,
+            moderator: true,
+            globalMod: true,
+            admin: true,
+          },
         })
-        next(null, links)
+        next(null, data)
       }
     },
     users: {
@@ -93,19 +102,19 @@ const Hooks = {
     },
     middleware: {
       renderHeader (data, next) {
-        getPlayersByUid(data.templateValues.user.uid, (err, players) => {
-          if (!err && players) {
-            data.templateValues.user.players = players
+        const user = data.templateData && data.templateData.user
 
-            players.forEach(player => data.templateValues.user.player = player.isPrimary ? player : data.templateValues.user.player)
+        // Guests and the admin header have no user to attach players to.
+        if (!(user && user.uid)) return next(null, data)
 
-            data.templateValues.userJSON = JSON.stringify(data.templateValues.user)
-          } else {
-            data.templateValues.user.players = []
-            JSON.stringify(data.templateValues.user)
-          }
+        getPlayersByUid(user.uid, (err, players) => {
+          user.players = (!err && players) || []
 
-          next(err, data)
+          user.players.forEach(player => user.player = player.isPrimary ? player : user.player)
+
+          data.templateData.userJSON = jsesc(JSON.stringify(user), { isScriptContext: true })
+
+          next(null, data)
         })
       },
     },

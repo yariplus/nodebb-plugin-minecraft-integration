@@ -113,6 +113,25 @@ export function getProfile (id, next) {
   })
 }
 
+// Gets the url of a player's current skin from their Mojang profile.
+// (The old skins.minecraft.net/MinecraftSkins/{name}.png endpoint no longer exists.)
+export function getSkinUrl (id, next) {
+  request({url: `https://sessionserver.mojang.com/session/minecraft/profile/${id}`, json: true}, (err, response, body) => {
+    if (err) return next(err)
+    if (response.statusCode != 200) return next(new Error('Unexpected response from Mojang.'))
+
+    try {
+      const property = body.properties.find(property => property.name === 'textures')
+      const textures = JSON.parse(Buffer.from(property.value, 'base64').toString())
+
+      next(null, textures.textures.SKIN.url.replace(/^http:/, 'https:'))
+    } catch (e) {
+      // Players without a custom skin have no SKIN texture.
+      next(new Error(`No skin found for uuid: ${id}`))
+    }
+  })
+}
+
 // TODO
 export const getName = (id, next) => {
   console.log(`Fetching Name for uuid: ${id}`)

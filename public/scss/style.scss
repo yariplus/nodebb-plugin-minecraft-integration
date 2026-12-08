@@ -325,7 +325,7 @@
       display: block;
       height: 32px;
       width: 100%;
-      background: darken(@panel-bg, 5%);
+      background: var(--bs-tertiary-bg);
       position: relative;
     }
 
@@ -334,7 +334,7 @@
       transition: width ease-in 1.6s;
       height: 32px;
       width: 0;
-      background:@brand-info;
+      background: var(--bs-info);
       z-index: 1;
     }
     .score {

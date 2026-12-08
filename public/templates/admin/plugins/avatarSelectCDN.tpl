@@ -1,7 +1,7 @@
-<div class="row input-row">
-  <div class="col-sm-7 col-xs-12 input-field">
-    <label for="avatarCDN">[[mi:avatar_cdn]]</label>
-    <select name="avatarCDN" class="form-control">
+<div class="row input-row mb-3">
+  <div class="col-12 col-sm-7 input-field">
+    <label for="avatarCDN" class="form-label">[[mi:avatar_cdn]]</label>
+    <select name="avatarCDN" class="form-select">
       <option value="mojang" selected="selected">Mojang</option>
       <option value="brony">Brony ModPack</option>
       <option value="cravatar">Cravatar.eu</option>

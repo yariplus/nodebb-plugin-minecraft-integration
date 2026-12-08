@@ -1,8 +1,6 @@
 // import './lib/analytics'
 
 import {
-  async,
-  emitter,
   db,
   nconf,
 } from './lib/nodebb'

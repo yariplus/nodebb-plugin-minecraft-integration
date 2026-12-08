@@ -7,6 +7,7 @@ import {
 } from './nodebb'
 
 import { getUuidFromName, } from './players'
+import { getSkinUrl } from './utils'
 
 import Config from './config'
 
@@ -100,7 +101,7 @@ export function getAvatarBase (name, callback) {
       },
       (_buffer, next) => {
         if (_buffer) {
-          buffer = _buffer || new Buffer(base, 'base64')
+          buffer = _buffer || Buffer.from(base, 'base64')
           storeAvatar(buffer, next)
         } else {
           next(null, base)
@@ -113,7 +114,7 @@ export function getAvatarBase (name, callback) {
       }
     ], err => {
       callback(err, {
-        buffer: new Buffer(base, 'base64'),
+        buffer: Buffer.from(base, 'base64'),
         base,
         modified,
       })
@@ -196,6 +197,37 @@ function fetchAvatar (name, next) {
   }, (err, payload) => {
     if (err) return next(err)
 
+    const steve = () => next(null, Config.steveBuffer)
+    const cdn = Config.settings.get('avatarCDN')
+    const useMojang = !cdn || cdn === 'mojang' || !Config.cdns[cdn]
+
+    // Fetches the skin straight from Mojang and crops the face out of it.
+    const fetchFromMojang = () => {
+      async.waterfall([
+        async.apply(getSkinUrl, payload.id),
+        (url, next) => {
+          console.log(`Fetching skin from Mojang: ${url}`)
+          request({url, encoding: null}, next)
+        },
+        (response, body, next) => {
+          if (response.statusCode !== 200) return next(new Error('Skin server is down.'))
+
+          Config.cdns['mojang'].transform(body, Config.settings.get('avatarVariables.size') || 32, next)
+        }
+      ], (err, avatar) => {
+        if (err) {
+          console.log("Couldn't get skin from Mojang.")
+          console.log(err)
+
+          return steve()
+        }
+
+        next(null, Buffer.from(avatar))
+      })
+    }
+
+    if (useMojang) return fetchFromMojang()
+
     const url = payload.url.replace('{uuid}', payload.id)
 
     console.log(`Fetching avatar from CDN: ${url}`)
@@ -205,33 +237,14 @@ function fetchAvatar (name, next) {
       async.apply(transform)
     ], (err, avatar) => {
       if (err) {
-        console.log(`Could not retrieve skin using the cdn: ${Config.settings.get('avatarCDN')}`)
+        console.log(`Could not retrieve skin using the cdn: ${cdn}`)
         console.log(err)
-        if (Config.settings.get('avatarCDN') === 'mojang') return next(null, Config.steveBuffer)
         console.log('Defaulting to Mojang skin.')
-        console.log(`Fetching avatar from CDN: http://skins.minecraft.net/MinecraftSkins/${name}.png`)
 
-        // Try Mojang
-        async.waterfall([
-          async.apply(request, {url: `http://skins.minecraft.net/MinecraftSkins/${name}.png`, encoding: null}),
-          (response, body, next) => {
-            if (response.statusCode !== 200) return next(new Error('Skin server is down.'))
-
-            Config.cdns['mojang'].transform(body, 32, next)
-          }
-        ], (err, avatar) => {
-          if (err) {
-            console.log("Couldn't connect to Mojang skin server.")
-            console.log(err)
-
-            return next(null, Config.steveBuffer)
-          } else {
-            next(null, new Buffer(avatar))
-          }
-        })
-      } else {
-        next(null, new Buffer(avatar))
+        return fetchFromMojang()
       }
+
+      next(null, Buffer.from(avatar))
     })
   })
 }

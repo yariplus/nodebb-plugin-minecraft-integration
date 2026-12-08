@@ -1,28 +1,28 @@
 <div id="minecraft-integration-admin" role="tabpanel">
 
-	<ul class="nav nav-tabs" role="tablist">
-		<li role="presentation" class="active"><a href="#mi-tab-servers" aria-controls="mi-tab-servers" role="tab" data-toggle="tab">[[mi:servers]]</a></li>
-		<li role="presentation"><a href="#mi-tab-settings"    aria-controls="mi-tab-settings"    role="tab" data-toggle="tab">[[mi:settings]]</a></li>
-		<li role="presentation"><a href="#mi-tab-users"       aria-controls="mi-tab-users"       role="tab" data-toggle="tab">[[mi:registered-users]]</a></li>
-		<li role="presentation"><a href="#mi-tab-avatars"     aria-controls="mi-tab-avatars"     role="tab" data-toggle="tab">[[mi:avatars]]</a></li>
-		<li role="presentation"><a href="#mi-tab-players"     aria-controls="mi-tab-players"     role="tab" data-toggle="tab">[[mi:players]]</a></li>
-		<li role="presentation"><a href="#mi-tab-maintenance" aria-controls="mi-tab-maintenance" role="tab" data-toggle="tab">[[mi:maintenance]]</a></li>
+	<ul class="nav nav-tabs mb-3" role="tablist">
+		<li class="nav-item" role="presentation"><a class="nav-link active" href="#mi-tab-servers" aria-controls="mi-tab-servers" role="tab" data-bs-toggle="tab">[[mi:servers]]</a></li>
+		<li class="nav-item" role="presentation"><a class="nav-link" href="#mi-tab-settings"    aria-controls="mi-tab-settings"    role="tab" data-bs-toggle="tab">[[mi:settings]]</a></li>
+		<li class="nav-item" role="presentation"><a class="nav-link" href="#mi-tab-users"       aria-controls="mi-tab-users"       role="tab" data-bs-toggle="tab">[[mi:registered-users]]</a></li>
+		<li class="nav-item" role="presentation"><a class="nav-link" href="#mi-tab-avatars"     aria-controls="mi-tab-avatars"     role="tab" data-bs-toggle="tab">[[mi:avatars]]</a></li>
+		<li class="nav-item" role="presentation"><a class="nav-link" href="#mi-tab-players"     aria-controls="mi-tab-players"     role="tab" data-bs-toggle="tab">[[mi:players]]</a></li>
+		<li class="nav-item" role="presentation"><a class="nav-link" href="#mi-tab-maintenance" aria-controls="mi-tab-maintenance" role="tab" data-bs-toggle="tab">[[mi:maintenance]]</a></li>
 	</ul>
 
 	<div class="tab-content">
 
-		<div role="tabpanel" class="tab-pane active" id="mi-tab-servers">
-			<div class="panel panel-primary">
-				<div class="panel-body">
-					<div class="panel-group" id="server-list"></div>
+		<div role="tabpanel" class="tab-pane show active" id="mi-tab-servers">
+			<div class="card">
+				<div class="card-body">
+					<div id="server-list"></div>
 					<button id="mia-add-server" type="button" class="btn btn-success"><i class="fa fa-plus fa-fw"></i> [[mi:add_server]]</button>
 				</div>
 			</div>
 		</div>
 
 		<div role="tabpanel" class="tab-pane" id="mi-tab-settings">
-			<div class="panel panel-primary">
-				<div class="panel-body">
+			<div class="card">
+				<div class="card-body">
 
 					<form id="minecraft-integration" autocomplete="off">
 
@@ -32,9 +32,9 @@
 						<!-- IMPORT admin/plugins/avatarVariables.tpl -->
             </div>
 
-						<div class="row input-row">
-							<div class="col-sm-7 col-xs-12 input-field">
-								<label for="showDisplayNames" class="control-label">
+						<div class="row input-row mb-3">
+							<div class="col-12 col-sm-7 input-field">
+								<label for="showDisplayNames" class="form-label">
 									<input id="showDisplayNames" name="showDisplayNames" class="" type="checkbox" style="width:16px;height:16px;">
 									Show Display Names
 								</label>
@@ -42,10 +42,10 @@
 							<div class="col-sm-5 help-text" data-help="Shows users' primary display name next to their username."></div>
 						</div>
 
-						<div class="row input-row">
-              <div class="col-sm-7 col-xs-12 input-field">
-                <label for="log-level">[[mi:log_level]]</label>
-                <select name="log-level" class="form-control">
+						<div class="row input-row mb-3">
+              <div class="col-12 col-sm-7 input-field">
+                <label for="log-level" class="form-label">[[mi:log_level]]</label>
+                <select name="log-level" class="form-select">
                   <option value="none">None</option>
                   <option value="error">Error</option>
                   <option value="warn">Warn</option>
@@ -68,7 +68,7 @@
 		</div>
 
 		<div role="tabpanel" class="tab-pane" id="mi-tab-users">
-			<div class="panel panel-primary">
+			<div class="card">
 				<table class="table table-striped table-bordered">
 					<thead>
 						<tr>
@@ -82,7 +82,7 @@
 		</div>
 
 		<div role="tabpanel" class="tab-pane" id="mi-tab-avatars">
-			<div class="panel panel-primary">
+			<div class="card">
 				<table class="table table-striped">
 					<thead>
 						<tr>
@@ -99,7 +99,7 @@
 		</div>
 
 		<div role="tabpanel" class="tab-pane" id="mi-tab-players">
-			<div class="panel panel-primary">
+			<div class="card">
 				<table class="table table-striped">
 					<thead>
 						<tr>
@@ -118,7 +118,7 @@
 		</div>
 
 		<div role="tabpanel" class="tab-pane" id="mi-tab-maintenance">
-			<div class="panel panel-primary">
+			<div class="card">
 				<table class="table table-striped">
 					<tbody>
 						<tr>

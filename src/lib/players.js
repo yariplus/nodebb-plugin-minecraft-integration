@@ -112,8 +112,8 @@ export function getUuidFromName (name, next) {
       if (err) return next(err)
 
       // Store results in the cache.
-      db.setObjectField(key, 'uuid', uuid)
-      db.expire(key, Config.getPlayerExpiry())
+      // Sequential: on MongoDB, two concurrent upserts of a new key collide.
+      db.setObjectField(key, 'uuid', uuid, () => db.expire(key, Config.getPlayerExpiry()))
 
       // Return the UUID.
       return next(null, uuid)
