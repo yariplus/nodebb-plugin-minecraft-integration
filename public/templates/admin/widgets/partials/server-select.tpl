@@ -1,6 +1,6 @@
-<div class="form-group">
-  <label>[[mi:server]]</label>
-  <select class="form-control" name="sid">
+<div class="mb-3">
+  <label class="form-label">[[mi:server]]</label>
+  <select class="form-select" name="sid">
     <!-- BEGIN servers -->
     <option value="{servers.sid}">{servers.name}</option>
     <!-- END servers -->

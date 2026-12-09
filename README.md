@@ -3,8 +3,6 @@
 [![license](https://img.shields.io/github/license/yariplus/nodebb-plugin-minecraft-integration.svg)](https://opensource.org/licenses/MIT)
 [![npm](https://img.shields.io/npm/v/nodebb-plugin-minecraft-integration.svg)](https://www.npmjs.com/package/nodebb-plugin-minecraft-integration)
 [![npm](https://img.shields.io/npm/dm/nodebb-plugin-minecraft-integration.svg)](https://www.npmjs.com/package/nodebb-plugin-minecraft-integration)
-[![Travis](https://img.shields.io/travis/yariplus/nodebb-plugin-minecraft-integration.svg)](https://travis-ci.org/yariplus/nodebb-plugin-minecraft-integration)
-[![Codecov](https://img.shields.io/codecov/c/github/yariplus/nodebb-plugin-minecraft-integration.svg)](https://codecov.io/gh/yariplus/nodebb-plugin-minecraft-integration)
 
 **For support, visit the project's topic on the NodeBB Forums.**
 
@@ -14,7 +12,7 @@ The Minecraft Integration project aims to reproduce and enhance widgets and feat
 
 ## Requirements
 
- - A NodeBB forum v0.9.0 or greater.
+ - A NodeBB forum v4.0.0 or greater.
  - A Minecraft server with the [NodeBB Integration plugin](https://github.com/yariplus/bukkit-plugin-nodebb-integration/releases/ "Download page for nodebb-integration") installed.
 
 ## Installation
@@ -42,6 +40,8 @@ This is the address users use in game to connect to the server.
 This key is used to connect your Minecraft server to the forum.
 
 ## Widgets
+
+The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List and Chat widgets are available. The graph widgets described below are not enabled in this version.
 
 ### Server Status Widget
 
@@ -72,6 +72,10 @@ A grid of avatars of players currently on the server.
 Displays user avatars in a list representing the top players' approximate play time.
 
 ![Top Players List Sample Image](http://relm.radiofreederp.com/images/widgetTopPlayersList.png "Top Players List Sample Image")
+
+### Scoreboard List Widget
+
+Lists the top players for a scoreboard objective sent by the Minecraft server.
 
 ### Top Players Graph Widget
 

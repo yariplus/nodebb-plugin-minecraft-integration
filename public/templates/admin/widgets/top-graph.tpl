@@ -1,7 +1,7 @@
 <!-- IMPORT admin/widgets/partials/server-select.tpl -->
 
-<label>[[mi:max_players]]</label>
-<select class="form-control" name="showTopPlayers">
+<label class="form-label">[[mi:max_players]]</label>
+<select class="form-select" name="showTopPlayers">
 	<option value="1">1</option>
 	<option value="2">2</option>
 	<option value="3">3</option>
@@ -38,22 +38,22 @@
 
 <!-- IMPORT admin/widgets/partials/style-colors-check.tpl -->
 
-<label>[[mi:graph_color_min]]</label>
-<input type="text" class="form-control ajaxInputColorPicker" name="colorStart" />
+<label class="form-label">[[mi:graph_color_min]]</label>
+<input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorStart" />
 
 <br>
 
-<label>[[mi:graph_color_max]]</label>
-<input type="text" class="form-control ajaxInputColorPicker" name="colorEnd" />
+<label class="form-label">[[mi:graph_color_max]]</label>
+<input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorEnd" />
 
 <br>
 
-<label>[[mi:color_title]]</label>
-<input type="text" class="form-control ajaxInputColorPicker" name="colorTitle" />
+<label class="form-label">[[mi:color_title]]</label>
+<input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorTitle" />
 
 <br>
 
-<label>[[mi:color_text]]</label>
-<input type="text" class="form-control ajaxInputColorPicker" name="colorText" />
+<label class="form-label">[[mi:color_text]]</label>
+<input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorText" />
 
 <br>

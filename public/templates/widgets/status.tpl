@@ -35,7 +35,7 @@
 								fa-exclamation-circle text-danger
 							<!-- ENDIF !isServerOnline -->
 
-						" data-placement="top" data-title="Last ping received {humanPing}"></a>
+						" data-bs-placement="top" title="Last ping received {humanPing}"></a>
 
 						<strong>
 							<span class="mc-statustext
@@ -57,7 +57,7 @@
 						<!-- ENDIF showPlayerCount -->
 
 						<!-- IF isServerRestarting -->
-							<a class="fa fa-question-circle text-info has-tooltip" data-placement="top" data-title="Pinged server at {serverIP}:{serverPort}"></a>&nbsp;<strong><span class="text-info">Restarting</span></strong>
+							<a class="fa fa-question-circle text-info has-tooltip" data-bs-placement="top" title="Pinged server at {serverIP}:{serverPort}"></a>&nbsp;<strong><span class="text-info">Restarting</span></strong>
 						<!-- ENDIF isServerRestarting -->
 					</span>
 				</td>
@@ -100,11 +100,11 @@
 				<td>
 					<span style="color:{colorText}">
 						{version}
-						<!-- IF hasPlugins -->&nbsp;<a class="fa fa-plug text-info" data-popover="plugin-list" data-html="true" data-title="[[mi:plugin_list]]" data-placement="bottom"></a><!-- ENDIF hasPlugins -->
-						<!-- IF hasMods -->&nbsp;<a class="fa fa-gavel text-danger" data-popover="mod-list" data-html="true" data-title="[[mi:mod_list]]" data-placement="bottom"></a><!-- ENDIF hasMods -->
-						<!-- IF hasModPack -->&nbsp;<a class="fa fa-gift" data-popover="mod-list" data-html="true" data-title="[[mi:mod_pack_info]]" data-placement="bottom"></a><!-- ENDIF hasModPack -->
-						<!-- IF hasSponge -->&nbsp;<a class="fa fa-life-ring" data-popover="mod-list" data-html="true" data-title="[[mi:sponge_mods]]" data-placement="bottom"></a><!-- ENDIF hasSponge -->
-						<!-- IF hasBungeecord -->&nbsp;<a class="fa fa-arrows-alt" data-popover="mod-list" data-html="true" data-title="[[mi:hub_list]]" data-placement="bottom"></a><!-- ENDIF hasBungeecord -->
+						<!-- IF hasPlugins -->&nbsp;<a class="fa fa-plug text-info" data-popover="plugin-list" data-bs-title="[[mi:plugin_list]]" data-bs-placement="bottom"></a><!-- ENDIF hasPlugins -->
+						<!-- IF hasMods -->&nbsp;<a class="fa fa-gavel text-danger" data-popover="mod-list" data-bs-title="[[mi:mod_list]]" data-bs-placement="bottom"></a><!-- ENDIF hasMods -->
+						<!-- IF hasModPack -->&nbsp;<a class="fa fa-gift" data-popover="mod-list" data-bs-title="[[mi:mod_pack_info]]" data-bs-placement="bottom"></a><!-- ENDIF hasModPack -->
+						<!-- IF hasSponge -->&nbsp;<a class="fa fa-life-ring" data-popover="mod-list" data-bs-title="[[mi:sponge_mods]]" data-bs-placement="bottom"></a><!-- ENDIF hasSponge -->
+						<!-- IF hasBungeecord -->&nbsp;<a class="fa fa-arrows-alt" data-popover="mod-list" data-bs-title="[[mi:hub_list]]" data-bs-placement="bottom"></a><!-- ENDIF hasBungeecord -->
 					</span>
 				</td>
 			</tr>

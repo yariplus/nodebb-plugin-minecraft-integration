@@ -1,5 +1,5 @@
-<label>[[mi:border_style]]</label>
-<select class="form-control" name="border">
+<label class="form-label">[[mi:border_style]]</label>
+<select class="form-select" name="border">
 	<option value="none" selected="selected">None</option>
 	<option value="double">Double</option>
 	<option value="ridge">Ridge</option>
@@ -13,12 +13,12 @@
 
 <br>
 
-<label>[[mi:border_start]]</label>
-<input type="text" class="form-control ajaxInputColorPicker" name="colorStart" />
+<label class="form-label">[[mi:border_start]]</label>
+<input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorStart" />
 
 <br>
 
-<label>[[mi:border_end]]</label>
-<input type="text" class="form-control ajaxInputColorPicker" name="colorEnd" />
+<label class="form-label">[[mi:border_end]]</label>
+<input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorEnd" />
 
 <br>
