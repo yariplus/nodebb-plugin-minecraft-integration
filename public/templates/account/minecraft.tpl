@@ -21,7 +21,7 @@
 		<!-- BEGIN players -->
 			<tr data-uuid="{players.id}">
         <td class="mi-no-wrap"><!-- IF players.isPrimary --><i class="fa fa-star-o mi-text-primary" aria-hidden="true"></i><!-- ENDIF players.isPrimary --></td>
-        <td class="mi-no-wrap"><img src="{config.relative_path}/api/minecraft-integration/avatar/{players.name}/64" title="{players.name}" data-placement="top" data-toggle="tooltip" rel="tooltip" class="mi-avatar" width="32" height="32" /></td>
+        <td class="mi-no-wrap"><img src="{config.relative_path}/api/minecraft-integration/avatar/{players.name}/64" title="{players.name}" data-bs-placement="top" data-bs-toggle="tooltip" rel="tooltip" class="mi-avatar" width="32" height="32" /></td>
 				<td class="mi-no-wrap"><span class="mi-player-id" data-clipboard-action="copy" data-clipboard-text="{players.id}">{players.id}</span></td>
         <td class="mi-no-wrap"><span class="prefix">{players.prefix}</span></td>
 				<td class="mi-no-wrap">{players.playtime}</td>

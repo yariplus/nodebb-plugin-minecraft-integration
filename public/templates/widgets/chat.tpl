@@ -7,9 +7,7 @@
   <!-- IF user.hasplayers -->
   <div class="input-group input-group-sm">
     <input type="text" class="form-control" placeholder="Server Chat">
-    <span class="input-group-btn">
-      <button class="btn btn-success" type="button">[[mi:send]]</button>
-    </span>
+    <button class="btn btn-success" type="button">[[mi:send]]</button>
   </div>
   <!-- ENDIF user.hasplayers -->
 </div>

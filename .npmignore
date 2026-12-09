@@ -17,7 +17,6 @@ coverage
 build/Release
 
 # Tests
-/test/
 
 # Dot Files
 .*

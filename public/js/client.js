@@ -89,6 +89,8 @@ $(() => {
       wrapAvatar($avatar)
       $avatar.tooltip()
     })
+
+    widget.el.find('.has-tooltip').tooltip()
   }
 
   function prepareTopGraph (widget) {
@@ -369,35 +371,40 @@ $(() => {
         if ($widget.attr('data-widget') === 'mi-status') {
           $popover = $widget.find('a.fa-plug')
           if ($popover.length && Array.isArray(data.pluginList) && data.pluginList.length) {
-            var html = '<table class="table table-plugin-list"><tbody>'
+            // A list, not a table: Bootstrap 5 strips tables from popover content.
+            var html = '<ul class="list-unstyled mb-0 table-plugin-list">'
 
             for (let i in data.pluginList) {
-              html += `<tr><td>${data.pluginList[i].name}</td></tr>`
+              html += `<li>${utils.escapeHTML(data.pluginList[i].name)}</li>`
             }
 
-            html += '</tbody></table>'
-            $popover.attr('data-content', html)
+            html += '</ul>'
             $popover.popover({
               container: 'body',
-              viewport: { selector: 'body', padding: 20 },
-              template: '<div class="popover plugin-list"><div class="arrow"></div><div class="popover-inner"><h1 class="popover-title"></h1><div class="popover-content"><p></p></div></div></div>'
+              html: true,
+              content: html,
+              placement: 'bottom',
+              trigger: 'click',
+              customClass: 'plugin-list',
             })
           }
 
           $popover = $widget.find('a.fa-gavel')
           if ($popover.length && data.modList) {
-            var html = '<table class="table table-mod-list"><tbody>'
+            var html = '<ul class="list-unstyled mb-0 table-mod-list">'
 
             for (var i in data.modList) {
-              html += `<tr><td>${data.modList[i].modid}</td></tr>`
+              html += `<li>${utils.escapeHTML(data.modList[i].modid)}</li>`
             }
 
-            html += '</tbody></table>'
-            $popover.attr('data-content', html)
+            html += '</ul>'
             $popover.popover({
               container: 'body',
-              viewport: { selector: 'body', padding: 20 },
-              template: '<div class="popover mod-list"><div class="arrow"></div><div class="popover-inner"><h1 class="popover-title"></h1><div class="popover-content"><p></p></div></div></div>'
+              html: true,
+              content: html,
+              placement: 'bottom',
+              trigger: 'click',
+              customClass: 'mod-list',
             })
           }
         }

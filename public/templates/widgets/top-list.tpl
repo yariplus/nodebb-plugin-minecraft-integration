@@ -12,8 +12,8 @@
       src="/api/minecraft-integration/avatar/{players.name}/64"
       title="{players.name}"
       data-uuid="{players.id}"
-      data-toggle="tooltip"
-      data-placement="top"
+      data-bs-toggle="tooltip"
+      data-bs-placement="top"
       rel="tooltip"
       style="width:32px;height:32px;">
     <div class="bar" style="<!-- IF useColors -->background-color:{colorBar};<!-- ENDIF useColors -->">

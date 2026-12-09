@@ -1,15 +1,15 @@
 <!-- IMPORT admin/widgets/partials/server-select.tpl -->
 
-<div class="form-group">
-  <label>[[mi:use_statistic]]</label>
-  <select class="form-control" name="statistic">
+<div class="mb-3">
+  <label class="form-label">[[mi:use_statistic]]</label>
+  <select class="form-select" name="statistic">
     <option value="online" selected="selected">Online Time</option>
   </select>
 </div>
 
-<div class="form-group">
-  <label>[[mi:max_players]]</label>
-  <select class="form-control" name="show">
+<div class="mb-3">
+  <label class="form-label">[[mi:max_players]]</label>
+  <select class="form-select" name="show">
     <option value="3">3</option>
     <option value="4">4</option>
     <option value="5" selected="selected">5</option>
@@ -43,17 +43,17 @@
 
 <!-- IMPORT admin/widgets/partials/style-colors-check.tpl -->
 
-<div class="form-group">
-  <label class="control-label">[[mi:color_text]]</label>
-  <input type="text" class="form-control ajaxInputColorPicker" name="colorText" />
+<div class="mb-3">
+  <label class="form-label">[[mi:color_text]]</label>
+  <input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorText" />
 </div>
 
-<div class="form-group">
-  <label class="control-label">[[mi:color_bar]]</label>
-  <input type="text" class="form-control ajaxInputColorPicker" name="colorBar" />
+<div class="mb-3">
+  <label class="form-label">[[mi:color_bar]]</label>
+  <input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorBar" />
 </div>
 
-<div class="form-group">
-  <label class="control-label">[[mi:color_tally]]</label>
-  <input type="text" class="form-control ajaxInputColorPicker" name="colorTally" />
+<div class="mb-3">
+  <label class="form-label">[[mi:color_tally]]</label>
+  <input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorTally" />
 </div>

@@ -1,8 +1,8 @@
-<div class="panel panel-primary">
-	<div class="panel-heading">
-		<h3 class="panel-title">Minecraft Chat</h3>
+<div class="card">
+	<div class="card-header">
+		<h3 class="card-title fs-5 mb-0">Minecraft Chat</h3>
 	</div>
-	<div style="padding: 0px;" class="panel-body">
+	<div class="card-body p-0">
 		<!-- IMPORT widgets/chat.tpl -->
 	</div>
 </div>

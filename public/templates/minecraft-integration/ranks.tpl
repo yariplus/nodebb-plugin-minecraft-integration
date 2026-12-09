@@ -1,10 +1,10 @@
 <span class="h2">Server Groups</span>
 <!-- BEGIN ranks -->
-<div class="panel panel-primary">
-  <div class="panel-heading">
-    <span class="panel-title">{ranks.name}</span>
+<div class="card mb-3">
+  <div class="card-header">
+    <span class="fw-bold">{ranks.name}</span>
   </div>
-  <div class="panel-body">
+  <div class="card-body">
     <table class="table table-bordered">
       <tbody>
         <tr>

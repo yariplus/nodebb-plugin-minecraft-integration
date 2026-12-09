@@ -151,15 +151,15 @@
   max-width: 400px;
     width: 400px;
 
-  .popover-content {
+  .popover-body {
     padding: 0;
   }
 
-  td {
+  li {
     padding: 6px 10px;
   }
 
-  .popover-title {
+  .popover-header {
     font-size: 18px;
     font-weight: normal;
     padding: 10px;
@@ -171,11 +171,11 @@
   }
 }
 
-.plugin-list .popover-title {
+.plugin-list .popover-header {
   background-color: #5B94DE;
 }
 
-.mod-list .popover-title {
+.mod-list .popover-header {
   background-color: #D94F79;
 }
 

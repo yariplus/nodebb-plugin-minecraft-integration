@@ -8,9 +8,6 @@
       // ID for tracking widgets.
       var	wid = 0
 
-      // ID for colorpickers.
-      var	cid = 0
-
       // Do widget pre-init for existing widgets.
       // TEMP:
       // Since the loading is asynchronous, I poll for 5 seconds.
@@ -48,8 +45,8 @@
       }
 
       function formatTitle ($panel) {
-        var $title = $panel.find('>.panel-heading strong'),
-          title = $panel.find('>.panel-body [name="title"]').val()
+        var $title = $panel.find('>.card-header strong'),
+          title = $panel.find('>.card-body [name="title"]').val()
 
         if (!title) {
           $title.html($title.text().split(' - ')[0])
@@ -77,7 +74,7 @@
       }
 
       function initPanel ($panel) {
-        var	$heading = $panel.find('>.panel-heading'),
+        var	$heading = $panel.find('>.card-header'),
           $body = $heading.next(),
           $server = $body.find('[name="sid"]'),
           sid = $server.val($server.val() || '0').val()
@@ -96,36 +93,10 @@
         $body.find('[name="title"]').on('input', function (e) {
           formatTitle($panel)
         })
-
-        $body.find('input.ajaxInputColorPicker').each(function () {
-          var $picker = $(this)
-
-          // Local copy of cid.
-          var _cid = ++cid
-
-          var id = 'mi-cp-' + _cid
-
-          $picker.attr('id', id)
-          if ($picker.val() === '') $picker.val('#000000')
-
-          $picker.ColorPicker({
-            color: $picker.val(),
-            onChange: function (hsb, hex) {
-              $picker.val('#' + hex)
-              $picker.css('color', '#' + hex)
-            },
-            onShow: function (colpkr) {
-              $(colpkr).css('z-index', 1051)
-            }
-          }).css('color', $picker.val()).bind('keyup', function () {
-            $picker.ColorPickerSetColor($picker.val())
-            $picker.css('color', $picker.val())
-          })
-        })
       }
 
       // Init widget panels on drop.
-      $('.widget-area').on('mouseup', '> .panel > .panel-heading', function (e) {
+      $('.widget-area').on('mouseup', '> .card > .card-header', function (e) {
         var	$heading = $(this),
           $panel = $heading.parent(),
           widget = $panel.data('widget')
@@ -145,6 +116,7 @@
           case 'mi-status':
           case 'mi-top-graph':
           case 'mi-top-list':
+          case 'mi-scoreboard-list':
           case 'mi-tps-graph':
             initPanel($panel)
             break
