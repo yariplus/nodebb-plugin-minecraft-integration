@@ -48,6 +48,14 @@
 							<p class="form-text">Shows the Minecraft name of a user's primary player on their posts.</p>
 						</div>
 
+						<div class="mb-3">
+							<div class="form-check">
+								<input id="requireLink" name="requireLink" class="form-check-input" type="checkbox">
+								<label for="requireLink" class="form-check-label">Require a Linked Player to Post</label>
+							</div>
+							<p class="form-text">Users who have not linked a Minecraft player cannot make topics or replies. Administrators and global moderators are not affected.</p>
+						</div>
+
 						<div class="row input-row mb-3">
               <div class="col-12 col-sm-7 input-field">
                 <label for="log-level" class="form-label">[[mi:log_level]]</label>
