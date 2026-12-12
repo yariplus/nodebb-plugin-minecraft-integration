@@ -534,35 +534,6 @@ $(() => {
   function resizeEnd () {
   }
 
-  // Vault Prefixes
-  if (config.MinecraftIntegration.showPrefixes) {
-    $(window).on('action:posts.loaded', addPrefixes)
-    $(window).on('action:ajaxify.end', addPrefixes)
-    addPrefixes()
-  }
-  function addPrefix ($el, prefix) {
-    $el.find('.username>a').prepend(`<span class="prefix">${prefix}</span><br>`)
-    $el.find('[itemprop="author"]').prepend(`<span class="prefix">${prefix}</span>&nbsp&nbsp`)
-  }
-  function addPrefixes (event, data) {
-    if (ajaxify.data && ajaxify.data.prefixes) {
-      $('[data-pid]:not([data-prefix])').each(function () {
-        const $el = $(this), prefix = ajaxify.data.prefixes[$el.attr('data-uid')]
-
-        $el.attr('data-prefix', 'true')
-
-        if (prefix) return addPrefix($el, prefix)
-        if (prefix === null) return
-
-        socket.emit('plugins.MinecraftIntegration.getUserPrefix', {
-          uid: $el.attr('data-uid')
-        }, (err, data) => {
-          if (data.prefix) addPrefix($el, data.prefix)
-        })
-      })
-    }
-  }
-
   $(document).on('mouseenter mouseleave', '.mi-serveraddresscopy', function (e) {
     $(this).toggleClass('mi-highlight', e.type === 'mouseenter')
     $(this).prev().toggleClass('mi-highlight', e.type === 'mouseenter')

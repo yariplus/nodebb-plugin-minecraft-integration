@@ -59,7 +59,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     function populateFields () {
       $('[name="avatarCDN"]').val(settings.cfg._.avatarCDN)
       $('[name="custom-cdn"]').val(settings.cfg._.customCDN)
-      $('[name="showDisplayNames"]').prop('checked', parseInt(settings.cfg._.showDisplayNames, 10))
+      $('[name="showDisplayNames"]').prop('checked', parseInt(settings.cfg._.showDisplayNames, 10) === 1)
+      $('[name="showPrefixes"]').prop('checked', parseInt(settings.cfg._.showPrefixes, 10) === 1)
       $('[name="log-level"]').val(settings.cfg._.logLevel)
 
       if (settings.cfg._.avatarVariables) {
@@ -237,6 +238,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         settings.cfg._.avatarCDN = $('[name="avatarCDN"]').val() || 'mojang'
         settings.cfg._.customCDN = $('[name="custom-cdn"]').val() || ''
         settings.cfg._.showDisplayNames = $('[name="showDisplayNames"]').prop('checked') ? 1 : 0
+        settings.cfg._.showPrefixes = $('[name="showPrefixes"]').prop('checked') ? 1 : 0
         settings.cfg._.logLevel = $('[name="log-level"]').val() || 'info'
 
         settings.cfg._.avatarVariables = {}

@@ -32,14 +32,20 @@
 						<!-- IMPORT admin/plugins/avatarVariables.tpl -->
             </div>
 
-						<div class="row input-row mb-3">
-							<div class="col-12 col-sm-7 input-field">
-								<label for="showDisplayNames" class="form-label">
-									<input id="showDisplayNames" name="showDisplayNames" class="" type="checkbox" style="width:16px;height:16px;">
-									Show Display Names
-								</label>
+						<div class="mb-3">
+							<div class="form-check">
+								<input id="showPrefixes" name="showPrefixes" class="form-check-input" type="checkbox">
+								<label for="showPrefixes" class="form-check-label">Show Prefixes</label>
 							</div>
-							<div class="col-sm-5 help-text" data-help="Shows users' primary display name next to their username."></div>
+							<p class="form-text">Shows the prefix of a user's primary player on their posts.</p>
+						</div>
+
+						<div class="mb-3">
+							<div class="form-check">
+								<input id="showDisplayNames" name="showDisplayNames" class="form-check-input" type="checkbox">
+								<label for="showDisplayNames" class="form-check-label">Show Display Names</label>
+							</div>
+							<p class="form-text">Shows the Minecraft name of a user's primary player on their posts.</p>
 						</div>
 
 						<div class="row input-row mb-3">
