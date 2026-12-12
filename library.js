@@ -17,6 +17,17 @@ const path = require('path')
 const Widgets = require('./lib/widgets')
 const Hooks = require('./lib/hooks')
 
+// The forum's hostname with the default Minecraft port.
+function defaultAddress () {
+  let hostname = 'localhost'
+
+  try {
+    hostname = new URL(nconf.get('url')).hostname
+  } catch (err) {}
+
+  return `${hostname}:25565`
+}
+
 function load (params, next) {
   const { app, middleware, router } = params
 
@@ -33,7 +44,10 @@ function load (params, next) {
 
     config = config || {}
     config.name = config.name || 'A Minecraft Server'
-    config.address = config.address || `${nconf.get('url')}:25565`
+    // The default used to be the forum's whole url with a port added, such as
+    // "http://localhost:4567:25565". Replace that too.
+    const badDefault = `${nconf.get('url')}:25565`
+    if (!config.address || config.address === badDefault) config.address = defaultAddress()
     config.APIKey = config.APIKey || getKey()
     config.hidePlugins = config.hidePlugins || '0'
 
