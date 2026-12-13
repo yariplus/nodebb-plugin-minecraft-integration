@@ -161,7 +161,7 @@
 						<tr>
 							<th>#</th>
 							<th>Player Name</th>
-							<th>UUID</th>
+							<th>Source</th>
 							<th>Actions</th>
 							<th></th>
 						</tr>
