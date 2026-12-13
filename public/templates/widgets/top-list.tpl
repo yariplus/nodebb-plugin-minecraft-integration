@@ -9,7 +9,7 @@
   <!-- BEGIN players -->
   <div class="mi-row">
     <img class="mi-avatar-left mi-avatar not-responsive"
-      src="/api/minecraft-integration/avatar/{players.name}/64"
+      src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{players.name}/64"
       title="{players.name}"
       data-uuid="{players.id}"
       data-bs-toggle="tooltip"
