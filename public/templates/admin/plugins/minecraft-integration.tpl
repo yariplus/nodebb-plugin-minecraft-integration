@@ -72,6 +72,20 @@
 						</div>
 
 						<div class="mb-3">
+							<label for="maxPlayersPerUser" class="form-label">[[mi:max_players_per_user]]</label>
+							<input id="maxPlayersPerUser" name="maxPlayersPerUser" class="form-control" type="number" min="0" max="1000" step="1">
+							<p class="form-text">[[mi:help_max_players_per_user]]</p>
+						</div>
+
+						<div class="mb-3">
+							<div class="form-check">
+								<input id="allowSharedPlayers" name="allowSharedPlayers" class="form-check-input" type="checkbox">
+								<label for="allowSharedPlayers" class="form-check-label">[[mi:allow_shared_players]]</label>
+							</div>
+							<p class="form-text">[[mi:help_allow_shared_players]]</p>
+						</div>
+
+						<div class="mb-3">
 							<div class="form-check">
 								<input id="useDefaultColors" name="useDefaultColors" class="form-check-input" type="checkbox">
 								<label for="useDefaultColors" class="form-check-label">[[mi:use_default_colors]]</label>

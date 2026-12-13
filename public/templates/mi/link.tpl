@@ -30,12 +30,26 @@
 		</div>
 	</div>
 
+	{{{ if blocked }}}
+	<div class="alert alert-warning mi-link-blocked">
+		{{{ if tooManyPlayers }}}{{tx("mi:link_too_many_players", maxPlayers)}}{{{ end }}}
+		{{{ if playerTaken }}}{{tx("mi:link_player_taken")}}{{{ end }}}
+	</div>
+	<div class="d-flex gap-2">
+		{{{ if tooManyPlayers }}}<a class="btn btn-primary" href="{config.relative_path}/user/{user.userslug}/minecraft">{{tx("mi:link_manage_players")}}</a>{{{ end }}}
+		<a class="btn btn-outline-secondary mi-link-cancel" href="{config.relative_path}/">Back to the forum</a>
+	</div>
+	{{{ else }}}
 	<p>Link this Minecraft player to the forum account <b>{user.username}</b>? If this is not your account, cancel and log in to the right one first.</p>
+
+	{{{ if alreadyLinked }}}<p class="text-muted mi-link-note">{{tx("mi:link_already_linked")}}</p>{{{ end }}}
+	{{{ if hasOtherPlayers }}}<p class="text-muted mi-link-note">{{tx("mi:link_has_other_players", linkedCount)}}</p>{{{ end }}}
 
 	<form method="post" action="{config.relative_path}/m/link/{key}" class="d-flex gap-2">
 		<input type="hidden" name="_csrf" value="{config.csrf_token}" />
 		<button type="submit" class="btn btn-primary mi-link-confirm">Confirm</button>
 		<a class="btn btn-outline-secondary mi-link-cancel" href="{config.relative_path}/">Cancel</a>
 	</form>
+	{{{ end }}}
 	{{{ end }}}
 </div>

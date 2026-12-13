@@ -49,6 +49,19 @@
     </div>
     <div class="row input-row mb-3">
       <div class="col-12 col-sm-7 input-field">
+        <label class="form-label">[[mi:server_avatar_cdn]]</label>
+        <select name="server-avatar-cdn" class="form-select">
+          <option value="" selected="selected">[[mi:server_avatar_cdn_default]]</option>
+          <option value="mojang">Mojang</option>
+          <option value="brony">Brony ModPack</option>
+          <option value="cravatar">Cravatar.eu</option>
+          <option value="minotar">Minotar</option>
+        </select>
+      </div>
+      <div class="col-sm-5 help-text" data-help="[[mi:help_server_avatar_cdn]]"></div>
+    </div>
+    <div class="row input-row mb-3">
+      <div class="col-12 col-sm-7 input-field">
         <label class="form-label">
           <input name="hide-plugins" class="" type="checkbox" style="width:16px;height:16px;">
           [[mi:hide_plugins]]
