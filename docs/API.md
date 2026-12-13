@@ -110,4 +110,4 @@ Avatars and skins are stored by the forum, and these routes only read what is st
 
 ## Write API
 
-The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key.
+The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. A missing or wrong key is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.
