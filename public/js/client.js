@@ -8,12 +8,45 @@ $(() => {
   const alertError = message => require(['alerts'], alerts => alerts.error(message))
   const alertSuccess = message => require(['alerts'], alerts => alerts.success(message))
 
-  // Copy-to-clipboard for elements carrying data-clipboard-text.
+  // Copy-to-clipboard for elements carrying data-clipboard-text. The text
+  // being copied is selected, so it shows what was copied, and so it can be
+  // copied by hand where the browser allows neither way below. The
+  // clipboard API needs HTTPS.
+  function copyText (el) {
+    const text = $(el).attr('data-clipboard-text')
+    if (!text) return
+
+    const $shown = $(el).is('.mi-serveraddresscopy') ? $(el).siblings('.mi-serveraddress') : $(el)
+    const selection = window.getSelection()
+    const range = document.createRange()
+
+    range.selectNodeContents($shown[0])
+    selection.removeAllRanges()
+    selection.addRange(range)
+
+    const copied = () => alertSuccess('[[mi:copied]]')
+    const byHand = () => require(['alerts'], alerts => alerts.alert({ type: 'info', message: '[[mi:copy_by_hand]]', timeout: 3000 }))
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(copied, byHand)
+    } else {
+      let ok = false
+      try { ok = document.execCommand('copy') } catch (e) {}
+      ok ? copied() : byHand()
+    }
+  }
+
   $(document).on('click', '.mi-player-id, .mi-serveraddresscopy', function () {
-    const text = $(this).attr('data-clipboard-text')
-    if (!text || !navigator.clipboard) return
-    navigator.clipboard.writeText(text).then(() => alertSuccess('Copied!'))
+    copyText(this)
   })
+
+  // The player id is a span acting as a button; the address one is a button.
+  $(document).on('keydown', '.mi-player-id', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    copyText(this)
+  })
+
   let charts = []
 
   function log (memo, object) {
@@ -299,7 +332,9 @@ $(() => {
       })
     }
 
-    // Store widgets
+    // Store the widgets on this page. Those of the page before are gone.
+    for (const sid in servers) delete servers[sid]
+
     $('.mi-container').each(function () {
       const $this = $(this)
       const $parent = $this.parent()
@@ -623,9 +658,10 @@ $(() => {
   function resizeEnd () {
   }
 
-  $(document).on('mouseenter mouseleave', '.mi-serveraddresscopy', function (e) {
-    $(this).toggleClass('mi-highlight', e.type === 'mouseenter')
-    $(this).prev().toggleClass('mi-highlight', e.type === 'mouseenter')
+  $(document).on('mouseenter mouseleave focusin focusout', '.mi-serveraddresscopy', function (e) {
+    const on = e.type === 'mouseenter' || e.type === 'focusin'
+    $(this).toggleClass('mi-highlight', on)
+    $(this).siblings('.mi-serveraddress').toggleClass('mi-highlight', on)
   })
 
   function getRainbow ($widget, range, cb) {
