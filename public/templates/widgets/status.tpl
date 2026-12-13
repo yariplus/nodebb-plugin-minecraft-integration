@@ -12,7 +12,7 @@
 			<!-- IF showMOTD -->
 			<tr>
 				<td class="td-label" colspan="2">
-					<span style="color:{colorMOTD}">{motd}</span>
+					<span style="color:{colorMOTD}">{{motd}}</span>
 				</td>
 			</tr>
 			<!-- ENDIF showMOTD -->
