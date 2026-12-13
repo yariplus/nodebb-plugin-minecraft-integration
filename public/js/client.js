@@ -68,8 +68,88 @@ $(() => {
   function preparePingGraph (widget) {
   }
 
+  // The hover layer of a chart drawn by lib/charts.js: a line and a dot on
+  // the nearest reading, and its time and value beside it. Also moved with
+  // the arrow keys when the chart has focus.
+  function prepareLineGraph (widget) {
+    const $wrapper = widget.el
+    const svg = $wrapper.find('svg.mi-chart-svg')[0]
+    const $tip = $wrapper.find('.mi-chart-tooltip')
+    let points
+
+    try {
+      points = JSON.parse($wrapper.attr('data-points'))
+    } catch (e) {
+      points = []
+    }
+
+    if (!svg || !points.length) return
+
+    const unit = $wrapper.attr('data-unit') || ''
+    const hover = svg.querySelector('.mi-chart-hover')
+    const crosshair = hover.querySelector('.mi-chart-crosshair')
+    const dot = hover.querySelector('.mi-chart-dot')
+    const width = svg.viewBox.baseVal.width
+    let current = -1
+
+    function show (index) {
+      const point = points[index]
+      const box = svg.getBoundingClientRect()
+      const scale = box.width / width
+
+      current = index
+
+      crosshair.setAttribute('x1', point[0])
+      crosshair.setAttribute('x2', point[0])
+      dot.setAttribute('cx', point[0])
+      dot.setAttribute('cy', point[1])
+      hover.setAttribute('visibility', 'visible')
+
+      $tip.empty()
+        .append($('<span class="mi-chart-tooltip-value"></span>').text(`${point[3]} ${unit}`))
+        .append($('<span class="mi-chart-tooltip-time"></span>').text(point[2]))
+        .prop('hidden', false)
+
+      // Beside the reading, on the side that has room.
+      const x = point[0] * scale
+      const tipWidth = $tip.outerWidth()
+      const left = x + 12 + tipWidth > box.width ? x - 12 - tipWidth : x + 12
+
+      $tip.css({ left: Math.max(0, left), top: Math.max(0, point[1] * scale - $tip.outerHeight() - 8) })
+    }
+
+    function hide () {
+      current = -1
+      hover.setAttribute('visibility', 'hidden')
+      $tip.prop('hidden', true)
+    }
+
+    function nearest (clientX) {
+      const box = svg.getBoundingClientRect()
+      const x = (clientX - box.left) / box.width * width
+      let best = 0
+
+      for (let i = 1; i < points.length; i++) {
+        if (Math.abs(points[i][0] - x) < Math.abs(points[best][0] - x)) best = i
+      }
+
+      return best
+    }
+
+    $(svg).attr('tabindex', 0)
+      .on('pointermove pointerdown', e => show(nearest(e.clientX)))
+      .on('pointerleave blur', hide)
+      .on('focus', () => show(points.length - 1))
+      .on('keydown', e => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+
+        e.preventDefault()
+        show(Math.max(0, Math.min(points.length - 1, (current === -1 ? points.length - 1 : current) + (e.key === 'ArrowLeft' ? -1 : 1))))
+      })
+  }
+
   function preparePlayersGraph (widget) {
-    // log('PREPARING PLAYERS GRAPH')
+    prepareLineGraph(widget)
   }
 
   function preparePlayersGrid (widget) {
@@ -128,17 +208,7 @@ $(() => {
   }
 
   function prepareTPSGraph (widget) {
-    log('PREPARING TPS GRAPH')
-    socket.emit('plugins.MinecraftIntegration.getRecentPings', {sid: widget.sid}, (err, pings) => {
-      if (err || !pings) return log('ping error')
-      // charts.push(new miChart({
-        // el: widget.el[0],
-        // data: pings,
-        // getValueY: function (d){ return d.tps },
-        // minY: 15,
-        // maxY: 20
-      // }))
-    })
+    prepareLineGraph(widget)
   }
 
   function prepareVoteList (widget) {
