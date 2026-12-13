@@ -147,5 +147,10 @@
   "online": "Online",
   "offline": "Offline",
   "version": "Version",
-  "no_server_data": "This server has not sent any data yet."
+  "no_server_data": "This server has not sent any data yet.",
+
+  "show_no_data": "Show this widget when there is no data for it",
+  "no_data": "No data yet.",
+  "use_default_colors": "Use Default Widget Colors",
+  "help_default_colors": "Colors for the text of every widget that has no colors of its own."
 }
