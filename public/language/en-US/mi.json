@@ -136,5 +136,9 @@
 	"avatar_border_style": "Avatar Border Style",
 
   "border_start": "Border Gradient Start",
-  "border_end": "Border Gradient End"
+  "border_end": "Border Gradient End",
+
+  "web_chat_delay": "Web Chat Delay",
+  "help_web_chat_delay": "Seconds a user must wait between messages sent from the chat widget. Set to 0 for no limit.",
+  "error_chat_too_fast": "You are sending chat messages too quickly. Please wait a moment."
 }

@@ -61,6 +61,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $('[name="custom-cdn"]').val(settings.cfg._.customCDN)
       $('[name="showDisplayNames"]').prop('checked', parseInt(settings.cfg._.showDisplayNames, 10))
       $('[name="log-level"]').val(settings.cfg._.logLevel)
+      $('[name="webChatDelay"]').val(parseFloat(settings.cfg._.webChatDelay) >= 0 ? settings.cfg._.webChatDelay : 3)
 
       if (settings.cfg._.avatarVariables) {
         for (let key in settings.cfg._.avatarVariables) {
@@ -238,6 +239,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         settings.cfg._.customCDN = $('[name="custom-cdn"]').val() || ''
         settings.cfg._.showDisplayNames = $('[name="showDisplayNames"]').prop('checked') ? 1 : 0
         settings.cfg._.logLevel = $('[name="log-level"]').val() || 'info'
+        settings.cfg._.webChatDelay = parseFloat($('[name="webChatDelay"]').val()) >= 0 ? parseFloat($('[name="webChatDelay"]').val()) : 3
 
         settings.cfg._.avatarVariables = {}
         $avatarVariables.find('[name]').each((i, el) => {
