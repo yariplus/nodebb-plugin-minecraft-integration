@@ -6,6 +6,9 @@
   "scss": [
     "public/scss/style.scss"
   ],
+  "acpScss": [
+    "public/scss/style.scss"
+  ],
   "scripts": [
     "public/js/client.js"
   ],
