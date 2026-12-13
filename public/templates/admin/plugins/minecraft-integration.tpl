@@ -147,6 +147,7 @@
 						<tr>
 							<th>User</th>
 							<th>Players</th>
+							<th></th>
 						</tr>
 					</thead>
 					<tbody id="miTableUsers"></tbody>
