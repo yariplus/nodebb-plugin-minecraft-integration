@@ -63,6 +63,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $('[name="showPrefixes"]').prop('checked', parseInt(settings.cfg._.showPrefixes, 10) === 1)
       $('[name="requireLink"]').prop('checked', parseInt(settings.cfg._.requireLink, 10) === 1)
       $('[name="log-level"]').val(settings.cfg._.logLevel)
+      $('[name="useDefaultColors"]').prop('checked', parseInt(settings.cfg._.useDefaultColors, 10) === 1)
+      ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => $(`[name="${name}"]`).val(settings.cfg._[name] || '#000000'))
       $('[name="webChatDelay"]').val(parseFloat(settings.cfg._.webChatDelay) >= 0 ? settings.cfg._.webChatDelay : 3)
 
       if (settings.cfg._.avatarVariables) {
@@ -243,6 +245,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         settings.cfg._.showPrefixes = $('[name="showPrefixes"]').prop('checked') ? 1 : 0
         settings.cfg._.requireLink = $('[name="requireLink"]').prop('checked') ? 1 : 0
         settings.cfg._.logLevel = $('[name="log-level"]').val() || 'info'
+        settings.cfg._.useDefaultColors = $('[name="useDefaultColors"]').prop('checked') ? 1 : 0
+        ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => { settings.cfg._[name] = $(`[name="${name}"]`).val() || '#000000' })
         settings.cfg._.webChatDelay = parseFloat($('[name="webChatDelay"]').val()) >= 0 ? parseFloat($('[name="webChatDelay"]').val()) : 3
 
         settings.cfg._.avatarVariables = {}

@@ -56,6 +56,28 @@
 							<p class="form-text">Users who have not linked a Minecraft player cannot make topics or replies. Administrators and global moderators are not affected.</p>
 						</div>
 
+						<div class="mb-3">
+							<div class="form-check">
+								<input id="useDefaultColors" name="useDefaultColors" class="form-check-input" type="checkbox">
+								<label for="useDefaultColors" class="form-check-label">[[mi:use_default_colors]]</label>
+							</div>
+							<p class="form-text">[[mi:help_default_colors]]</p>
+							<div class="d-flex gap-3">
+								<div>
+									<label for="defaultColorMOTD" class="form-label">[[mi:color_MOTD]]</label>
+									<input id="defaultColorMOTD" name="defaultColorMOTD" class="form-control form-control-color" type="color">
+								</div>
+								<div>
+									<label for="defaultColorLabels" class="form-label">[[mi:color_labels]]</label>
+									<input id="defaultColorLabels" name="defaultColorLabels" class="form-control form-control-color" type="color">
+								</div>
+								<div>
+									<label for="defaultColorText" class="form-label">[[mi:color_text]]</label>
+									<input id="defaultColorText" name="defaultColorText" class="form-control form-control-color" type="color">
+								</div>
+							</div>
+						</div>
+
 						<div class="row input-row mb-3">
 							<div class="col-12 col-sm-7 input-field">
 								<label for="webChatDelay" class="form-label">[[mi:web_chat_delay]]</label>
