@@ -86,14 +86,6 @@ Player ids are Minecraft UUIDs without dashes.
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.
 
-## Not working yet
-
-These routes exist but answer with an error:
-
-- `/sid/:sid/icon`
-- `/ranks`, `/chat`, `/users`, `/users/name/:name`, `/users/uuid/:id`
-- `/players/seen/:time`, `/helmavatar/:name`, `/head/:name`, `/helmhead/:name`
-
 ## Write API
 
 The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key.
