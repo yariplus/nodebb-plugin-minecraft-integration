@@ -1,6 +1,7 @@
 <div class="mi-container"
 	data-widget="mi-players-grid"
 	data-sid="{sid}"
+	data-pocket="{pocket}"
 	data-colors="{useColors}"
 	data-color-start="{colorStart}"
 	data-color-end="{colorEnd}"
