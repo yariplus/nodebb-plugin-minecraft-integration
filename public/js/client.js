@@ -434,7 +434,7 @@ $(() => {
           })
 
           if (!found) {
-            app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: '', sid: data.sid}, $avatar => {
+            app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid: data.sid}, $avatar => {
               $avatar.hide()
               $avatar.attr('data-uuid', player.id)
 
@@ -507,22 +507,22 @@ $(() => {
 
   function addPlayer (data) {
     const player = data.player
-    app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: '', sid: data.sid}, $avatar => {
-      // Loop widgets with a current players display.
-      // TODO: Don't select widgets that have avatars turned off.
-      $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
-        var $widget = $($widget)
 
-        // Add the player only if they are not already listed.
-        const $found = $widget.find(`.mi-avatar[data-uuid="${player.id}"]`)
+    // Loop widgets with a current players display.
+    // TODO: Don't select widgets that have avatars turned off.
+    $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
+      $widget = $($widget)
 
-        if ($found.length) {
-          $found.css('display', 'inline-block')
-        } else {
-          $avatar.appendTo($widget.find('.mi-avatars'))
-        }
+      // Add the player only if they are not already listed.
+      const $found = $widget.find(`.mi-avatar[data-uuid="${player.id}"]`)
 
-        $widget.find('.online-players').text(parseInt($widget.find('.online-players').text(), 10) + 1)
+      $widget.find('.online-players').text(parseInt($widget.find('.online-players').text(), 10) + 1)
+
+      if ($found.length) return $found.css('display', 'inline-block')
+
+      // Each widget gets its own picture, from the route the widget uses.
+      app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid: data.sid}, $avatar => {
+        $avatar.appendTo($widget.find('.mi-avatars'))
 
         // Wrap avatar in profile link if user is registered.
         wrapAvatar($avatar)
@@ -530,6 +530,12 @@ $(() => {
         $avatar.tooltip()
       })
     })
+  }
+
+  // 'pocket' for a widget that shows the avatars pocket servers send, as
+  // the playerAvatars partial takes it.
+  function avatarRoute ($widget) {
+    return $widget.attr('data-pocket') ? 'pocket' : ''
   }
 
   // Remove a single player from widgets.
