@@ -131,6 +131,8 @@
 	"display_options": "Display Options",
 	"style_options": "Style Options",
 	"map_options": "Mini Map Options",
+	"map_offline": "The map is unavailable while the server is offline.",
+	"map_reload": "Reload the map",
 	"custom_rows": "Custom Rows",
 	"status": "Status",
 	"plugin_list": "Plugins",

@@ -62,7 +62,30 @@ $(() => {
   function prepareGallery (widget) {
   }
 
+  // Loads the map again. Its address is kept in data-src, so that it is
+  // not loaded while the server is offline.
+  function reloadMap ($widget) {
+    const $frame = $widget.find('.mi-frame')
+    $frame.attr('src', 'about:blank').attr('src', $frame.attr('data-src'))
+  }
+
   function prepareMap (widget) {
+    widget.el.find('.mi-map-reload').off('click').on('click', () => reloadMap(widget.el))
+  }
+
+  // Covers the map while the server is offline. When the server comes back,
+  // the map's web server is started with it, so the map is loaded again
+  // after giving it time to start.
+  function setMapOnline (sid, online) {
+    $(`[data-widget="mi-map"][data-sid="${sid}"]`).each((i, el) => {
+      const $widget = $(el)
+      const wasOnline = $widget.attr('data-online') === '1'
+
+      $widget.attr('data-online', online ? '1' : '0')
+      $widget.find('.mi-map-offline').prop('hidden', online)
+
+      if (online && !wasOnline) setTimeout(() => reloadMap($widget), 5000)
+    })
   }
 
   function preparePingGraph (widget) {
@@ -346,6 +369,7 @@ $(() => {
     log('Received Status Ping', data)
 
     setPlayers(data)
+    setMapOnline(data.sid, !!data.isServerOnline)
 
     const $widget = $(`[data-sid="${data.sid}"]`)
 
