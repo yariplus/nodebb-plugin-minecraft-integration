@@ -186,6 +186,9 @@
   "version": "Version",
   "no_server_data": "This server has not sent any data yet.",
 
+  "preview": "Preview",
+  "preview_empty": "With these settings the widget shows nothing: the server has not sent the data it needs.",
+
   "show_no_data": "Show this widget when there is no data for it",
   "no_data": "No data yet.",
   "use_default_colors": "Use Default Widget Colors",
