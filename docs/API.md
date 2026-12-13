@@ -91,11 +91,12 @@ These show which forum account belongs to which player, so they need the forum's
 | --- | --- |
 | `/avatar/:name` | The player's avatar as a PNG image. The default avatar if the player has none. |
 | `/avatar/:name/:size` | The same. The size is set in the plugin's settings, `:size` is ignored. |
+| `/sid/:sid/avatar/:name` and `/sid/:sid/avatar/:name/:size` | The same from the avatar source set for that server, or the forum's own if the server has none. 404 for an unknown server. |
 | `/helmavatar/:name` | The player's face with the hat layer of the skin, as a PNG image. |
 | `/head/:name` | The player's head as a cube, seen from the front right. |
 | `/helmhead/:name` | The same with the hat layer. |
 | `/helmavatar/:name/:size`, `/head/:name/:size`, `/helmhead/:name/:size` | The same, `:size` pixels wide, from 8 to 512. Without it, the size set in the plugin's settings. |
-| `/avatars` | The stored avatars: `[{name, base64}]`. |
+| `/avatars` | The stored avatars: `[{name, source, base64}]`. `source` is the avatar source it was fetched from. |
 | `/pocketavatar/:name` | `{base, modified}`, the avatar as base64. |
 
 The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.

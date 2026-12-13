@@ -222,6 +222,9 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $server.find('[name="address"]').val(server ? server.address : 'mc.example.com')
       $server.find('[name="api-key"]').val(server ? server.APIKey : regenKey($server.find('[name="api-key"]'), true))
       $server.find('[name="slug"]').val(server ? server.slug : '')
+      $server.find('[name="server-avatar-cdn"]').val(server && server.avatarCDN ? server.avatarCDN : '')
+      // A source this version does not know shows as the forum default.
+      if ($server.find('[name="server-avatar-cdn"]').val() === null) $server.find('[name="server-avatar-cdn"]').val('')
 
       $server.find('[name="hide-plugins"]').prop('checked', server ? parseInt(server.hidePlugins, 10) : false)
       $server.find('[name="hide-plugins"]').prop('checked', server ? parseInt(server.hidePlugins, 10) : false)
@@ -258,6 +261,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           address: $server.find('[name=address]').val(),
           slug: $server.find('[name=slug]').val(),
           APIKey: $server.find('[name=api-key]').val(),
+          avatarCDN: $server.find('[name=server-avatar-cdn]').val() || '',
           hidePlugins: $server.find('[name=hide-plugins]').is(':checked') ? 1 : 0,
           disable: $server.find('[name=disable]').is(':checked') ? 1 : 0,
         }

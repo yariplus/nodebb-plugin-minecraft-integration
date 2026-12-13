@@ -413,7 +413,7 @@ $(() => {
           })
 
           if (!found) {
-            app.parseAndTranslate('partials/playerAvatars', {players: [player]}, $avatar => {
+            app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: '', sid: data.sid}, $avatar => {
               $avatar.hide()
               $avatar.attr('data-uuid', player.id)
 
@@ -486,7 +486,7 @@ $(() => {
 
   function addPlayer (data) {
     const player = data.player
-    app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: ''}, $avatar => {
+    app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: '', sid: data.sid}, $avatar => {
       // Loop widgets with a current players display.
       // TODO: Don't select widgets that have avatars turned off.
       $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
@@ -558,10 +558,6 @@ $(() => {
     $scores.each((i, el) => {
       $(el).css('color', `#${rainbow.colourAt(i)}`)
     })
-  }
-
-  function getAvatarUrl (name) {
-    return `${config.relative_path}/api/minecraft-integration/avatar/${name}/64`
   }
 
   // Wrap avatar in profile link if user is registered.

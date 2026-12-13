@@ -50,7 +50,7 @@
 				<div class="mi-server-players d-flex flex-wrap gap-2 mb-3">
 					{{{ each players }}}
 					<span class="d-inline-flex align-items-center gap-1">
-						<img src="{config.relative_path}/api/minecraft-integration/avatar/{players.name}/64" alt="" class="mi-avatar not-responsive" width="24" height="24">
+						<img src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{players.name}/64" alt="" class="mi-avatar not-responsive" width="24" height="24">
 						{players.name}
 					</span>
 					{{{ end }}}
