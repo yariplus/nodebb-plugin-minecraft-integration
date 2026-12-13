@@ -33,6 +33,7 @@ $(() => {
 
     const sid = widget.sid
 
+    $chatbox.find('.timeago').timeago()
     $chatbox.scrollTop(100000)
 
     function sendChat () {
@@ -374,13 +375,29 @@ $(() => {
     }
   }
 
+  // The message comes formatted by the forum, as the widget shows it.
   function onPlayerChat (data) {
-    $(`[data-widget="mi-chat"][data-sid="${data.sid}"]`).each((i, $widget) => {
-      $widget = $($widget)
+    if (!(data && data.chat)) return
 
-      // As text: names and messages come from players and users.
-      $widget.find('.mi-chat-box').append($('<span>').text(`${data.chat.name}: ${data.chat.message}`), '<br>')
-      $widget.find('.mi-chat-box').scrollTop(100000)
+    $(`[data-widget="mi-chat"][data-sid="${data.sid}"]`).each((i, el) => {
+      const $widget = $(el)
+      const $box = $widget.find('.mi-chat-box')
+
+      if (data.chat.isBroadcast && $widget.attr('data-broadcasts') === '0') return
+
+      // Follow new messages only if the reader is at the bottom already.
+      const atBottom = $box[0].scrollHeight - $box.scrollTop() - $box.innerHeight() < 30
+
+      app.parseAndTranslate('partials/mi-chat-messages', {
+        chats: [data.chat],
+        sid: data.sid,
+        showAvatars: $widget.attr('data-avatars') === '1',
+        showTimes: $widget.attr('data-times') === '1',
+      }, $message => {
+        $box.append($message)
+        $message.find('.timeago').timeago()
+        if (atBottom) $box.scrollTop($box[0].scrollHeight)
+      })
     })
   }
 

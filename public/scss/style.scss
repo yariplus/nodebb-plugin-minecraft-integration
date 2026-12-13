@@ -294,8 +294,8 @@
 
     .mi-chat-box {
       padding: 4px;
-      min-height: 100px;
-      height: 120px;
+      min-height: 60px;
+      height: 200px;
       max-height: 800px;
       width: 100%;
       overflow-y: auto;
@@ -303,6 +303,18 @@
       hyphens: auto;
       border-bottom: 3px lightgray ridge;
       resize: vertical;
+    }
+
+    .mi-chat-time {
+      margin-left: 4px;
+    }
+
+    .mi-chat-broadcast .mi-chat-text {
+      font-style: italic;
+    }
+
+    .mi-chat-avatar img, .mi-chat-avatar .avatar {
+      border-radius: 4px;
     }
   }
 
