@@ -136,5 +136,7 @@
 	"avatar_border_style": "Avatar Border Style",
 
   "border_start": "Border Gradient Start",
-  "border_end": "Border Gradient End"
+  "border_end": "Border Gradient End",
+
+  "error_link_required": "You need to link a Minecraft player to your account before you can post. Use the /link command on the Minecraft server."
 }

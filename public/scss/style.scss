@@ -503,3 +503,15 @@ body.page-user-minecraft {
   image-rendering: pixelated;
   border-radius: 4px;
 }
+
+// Prefix and Minecraft name next to a post's author.
+.mi-post-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.875em;
+}
+
+.mi-post-name {
+  opacity: 0.75;
+}
