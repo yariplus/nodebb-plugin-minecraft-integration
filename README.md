@@ -93,7 +93,7 @@ Show the in-game chat in a shoutbox-like widget. Send messages if your forum use
 
 ## Plugin API
 
-Other apps can read data the plugin has collected via it's [API](https://github.com/yariplus/nodebb-plugin-minecraft-integration/wiki/API).
+Other apps can read data the plugin has collected through its [API](docs/API.md).
 
 ## Features in Development
 
