@@ -6,7 +6,8 @@
     </span>
     <div class="float-end pointer"><i class="fa fa-times"></i></div>
   </div>
-  <div class="card-body panel-body collapse">
+  <div class="panel-body collapse">
+  <div class="card-body">
     <div class="row input-row mb-3">
       <div class="col-12 col-sm-7 input-field">
         <label class="form-label">[[mi:server_name]] <small>([[mi:required]])</small></label>
@@ -63,5 +64,6 @@
       </div>
     </div>
     <button type="button" class="save btn btn-success">Save</button>
+  </div>
   </div>
 </div>
