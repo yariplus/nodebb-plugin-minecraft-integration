@@ -19,7 +19,7 @@ A server is named by its id (`sid/0`) or by its slug (`server/survival`). Every 
 | Route | Answer |
 | --- | --- |
 | `/servers` | In `data`: the ids of all servers, such as `["0", "1"]`. |
-| `/sid/:sid` or `/sid/:sid/status` | In `data`: the server's current status, see below. |
+| `/sid/:sid` or `/sid/:sid/status` | In `data`: the server's current status, see below. Without `/api` in front, this address is the server's page. An unknown server gives a 404. |
 | `/sid/:sid/pings` | In `data`: the last 30 stored pings, newest first. |
 | `/sid/:sid/pings/:last` | In `data`: the last `:last` stored pings, at most 1440. |
 | `/sid/:sid/plugins` | In `data`: the server's plugin list, unless the server is set to hide it. |
