@@ -57,6 +57,14 @@
 						</div>
 
 						<div class="row input-row mb-3">
+							<div class="col-12 col-sm-7 input-field">
+								<label for="webChatDelay" class="form-label">[[mi:web_chat_delay]]</label>
+								<input id="webChatDelay" name="webChatDelay" class="form-control" type="number" min="0" max="3600" step="0.5">
+							</div>
+							<div class="col-sm-5 help-text" data-help="[[mi:help_web_chat_delay]]"></div>
+						</div>
+
+						<div class="row input-row mb-3">
               <div class="col-12 col-sm-7 input-field">
                 <label for="log-level" class="form-label">[[mi:log_level]]</label>
                 <select name="log-level" class="form-select">
