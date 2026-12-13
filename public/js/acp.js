@@ -370,7 +370,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
         $avatar.fadeOut(600, function () {
           socket.emit('admin.MinecraftIntegration.refreshAvatar', {name: $this.closest('tr').attr('data-player')}, function (err, data) {
-            $avatar.attr('src', 'data:image/pngbase64,' + data.base64)
+            if (err) log(err)
+            else $avatar.attr('src', 'data:image/png;base64,' + data.base64)
             $avatar.fadeIn(600)
           })
         })
@@ -529,11 +530,20 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       })
     })
 
-    socket.emit('plugins.MinecraftIntegration.getAvatars', { }, function (err, avatars) {
+    socket.emit('admin.MinecraftIntegration.getAvatars', { }, function (err, avatars) {
+      if (err) return log(err)
+
       avatars.forEach(avatar => {
-        $elTableAvatars.append(
-          $('<tr data-player="' + avatar.name + '"><td class="compact"><img class="mi-avatar" src="/api/minecraft-integration/avatar/' + avatar.name + '/64" width="40px" height="40px"></td><td class="compact" style="vertical-align: middle">' + avatar.name + '</td><td class="no-break">' + formatUuid(avatar.id) + '</td><td class="compact squish"><button type="button" class="btn btn-info mi-btn-refresh-avatar">Refresh</button></td><td class="compact"><button type="button" class="btn btn-danger mi-btn-delete-avatar">Delete</button></td></tr>')
-        )
+        // data-player is the stored "source:name", so that refresh and delete
+        // act on this source's copy.
+        const $row = $('<tr><td class="compact"><img class="mi-avatar" width="40px" height="40px"></td><td class="compact" style="vertical-align: middle"></td><td class="no-break" style="vertical-align: middle"></td><td class="compact squish"><button type="button" class="btn btn-info mi-btn-refresh-avatar">Refresh</button></td><td class="compact"><button type="button" class="btn btn-danger mi-btn-delete-avatar">Delete</button></td></tr>')
+
+        $row.attr('data-player', avatar.member)
+        $row.find('.mi-avatar').attr('src', 'data:image/png;base64,' + avatar.base64)
+        $row.children().eq(1).text(avatar.name)
+        $row.children().eq(2).text(avatar.source || '')
+
+        $elTableAvatars.append($row)
       })
     })
 
