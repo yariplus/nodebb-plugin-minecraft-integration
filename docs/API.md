@@ -100,6 +100,8 @@ These show which forum account belongs to which player, so they need the forum's
 
 The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.
 
+Avatars and skins are stored by the forum. The forum's pages and widgets store the avatars of the players they list before they are sent, waiting at most two seconds in all. A stored avatar or skin is answered at once. Once it is older than the avatar expiry (the `avatarExpiry` setting, in minutes, 60 if unset), it is fetched again in the background, and the stored one is answered until the new one replaces it. One that was never stored is waited for, for at most four seconds; after that, or if it cannot be fetched, the default avatar is answered with `Cache-Control: no-store`. A player whose skin cannot be fetched keeps their stored avatar. Avatars and skins that nothing has asked for in 30 days are removed.
+
 ## A linked user's players
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.
