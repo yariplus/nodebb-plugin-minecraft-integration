@@ -76,46 +76,66 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       }
     }
 
-    function validateAll (e) {
-      activate($('[name=api-key]'))
-      activate($('[name=avatarCDN]'))
-      activate($('[name=custom-cdn]'))
+    // Rules for the fields that can be wrong. Each returns the language key
+    // of its error message, or nothing when the value is fine.
+    function isAddress (value) {
+      var match = /^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?)(:(\d{1,5}))?$/.exec(value)
 
-      $serverList.children().each(function (i, el) {
-        var $el = $(el), serverNum = $el.data('server-num')
+      if (!match) return false
 
-        $el.find('input[name]').each(function (i, el) {
-          activate($(el))
-        })
-
-        if ($el.find('.error').length) $el.find('.panel-body').collapse('show')
-      })
-
-      if ($form.find('.error').length) {
-        $('html, body').animate({'scrollTop': '0px'}, 400)
-        return false
-      } else {
-        return true
-      }
+      return !match[4] || (parseInt(match[4], 10) >= 1 && parseInt(match[4], 10) <= 65535)
     }
 
-    function activate ($el) {
-      var value = $el.val(),
-        parent = $el.parents('.input-row'),
+    var rules = {
+      name: function (value) {
+        if (value.trim().length < 6) return '[[mi:error_server_name]]'
+      },
+      address: function (value) {
+        if (!value.trim()) return '[[mi:error_server_address]]'
+        if (!isAddress(value.trim())) return '[[mi:error_server_address_invalid]]'
+      },
+      slug: function (value) {
+        if (value && !/^[A-Za-z0-9-]{4,}$/.test(value)) return '[[mi:error_server_slug]]'
+      },
+      webChatDelay: function (value) {
+        if (!(parseFloat(value) >= 0 && parseFloat(value) <= 3600)) return '[[mi:error_web_chat_delay]]'
+      },
+    }
+
+    // Checks one field and shows its error next to it. Returns true if it is fine.
+    function validate ($el) {
+      var rule = rules[$el.attr('name')]
+      if (!rule) return true
+
+      var parent = $el.closest('.input-row'),
         help = parent.children('.help-text'),
-        key = $el.attr('name')
+        error = rule($el.val() || '')
 
-      function validateName () {
-        // TODO
+      if (!error) {
         parent.removeClass('error')
+        return true
       }
 
-      switch (key) {
-        case 'name':
-          return validateName()
-        default:
-          return
-      }
+      parent.addClass('error').removeClass('active')
+      translator.translate(error).then(function (text) {
+        // The field may have been fixed or focused while this was translated.
+        if (parent.hasClass('error')) help.text(text)
+      })
+
+      return false
+    }
+
+    // Checks every field inside the element, opening a server panel that has an error.
+    function validateFields ($container) {
+      var valid = true
+
+      $container.find('input[name]').each(function (i, el) {
+        if (!validate($(el))) valid = false
+      })
+
+      if (!valid) $container.find('.panel-body').collapse('show')
+
+      return valid
     }
 
     function getNextSid () {
@@ -186,9 +206,9 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $tabServers.on('click', '#mia-add-server', function (e) {
         addServer()
       }).on('click', '.save', function (e) {
-        if (!validateAll()) return
-
         var $server = $(this).closest('.panel')
+
+        if (!validateFields($server)) return
 
         var config = {
           name: $server.find('[name=name]').val(),
@@ -215,8 +235,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
         var help = parent.find('.help-text')
         help.html(help.attr('data-help'))
-      }).on('blur change', '[name]', function () {
-        // activate($(this).attr('name'), $(this))
+      }).on('blur', 'input[name]', function () {
+        validate($(this))
       }).on('input', '[name="name"]', function () {
         var $this = $(this), $server = $this.closest('.panel'), serverNum = $server.data('server-num')
         $server.find('a').first().text($this.val() || 'A Minecraft Server ' + sid)
@@ -236,7 +256,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       // Settings
       $tabSettings.on('click', '.save', function (e) {
         e.preventDefault()
-        if (!validateAll()) return
+        if (!validateFields($tabSettings)) return
 
         settings.cfg._ = {}
         settings.cfg._.avatarCDN = $('[name="avatarCDN"]').val() || 'mojang'
@@ -267,8 +287,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
         var help = parent.find('.help-text')
         help.html(help.attr('data-help'))
-      }).on('blur change', '[name]', function () {
-        // activate($(this).attr('name'), $(this))
+      }).on('blur', 'input[name]', function () {
+        validate($(this))
       }).on('click', '#mia-delete', function (e) {
         bootbox.confirm('Are you sure?<p class="text-danger strong">This will delete all data from all Minecraft servers.</p>', function (result) {
           if (result) {
