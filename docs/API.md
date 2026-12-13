@@ -25,6 +25,7 @@ A server is named by its id (`sid/0`) or by its slug (`server/survival`). Every 
 | `/sid/:sid/plugins` | In `data`: the server's plugin list, unless the server is set to hide it. |
 | `/sid/:sid/chat` | In `data`: `{sid, chats}`, the stored in-game chat. |
 | `/sid/:sid/chat/:chats` | The same, limited to the last `:chats` messages. |
+| `/sid/:sid/ranks` | In `data`: the server's permission groups with their members: `[{name, members: [{id, name}], memberCount}]`. Empty until the server has sent them with `/nodebb syncgroups`. Without `/api` in front, this address is a page that lists them. |
 
 One ping is stored per minute.
 
@@ -72,6 +73,16 @@ Player ids are Minecraft UUIDs without dashes.
 ```json
 { "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "properties": [{ "name": "textures", "value": "..." }] }
 ```
+
+## Forum users
+
+These show which forum account belongs to which player, so they need the forum's privilege to view the user list. Without it they answer 403.
+
+| Address | Result |
+| --- | --- |
+| `/users` | In `data`: the forum users with a linked player, most recently linked first, 50 to a page: `[{uid, username, userslug, picture, players: [{id, name, isPrimary}]}]`. `?page=2` gives the next page. |
+| `/users/name/:name` | In `data`: the forum user of the player with that name. The name is the one the player had when they linked, in any case. 404 if the player is not linked. |
+| `/users/uuid/:id` | In `data`: the same, by player id, with or without dashes. |
 
 ## Avatars
 
