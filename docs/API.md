@@ -97,7 +97,8 @@ These show which forum account belongs to which player, so they need the forum's
 | `/helmhead/:name` | The same with the hat layer. |
 | `/helmavatar/:name/:size`, `/head/:name/:size`, `/helmhead/:name/:size` | The same, `:size` pixels wide, from 8 to 512. Without it, the size set in the plugin's settings. |
 | `/avatars` | The stored avatars: `[{name, source, base64}]`. `source` is the avatar source it was fetched from. |
-| `/pocketavatar/:name` | `{base, modified}`, the avatar as base64. |
+| `/pocketavatar/:name` | `{base, modified}`: the face drawn from the skin a pocket (Bedrock) server sent for the player, as base64 of a PNG. The default avatar, with `modified` null, if it sent none. |
+| `/pocketavatar/:name/:size` | The same as a PNG image. `:size` is ignored. The default avatar, with `Cache-Control: no-store`, if the server sent no skin. |
 
 The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.
 
