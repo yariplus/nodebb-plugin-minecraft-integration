@@ -32,6 +32,21 @@
 						<!-- IMPORT admin/plugins/avatarVariables.tpl -->
             </div>
 
+						<div class="row input-row mb-3">
+							<div class="col-12 col-sm-7 input-field">
+								<label for="defaultAvatarFile" class="form-label">[[mi:default_avatar]]</label>
+								<div class="d-flex align-items-center gap-3">
+									<img id="defaultAvatarPreview" data-steve="{steve}" class="mi-avatar not-responsive border rounded" width="64" height="64" alt="" style="image-rendering: pixelated;">
+									<div class="flex-grow-1">
+										<input id="defaultAvatarFile" class="form-control mb-2" type="file" accept="image/*">
+										<button id="defaultAvatarReset" type="button" class="btn btn-sm btn-outline-secondary">[[mi:default_avatar_reset]]</button>
+									</div>
+								</div>
+								<input name="defaultAvatar" type="hidden">
+							</div>
+							<div class="col-sm-5 help-text" data-help="[[mi:help_default_avatar]]"></div>
+						</div>
+
 						<div class="mb-3">
 							<div class="form-check">
 								<input id="showPrefixes" name="showPrefixes" class="form-check-input" type="checkbox">

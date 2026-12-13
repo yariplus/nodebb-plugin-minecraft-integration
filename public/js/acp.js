@@ -35,6 +35,48 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     })
   }
 
+  // The default avatar is kept in a hidden field as the base64 of a PNG.
+  // Empty means the built-in Steve.
+  function setDefaultAvatar (base) {
+    var $preview = $('#defaultAvatarPreview')
+
+    $('[name="defaultAvatar"]').val(base)
+    $preview.attr('src', 'data:image/png;base64,' + (base || $preview.attr('data-steve')))
+    $('#defaultAvatarReset').prop('disabled', !base)
+  }
+
+  // Any picture the browser can show is drawn onto a 64x64 square, cropped
+  // to its middle, and kept as a PNG.
+  function readDefaultAvatar (file) {
+    if (!file) return
+
+    var url = URL.createObjectURL(file)
+    var image = new Image()
+
+    image.onload = function () {
+      var size = 64
+      var side = Math.min(image.naturalWidth, image.naturalHeight)
+      var canvas = document.createElement('canvas')
+      var context = canvas.getContext('2d')
+
+      canvas.width = canvas.height = size
+      // Small pixel art is enlarged without blurring.
+      context.imageSmoothingEnabled = side > size
+      context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, size, size)
+
+      URL.revokeObjectURL(url)
+      setDefaultAvatar(canvas.toDataURL('image/png').split(',')[1])
+    }
+
+    image.onerror = function () {
+      URL.revokeObjectURL(url)
+      $('#defaultAvatarFile').val('')
+      translator.translate('[[mi:error_default_avatar]]', function (message) { alerts.error(message) })
+    }
+
+    image.src = url
+  }
+
   function init () {
     log('Loading admin data...')
 
@@ -66,6 +108,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $('[name="useDefaultColors"]').prop('checked', parseInt(settings.cfg._.useDefaultColors, 10) === 1)
       ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => $(`[name="${name}"]`).val(settings.cfg._[name] || '#000000'))
       $('[name="webChatDelay"]').val(parseFloat(settings.cfg._.webChatDelay) >= 0 ? settings.cfg._.webChatDelay : 3)
+      setDefaultAvatar(settings.cfg._.defaultAvatar || '')
 
       if (settings.cfg._.avatarVariables) {
         for (let key in settings.cfg._.avatarVariables) {
@@ -268,6 +311,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         settings.cfg._.useDefaultColors = $('[name="useDefaultColors"]').prop('checked') ? 1 : 0
         ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => { settings.cfg._[name] = $(`[name="${name}"]`).val() || '#000000' })
         settings.cfg._.webChatDelay = parseFloat($('[name="webChatDelay"]').val()) >= 0 ? parseFloat($('[name="webChatDelay"]').val()) : 3
+        settings.cfg._.defaultAvatar = $('[name="defaultAvatar"]').val() || ''
 
         settings.cfg._.avatarVariables = {}
         $avatarVariables.find('[name]').each((i, el) => {
@@ -289,6 +333,11 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         help.html(help.attr('data-help'))
       }).on('blur', 'input[name]', function () {
         validate($(this))
+      }).on('change', '#defaultAvatarFile', function () {
+        readDefaultAvatar(this.files && this.files[0])
+      }).on('click', '#defaultAvatarReset', function () {
+        $('#defaultAvatarFile').val('')
+        setDefaultAvatar('')
       }).on('click', '#mia-delete', function (e) {
         bootbox.confirm('Are you sure?<p class="text-danger strong">This will delete all data from all Minecraft servers.</p>', function (result) {
           if (result) {

@@ -145,6 +145,11 @@
 
   "error_link_required": "You need to link a Minecraft player to your account before you can post. Use the /link command on the Minecraft server.",
 
+  "default_avatar": "Default Avatar",
+  "default_avatar_reset": "Use Steve",
+  "help_default_avatar": "Shown for a player whose avatar cannot be fetched. Any picture works; it is cropped to a square and stored as a 64 pixel PNG. Applies when you save.",
+  "error_default_avatar": "That file is not a picture the browser can read.",
+
   "web_chat_delay": "Web Chat Delay",
   "help_web_chat_delay": "Seconds a user must wait between messages sent from the chat widget. Set to 0 for no limit.",
   "error_web_chat_delay": "Enter a number of seconds from 0 to 3600.",
