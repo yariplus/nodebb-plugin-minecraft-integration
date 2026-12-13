@@ -153,8 +153,9 @@
   "log_not_connected": "The Minecraft server \"%1\" is not connected to the forum.",
   "log_not_connected_url": "On the Minecraft server, set the forum's address with the command: /nodebb url <address>",
   "log_not_connected_key": "On the Minecraft server, set the server's API key with the command: /nodebb key <key>",
+  "log_not_connected_check": "If both are set, check the Minecraft server's log for errors connecting to the forum.",
+  "log_connected": "The Minecraft server \"%1\" is connected to the forum.",
   "log_status_error": "Database error getting the status of the server \"%1\".",
-  "log_no_status": "No status is recorded for the server \"%1\".",
   "log_invalid_host": "Configuration error: the server address \"%1\" has too many colons. Using 0.0.0.0.",
 
   "max_players_per_user": "Players a User Can Link",
