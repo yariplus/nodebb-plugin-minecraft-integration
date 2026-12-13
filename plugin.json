@@ -20,6 +20,7 @@
     { "hook": "static:app.load",                         "method": "load" },
     { "hook": "action:nodebb.ready",                     "method": "onNodeBBReady" },
     { "hook": "filter:widgets.getWidgets",               "method": "Hooks.filter.widgets.getWidgets" },
+    { "hook": "filter:widgets.getAreas",                 "method": "Hooks.filter.widgets.getAreas" },
     { "hook": "filter:admin.header.build",               "method": "Hooks.filter.admin.header.build" },
     { "hook": "filter:user.profileMenu",                 "method": "Hooks.filter.user.profileMenu" },
     { "hook": "filter:widget.render:mi-chat",            "method": "Widgets.renderChat" },
