@@ -21,12 +21,18 @@
   "bugs": {
     "url": "https://github.com/yariplus/nodebb-plugin-minecraft-integration/issues"
   },
+  "scripts": {
+    "lint": "eslint library.js lib"
+  },
   "readme": "",
   "readmeFilename": "README.md",
   "dependencies": {
     "humanize-duration": "^3.7.1",
     "jimp": "^0.22.12",
     "moment": "^2.20.1"
+  },
+  "devDependencies": {
+    "eslint": "^10.0.0"
   },
   "nbbpm": {
     "compatibility": "^4.0.0"

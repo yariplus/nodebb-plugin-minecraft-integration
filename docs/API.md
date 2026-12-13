@@ -25,6 +25,7 @@ A server is named by its id (`sid/0`) or by its slug (`server/survival`). Every 
 | `/sid/:sid/plugins` | In `data`: the server's plugin list, unless the server is set to hide it. |
 | `/sid/:sid/chat` | In `data`: `{sid, chats}`, the stored in-game chat. |
 | `/sid/:sid/chat/:chats` | The same, limited to the last `:chats` messages. |
+| `/sid/:sid/ranks` | In `data`: the server's permission groups with their members: `[{name, members: [{id, name}], memberCount}]`. Empty until the server has sent them with `/nodebb syncgroups`. Without `/api` in front, this address is a page that lists them. |
 
 One ping is stored per minute.
 
@@ -68,10 +69,21 @@ Player ids are Minecraft UUIDs without dashes.
 | `/players/name/:name` | In `data`: the player's Mojang profile. 404 if there is no such player. |
 | `/players/uuid/:id` | In `data`: the same, by id. |
 | `/players/uid/:uid` | In `data`: the players linked to the forum user with that uid. The primary one has `isPrimary: true`. |
+| `/players/seen/:time` | In `data`: the players seen on any server at or after `:time`, a time in milliseconds, most recent first, at most 200: `[{id, name, lastSeen}]`. A player is seen when they join, when they quit, and each minute they are online. `/players/seen/0` gives the 200 seen most recently. Recorded from the version that added this route on. |
 
 ```json
 { "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "properties": [{ "name": "textures", "value": "..." }] }
 ```
+
+## Forum users
+
+These show which forum account belongs to which player, so they need the forum's privilege to view the user list. Without it they answer 403.
+
+| Address | Result |
+| --- | --- |
+| `/users` | In `data`: the forum users with a linked player, most recently linked first, 50 to a page: `[{uid, username, userslug, picture, players: [{id, name, isPrimary}]}]`. `?page=2` gives the next page. |
+| `/users/name/:name` | In `data`: the forum user of the player with that name. The name is the one the player had when they linked, in any case. 404 if the player is not linked. |
+| `/users/uuid/:id` | In `data`: the same, by player id, with or without dashes. |
 
 ## Avatars
 
@@ -79,20 +91,18 @@ Player ids are Minecraft UUIDs without dashes.
 | --- | --- |
 | `/avatar/:name` | The player's avatar as a PNG image. The default avatar if the player has none. |
 | `/avatar/:name/:size` | The same. The size is set in the plugin's settings, `:size` is ignored. |
+| `/helmavatar/:name` | The player's face with the hat layer of the skin, as a PNG image. |
+| `/head/:name` | The player's head as a cube, seen from the front right. |
+| `/helmhead/:name` | The same with the hat layer. |
+| `/helmavatar/:name/:size`, `/head/:name/:size`, `/helmhead/:name/:size` | The same, `:size` pixels wide, from 8 to 512. Without it, the size set in the plugin's settings. |
 | `/avatars` | The stored avatars: `[{name, base64}]`. |
 | `/pocketavatar/:name` | `{base, modified}`, the avatar as base64. |
+
+The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.
 
 ## A linked user's players
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.
-
-## Not working yet
-
-These routes exist but answer with an error:
-
-- `/sid/:sid/icon`
-- `/ranks`, `/chat`, `/users`, `/users/name/:name`, `/users/uuid/:id`
-- `/players/seen/:time`, `/helmavatar/:name`, `/head/:name`, `/helmhead/:name`
 
 ## Write API
 
