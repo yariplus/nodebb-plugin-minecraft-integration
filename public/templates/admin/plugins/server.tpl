@@ -71,6 +71,15 @@
     <div class="row input-row mb-3">
       <div class="col-12 col-sm-7 input-field">
         <label class="form-label">
+          <input name="list-ping" class="" type="checkbox" style="width:16px;height:16px;">
+          [[mi:list_ping]]
+        </label>
+      </div>
+      <div class="col-sm-5 help-text" data-help="[[mi:help_list_ping]]"></div>
+    </div>
+    <div class="row input-row mb-3">
+      <div class="col-12 col-sm-7 input-field">
+        <label class="form-label">
           <input name="disable" class="" type="checkbox" style="width:16px;height:16px;">
           [[mi:server_disable]]
         </label>

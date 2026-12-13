@@ -56,6 +56,8 @@
 						</span>
 						<!-- ENDIF showPlayerCount -->
 
+						<i class="fa fa-circle-info text-secondary has-tooltip mi-status-source" data-bs-placement="top" title="[[mi:status_from_ping]]" aria-label="[[mi:status_from_ping]]" {{{ if !fromPing }}}hidden{{{ end }}}></i>
+
 						<!-- IF isServerRestarting -->
 							<a class="fa fa-question-circle text-info has-tooltip" data-bs-placement="top" title="Pinged server at {serverIP}:{serverPort}"></a>&nbsp;<strong><span class="text-info">Restarting</span></strong>
 						<!-- ENDIF isServerRestarting -->

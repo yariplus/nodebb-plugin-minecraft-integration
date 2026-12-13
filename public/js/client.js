@@ -349,6 +349,8 @@ $(() => {
 
     const $widget = $(`[data-sid="${data.sid}"]`)
 
+    $widget.find('.mi-status-source').prop('hidden', data.source !== 'ping')
+
     if (data.isServerOnline) {
       $widget.find('.mc-statusicon')
       .addClass('fa-check-circle')
