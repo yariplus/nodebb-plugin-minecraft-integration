@@ -104,6 +104,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $('[name="showDisplayNames"]').prop('checked', parseInt(settings.cfg._.showDisplayNames, 10) === 1)
       $('[name="showPrefixes"]').prop('checked', parseInt(settings.cfg._.showPrefixes, 10) === 1)
       $('[name="requireLink"]').prop('checked', parseInt(settings.cfg._.requireLink, 10) === 1)
+      $('[name="maxPlayersPerUser"]').val(parseInt(settings.cfg._.maxPlayersPerUser, 10) > 0 ? parseInt(settings.cfg._.maxPlayersPerUser, 10) : 0)
+      $('[name="allowSharedPlayers"]').prop('checked', parseInt(settings.cfg._.allowSharedPlayers, 10) !== 0)
       $('[name="log-level"]').val(settings.cfg._.logLevel)
       $('[name="useDefaultColors"]').prop('checked', parseInt(settings.cfg._.useDefaultColors, 10) === 1)
       ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => $(`[name="${name}"]`).val(settings.cfg._[name] || '#000000'))
@@ -311,6 +313,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         settings.cfg._.showDisplayNames = $('[name="showDisplayNames"]').prop('checked') ? 1 : 0
         settings.cfg._.showPrefixes = $('[name="showPrefixes"]').prop('checked') ? 1 : 0
         settings.cfg._.requireLink = $('[name="requireLink"]').prop('checked') ? 1 : 0
+        settings.cfg._.maxPlayersPerUser = parseInt($('[name="maxPlayersPerUser"]').val(), 10) > 0 ? parseInt($('[name="maxPlayersPerUser"]').val(), 10) : 0
+        settings.cfg._.allowSharedPlayers = $('[name="allowSharedPlayers"]').prop('checked') ? 1 : 0
         settings.cfg._.logLevel = $('[name="log-level"]').val() || 'info'
         settings.cfg._.useDefaultColors = $('[name="useDefaultColors"]').prop('checked') ? 1 : 0
         ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => { settings.cfg._[name] = $(`[name="${name}"]`).val() || '#000000' })

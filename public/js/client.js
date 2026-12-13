@@ -247,8 +247,15 @@ $(() => {
   $(window).on('action:ajaxify.end', (event, data) => {
     // Minecraft profile page.
     if (data.url.match(/user\/[^\/]*\/minecraft/)) {
-      $('.mi-btn-unlink-player').click(function () {
-        let id = $(this).closest('tr').find('.mi-player-id').html().trim()
+      // Delegated from the table, so a second visit to the page does not
+      // bind the handlers twice.
+      const $table = $('#miTablePlayers')
+      const playerId = el => String($(el).closest('tr').attr('data-uuid') || '').trim()
+
+      $table.on('click', '.mi-btn-unlink-player', function (e) {
+        e.preventDefault()
+
+        const id = playerId(this)
 
         bootbox.confirm({
           message: `Are you sure you want to unlink player ${id}?`,
@@ -271,9 +278,23 @@ $(() => {
                 }
 
                 alertSuccess(`Successfully Unlinked ${id}`)
+                ajaxify.refresh()
               })
             }
           },
+        })
+      })
+
+      $table.on('click', '.mi-btn-make-player-primary', function (e) {
+        e.preventDefault()
+
+        socket.emit('plugins.MinecraftIntegration.setPrimary', {id: playerId(this)}, err => {
+          if (err) {
+            alertError(err.message)
+            return log(err.message)
+          }
+
+          ajaxify.refresh()
         })
       })
     }

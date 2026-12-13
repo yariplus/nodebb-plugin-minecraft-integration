@@ -157,6 +157,18 @@
   "log_no_status": "No status is recorded for the server \"%1\".",
   "log_invalid_host": "Configuration error: the server address \"%1\" has too many colons. Using 0.0.0.0.",
 
+  "max_players_per_user": "Players a User Can Link",
+  "help_max_players_per_user": "The most Minecraft players one forum account can have linked. 0 for no limit. Links that already exist are kept.",
+  "allow_shared_players": "Let More Than One User Link the Same Player",
+  "help_allow_shared_players": "When off, a player that is linked to one forum account cannot be linked to another until it is unlinked. Links that already exist are kept.",
+  "link_too_many_players": "This account already has the most linked players allowed (%1). Unlink one first, then open this link again.",
+  "link_player_taken": "This player is already linked to another forum account. It has to be unlinked there first.",
+  "link_manage_players": "Manage linked players",
+  "link_already_linked": "This player is already linked to this account. Confirming changes nothing.",
+  "link_has_other_players": "This account already has %1 linked player(s). The new one is added to them, and your primary player stays the same.",
+  "primary_player": "Primary player",
+  "primary_player_help": "The primary player, marked with a star, is the one shown with your posts.",
+
   "error_link_required": "You need to link a Minecraft player to your account before you can post. Use the /link command on the Minecraft server.",
 
   "default_avatar": "Default Avatar",
