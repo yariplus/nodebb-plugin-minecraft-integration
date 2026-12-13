@@ -140,6 +140,9 @@
   "border_start": "Border Gradient Start",
   "border_end": "Border Gradient End",
 
+  "server_groups": "Server Groups",
+  "no_server_groups": "This server has not sent its groups yet.",
+
   "error_link_required": "You need to link a Minecraft player to your account before you can post. Use the /link command on the Minecraft server.",
 
   "web_chat_delay": "Web Chat Delay",
