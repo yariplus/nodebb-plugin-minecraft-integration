@@ -69,6 +69,7 @@ Player ids are Minecraft UUIDs without dashes.
 | `/players/name/:name` | In `data`: the player's Mojang profile. 404 if there is no such player. |
 | `/players/uuid/:id` | In `data`: the same, by id. |
 | `/players/uid/:uid` | In `data`: the players linked to the forum user with that uid. The primary one has `isPrimary: true`. |
+| `/players/seen/:time` | In `data`: the players seen on any server at or after `:time`, a time in milliseconds, most recent first, at most 200: `[{id, name, lastSeen}]`. A player is seen when they join, when they quit, and each minute they are online. `/players/seen/0` gives the 200 seen most recently. Recorded from the version that added this route on. |
 
 ```json
 { "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "properties": [{ "name": "textures", "value": "..." }] }
@@ -90,8 +91,14 @@ These show which forum account belongs to which player, so they need the forum's
 | --- | --- |
 | `/avatar/:name` | The player's avatar as a PNG image. The default avatar if the player has none. |
 | `/avatar/:name/:size` | The same. The size is set in the plugin's settings, `:size` is ignored. |
+| `/helmavatar/:name` | The player's face with the hat layer of the skin, as a PNG image. |
+| `/head/:name` | The player's head as a cube, seen from the front right. |
+| `/helmhead/:name` | The same with the hat layer. |
+| `/helmavatar/:name/:size`, `/head/:name/:size`, `/helmhead/:name/:size` | The same, `:size` pixels wide, from 8 to 512. Without it, the size set in the plugin's settings. |
 | `/avatars` | The stored avatars: `[{name, base64}]`. |
 | `/pocketavatar/:name` | `{base, modified}`, the avatar as base64. |
+
+The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.
 
 ## A linked user's players
 
