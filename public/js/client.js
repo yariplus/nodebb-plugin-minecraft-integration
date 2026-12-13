@@ -32,7 +32,6 @@ $(() => {
     const $chatsend = $chatwidget.find('button')
 
     const sid = widget.sid
-    const name = app.user.username
 
     $chatbox.scrollTop(100000)
 
@@ -41,10 +40,12 @@ $(() => {
 
       const message = $chatinput.val()
 
-      const chatData = {sid, id: 'uuid', date: Date.now(), name, message}
+      if (!message) return
 
-      socket.emit('plugins.MinecraftIntegration.eventWebChat', chatData)
-      console.log(chatData)
+      // The server takes the sender from the session.
+      socket.emit('plugins.MinecraftIntegration.eventWebChat', {sid, message}, err => {
+        if (err) require(['alerts'], alerts => alerts.error(err))
+      })
 
       $chatinput.val('')
     }
@@ -286,7 +287,8 @@ $(() => {
     $(`[data-widget="mi-chat"][data-sid="${data.sid}"]`).each((i, $widget) => {
       $widget = $($widget)
 
-      $widget.find('.mi-chat-box').append(`<span>${data.chat.name}: ${data.chat.message}</span><br>`)
+      // As text: names and messages come from players and users.
+      $widget.find('.mi-chat-box').append($('<span>').text(`${data.chat.name}: ${data.chat.message}`), '<br>')
       $widget.find('.mi-chat-box').scrollTop(100000)
     })
   }
