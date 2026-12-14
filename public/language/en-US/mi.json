@@ -137,6 +137,8 @@
 	"custom_rows": "Custom Rows",
 	"status": "Status",
 	"plugin_list": "Plugins",
+	"extra_rows": "Extra Rows",
+	"help_extra_rows": "One row a line, as Label | Text. Placeholders the Minecraft server sends, such as PlaceholderAPI's, can be used as %name%.",
 	"mod_list": "Mods",
 	"mod_pack_info": "Mod Pack",
 	"sponge_mods": "Sponge Mods",
