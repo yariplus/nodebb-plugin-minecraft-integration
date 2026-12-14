@@ -155,6 +155,7 @@
 						<tr>
 							<th>User</th>
 							<th>Players</th>
+							<th></th>
 						</tr>
 					</thead>
 					<tbody id="miTableUsers"></tbody>
@@ -169,7 +170,7 @@
 						<tr>
 							<th>#</th>
 							<th>Player Name</th>
-							<th>UUID</th>
+							<th>Source</th>
 							<th>Actions</th>
 							<th></th>
 						</tr>
