@@ -46,6 +46,8 @@ One ping is stored per minute.
 }
 ```
 
+For a proxy, `isProxy` is true and `servers` lists the servers behind it as `[{name, players}]`, `players` being how many are on it. Each player in `players` then has the `server` it is on. A proxy's status can list its servers in `servers`, by name, so that those with nobody on them are shown too; otherwise they are taken from the players' `server`.
+
 `isServerOnline` is true when the server sent a status in the last five seconds, or, while its plugin is not connected, when it answered the forum's Server List Ping in the last two and a half minutes. `source` says which: `plugin`, `ping`, or empty when the server is offline. A status from a ping has the version, MOTD, player count and maximum, and in `players` only the sample of up to 12 players the server chose to list.
 
 ### Ping
