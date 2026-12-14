@@ -7,11 +7,6 @@
 	</div>
 	<a class="btn btn-primary" href="{config.relative_path}/">Back to the forum</a>
 	{{{ else }}}
-	{{{ if hint }}}
-	<div class="alert alert-info mi-link-hint">{{tx("mi:link_hint")}}</div>
-	<p>{{tx("mi:link_hint_how")}}</p>
-	<a class="btn btn-primary mi-link-continue" href="{config.relative_path}{next}">{{tx("mi:link_continue")}}</a>
-	{{{ else }}}
 	<div class="card mb-3">
 		<div class="card-body d-flex align-items-center gap-3">
 			<img src="{config.relative_path}/api/minecraft-integration/avatar/{player.name}/64" alt="" class="mi-link-avatar" width="48" height="48" />
@@ -62,7 +57,6 @@
 		<button type="submit" class="btn btn-primary mi-link-confirm">Confirm</button>
 		<a class="btn btn-outline-secondary mi-link-cancel" href="{config.relative_path}/">Cancel</a>
 	</form>
-	{{{ end }}}
 	{{{ end }}}
 	{{{ end }}}
 	{{{ end }}}
