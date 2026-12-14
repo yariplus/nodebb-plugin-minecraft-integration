@@ -23,7 +23,7 @@ test('bar chart: escaped labels, blended colours, nothing for no items', () => {
   assert(chart.svg.includes('&lt;jeb_&gt;') && !chart.svg.includes('<jeb_>'))
   assert.strictEqual(charts.barChart({ items: [] }), null)
   // A colour that is not #rrggbb is ignored.
-  assert(!charts.barChart({ items: [{ label: 'a', value: 1 }], from: 'red' }).svg.includes('style='))
+  assert(!charts.barChart({ items: [{ label: 'a', value: 1 }], from: 'red' }).svg.includes('fill:'))
 })
 
 test('colour mix and ticks', () => {
