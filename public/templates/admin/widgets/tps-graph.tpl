@@ -12,6 +12,11 @@
 	</select>
 </div>
 
+<div class="form-check mb-3">
+	<input class="form-check-input" type="checkbox" name="rangeButtons">
+	<label class="form-check-label">[[mi:graph_range_buttons]]</label>
+</div>
+
 <!-- IMPORT admin/widgets/partials/style-colors-check.tpl -->
 
 <label class="form-label">[[mi:graph_color_line]]</label>
