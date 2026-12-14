@@ -46,6 +46,8 @@ One ping is stored per minute.
 }
 ```
 
+For a proxy, `isProxy` is true and `servers` lists the servers behind it as `[{name, players}]`, `players` being how many are on it. Each player in `players` then has the `server` it is on. A proxy's status can list its servers in `servers`, by name, so that those with nobody on them are shown too; otherwise they are taken from the players' `server`.
+
 `isServerOnline` is true when the server sent a status in the last five seconds, or, while its plugin is not connected, when it answered the forum's Server List Ping in the last two and a half minutes. `source` says which: `plugin`, `ping`, or empty when the server is offline. A status from a ping has the version, MOTD, player count and maximum, and in `players` only the sample of up to 12 players the server chose to list.
 
 ### Ping
@@ -108,3 +110,9 @@ The three head styles are drawn by the forum from the player's Mojang skin, whic
 ## Write API
 
 The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key.
+
+## Placeholders
+
+A server's status may include `placeholders`, values it resolved with a placeholder plugin such as PlaceholderAPI, by name without the percent signs: `{"server_online": "3", "vault_eco_balance_formatted": "$1.2k"}`. Names are letters, digits and `_ . : -`, at most 64 characters; values are strings or numbers, kept to 256 characters; at most 100 are kept. They are returned in the status as `placeholders`.
+
+The status widget's **Extra Rows** setting takes one row a line, as `Label | Text`, and replaces `%name%` in either with the value of that placeholder, or with nothing if the server did not send it. The values are shown as text, never as HTML.
