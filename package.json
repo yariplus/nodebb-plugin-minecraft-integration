@@ -22,7 +22,8 @@
     "url": "https://github.com/yariplus/nodebb-plugin-minecraft-integration/issues"
   },
   "scripts": {
-    "lint": "eslint library.js lib"
+    "lint": "eslint library.js lib test",
+    "test": "node --test \"test/*.test.js\""
   },
   "readme": "",
   "readmeFilename": "README.md",
@@ -32,7 +33,11 @@
     "moment": "^2.20.1"
   },
   "devDependencies": {
-    "eslint": "^10.0.0"
+    "async": "3.2.6",
+    "benchpressjs": "2.5.5",
+    "eslint": "^10.0.0",
+    "jsesc": "3.1.0",
+    "validator": "13.15.35"
   },
   "nbbpm": {
     "compatibility": "^4.0.0"

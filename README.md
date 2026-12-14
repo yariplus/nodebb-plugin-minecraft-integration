@@ -115,3 +115,7 @@ Other apps can read data the plugin has collected through its [API](docs/API.md)
 * Gallery Widget - A selection of user-uploaded screen-shots.
 * Server Page - A page just for server data.
 * Directory Widget - Display notable character profiles.
+
+## Development
+
+`npm test` runs the tests in `test/` with Node's own test runner. They load the plugin's modules with NodeBB replaced by stubs over an in-memory database (`test/helpers/harness.js`), and test the Server List Ping against a stand-in Minecraft server (`test/helpers/fake-minecraft.js`), so they need neither a forum nor a Minecraft server. `npm run lint` checks the code with ESLint.
