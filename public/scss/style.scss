@@ -294,8 +294,8 @@
 
     .mi-chat-box {
       padding: 4px;
-      min-height: 100px;
-      height: 120px;
+      min-height: 60px;
+      height: 200px;
       max-height: 800px;
       width: 100%;
       overflow-y: auto;
@@ -303,6 +303,18 @@
       hyphens: auto;
       border-bottom: 3px lightgray ridge;
       resize: vertical;
+    }
+
+    .mi-chat-time {
+      margin-left: 4px;
+    }
+
+    .mi-chat-broadcast .mi-chat-text {
+      font-style: italic;
+    }
+
+    .mi-chat-avatar img, .mi-chat-avatar .avatar {
+      border-radius: 4px;
     }
   }
 
@@ -368,8 +380,25 @@
 }
 
 .mi-serveraddresscopy {
-  margin: 0 0 5px 5px;
+  margin: 0 0 0 5px;
+  color: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+
+.mi-player-id {
   cursor: pointer;
+}
+
+.mi-map-offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  // Bootstrap's display classes would win over the hidden attribute.
+  &[hidden] {
+    display: none;
+  }
 }
 
 .mi-frame {
@@ -562,6 +591,15 @@ body.page-user-minecraft {
   .mi-chart-axis,
   .mi-chart-crosshair {
     stroke: var(--bs-secondary-color, #777);
+  }
+
+  .mi-chart-bar {
+    fill: currentColor;
+    opacity: 0.85;
+  }
+
+  .mi-chart-bar-value-inside {
+    fill: var(--bs-body-bg, #fff);
   }
 
   .mi-chart-label {

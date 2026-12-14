@@ -8,12 +8,45 @@ $(() => {
   const alertError = message => require(['alerts'], alerts => alerts.error(message))
   const alertSuccess = message => require(['alerts'], alerts => alerts.success(message))
 
-  // Copy-to-clipboard for elements carrying data-clipboard-text.
+  // Copy-to-clipboard for elements carrying data-clipboard-text. The text
+  // being copied is selected, so it shows what was copied, and so it can be
+  // copied by hand where the browser allows neither way below. The
+  // clipboard API needs HTTPS.
+  function copyText (el) {
+    const text = $(el).attr('data-clipboard-text')
+    if (!text) return
+
+    const $shown = $(el).is('.mi-serveraddresscopy') ? $(el).siblings('.mi-serveraddress') : $(el)
+    const selection = window.getSelection()
+    const range = document.createRange()
+
+    range.selectNodeContents($shown[0])
+    selection.removeAllRanges()
+    selection.addRange(range)
+
+    const copied = () => alertSuccess('[[mi:copied]]')
+    const byHand = () => require(['alerts'], alerts => alerts.alert({ type: 'info', message: '[[mi:copy_by_hand]]', timeout: 3000 }))
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(copied, byHand)
+    } else {
+      let ok = false
+      try { ok = document.execCommand('copy') } catch (e) {}
+      ok ? copied() : byHand()
+    }
+  }
+
   $(document).on('click', '.mi-player-id, .mi-serveraddresscopy', function () {
-    const text = $(this).attr('data-clipboard-text')
-    if (!text || !navigator.clipboard) return
-    navigator.clipboard.writeText(text).then(() => alertSuccess('Copied!'))
+    copyText(this)
   })
+
+  // The player id is a span acting as a button; the address one is a button.
+  $(document).on('keydown', '.mi-player-id', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    copyText(this)
+  })
+
   let charts = []
 
   function log (memo, object) {
@@ -33,6 +66,7 @@ $(() => {
 
     const sid = widget.sid
 
+    $chatbox.find('.timeago').timeago()
     $chatbox.scrollTop(100000)
 
     function sendChat () {
@@ -62,7 +96,30 @@ $(() => {
   function prepareGallery (widget) {
   }
 
+  // Loads the map again. Its address is kept in data-src, so that it is
+  // not loaded while the server is offline.
+  function reloadMap ($widget) {
+    const $frame = $widget.find('.mi-frame')
+    $frame.attr('src', 'about:blank').attr('src', $frame.attr('data-src'))
+  }
+
   function prepareMap (widget) {
+    widget.el.find('.mi-map-reload').off('click').on('click', () => reloadMap(widget.el))
+  }
+
+  // Covers the map while the server is offline. When the server comes back,
+  // the map's web server is started with it, so the map is loaded again
+  // after giving it time to start.
+  function setMapOnline (sid, online) {
+    $(`[data-widget="mi-map"][data-sid="${sid}"]`).each((i, el) => {
+      const $widget = $(el)
+      const wasOnline = $widget.attr('data-online') === '1'
+
+      $widget.attr('data-online', online ? '1' : '0')
+      $widget.find('.mi-map-offline').prop('hidden', online)
+
+      if (online && !wasOnline) setTimeout(() => reloadMap($widget), 5000)
+    })
   }
 
   function preparePingGraph (widget) {
@@ -174,23 +231,8 @@ $(() => {
     widget.el.find('.has-tooltip').tooltip()
   }
 
+  // Drawn by the forum. Each bar has its name and time in a tooltip.
   function prepareTopGraph (widget) {
-    log('PREPARING TOP GRAPH')
-    socket.emit('plugins.MinecraftIntegration.getTopPlayersByPlaytimes', {sid: widget.sid, show: 10}, (err, players) => {
-      if (err || !players) return log('Couldn\'t retrieve top players.')
-      // charts.push(new miChart({
-        // type: 'pie',
-        // el: widget.el[0],
-        // data: players,
-        // getValueX: function (d){ return d.name },
-        // getValueY: function (d){ return d.playtime }
-      // }))
-      // widget.el.find('.arc path').tooltip({
-        // container: 'body',
-        // html: true,
-        // template: '<div class="tooltip michart" role="tooltip"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>'
-      // })
-    })
   }
 
   function prepareTopList (widget) {
@@ -299,7 +341,9 @@ $(() => {
       })
     }
 
-    // Store widgets
+    // Store the widgets on this page. Those of the page before are gone.
+    for (const sid in servers) delete servers[sid]
+
     $('.mi-container').each(function () {
       const $this = $(this)
       const $parent = $this.parent()
@@ -346,6 +390,7 @@ $(() => {
     log('Received Status Ping', data)
 
     setPlayers(data)
+    setMapOnline(data.sid, !!data.isServerOnline)
 
     const $widget = $(`[data-sid="${data.sid}"]`)
 
@@ -384,13 +429,29 @@ $(() => {
     }
   }
 
+  // The message comes formatted by the forum, as the widget shows it.
   function onPlayerChat (data) {
-    $(`[data-widget="mi-chat"][data-sid="${data.sid}"]`).each((i, $widget) => {
-      $widget = $($widget)
+    if (!(data && data.chat)) return
 
-      // As text: names and messages come from players and users.
-      $widget.find('.mi-chat-box').append($('<span>').text(`${data.chat.name}: ${data.chat.message}`), '<br>')
-      $widget.find('.mi-chat-box').scrollTop(100000)
+    $(`[data-widget="mi-chat"][data-sid="${data.sid}"]`).each((i, el) => {
+      const $widget = $(el)
+      const $box = $widget.find('.mi-chat-box')
+
+      if (data.chat.isBroadcast && $widget.attr('data-broadcasts') === '0') return
+
+      // Follow new messages only if the reader is at the bottom already.
+      const atBottom = $box[0].scrollHeight - $box.scrollTop() - $box.innerHeight() < 30
+
+      app.parseAndTranslate('partials/mi-chat-messages', {
+        chats: [data.chat],
+        sid: data.sid,
+        showAvatars: $widget.attr('data-avatars') === '1',
+        showTimes: $widget.attr('data-times') === '1',
+      }, $message => {
+        $box.append($message)
+        $message.find('.timeago').timeago()
+        if (atBottom) $box.scrollTop($box[0].scrollHeight)
+      })
     })
   }
 
@@ -444,7 +505,7 @@ $(() => {
           })
 
           if (!found) {
-            app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: '', sid: data.sid}, $avatar => {
+            app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid: data.sid}, $avatar => {
               $avatar.hide()
               $avatar.attr('data-uuid', player.id)
 
@@ -517,22 +578,22 @@ $(() => {
 
   function addPlayer (data) {
     const player = data.player
-    app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: '', sid: data.sid}, $avatar => {
-      // Loop widgets with a current players display.
-      // TODO: Don't select widgets that have avatars turned off.
-      $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
-        var $widget = $($widget)
 
-        // Add the player only if they are not already listed.
-        const $found = $widget.find(`.mi-avatar[data-uuid="${player.id}"]`)
+    // Loop widgets with a current players display.
+    // TODO: Don't select widgets that have avatars turned off.
+    $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
+      $widget = $($widget)
 
-        if ($found.length) {
-          $found.css('display', 'inline-block')
-        } else {
-          $avatar.appendTo($widget.find('.mi-avatars'))
-        }
+      // Add the player only if they are not already listed.
+      const $found = $widget.find(`.mi-avatar[data-uuid="${player.id}"]`)
 
-        $widget.find('.online-players').text(parseInt($widget.find('.online-players').text(), 10) + 1)
+      $widget.find('.online-players').text(parseInt($widget.find('.online-players').text(), 10) + 1)
+
+      if ($found.length) return $found.css('display', 'inline-block')
+
+      // Each widget gets its own picture, from the route the widget uses.
+      app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid: data.sid}, $avatar => {
+        $avatar.appendTo($widget.find('.mi-avatars'))
 
         // Wrap avatar in profile link if user is registered.
         wrapAvatar($avatar)
@@ -540,6 +601,12 @@ $(() => {
         $avatar.tooltip()
       })
     })
+  }
+
+  // 'pocket' for a widget that shows the avatars pocket servers send, as
+  // the playerAvatars partial takes it.
+  function avatarRoute ($widget) {
+    return $widget.attr('data-pocket') ? 'pocket' : ''
   }
 
   // Remove a single player from widgets.
@@ -633,9 +700,10 @@ $(() => {
   function resizeEnd () {
   }
 
-  $(document).on('mouseenter mouseleave', '.mi-serveraddresscopy', function (e) {
-    $(this).toggleClass('mi-highlight', e.type === 'mouseenter')
-    $(this).prev().toggleClass('mi-highlight', e.type === 'mouseenter')
+  $(document).on('mouseenter mouseleave focusin focusout', '.mi-serveraddresscopy', function (e) {
+    const on = e.type === 'mouseenter' || e.type === 'focusin'
+    $(this).toggleClass('mi-highlight', on)
+    $(this).siblings('.mi-serveraddress').toggleClass('mi-highlight', on)
   })
 
   function getRainbow ($widget, range, cb) {

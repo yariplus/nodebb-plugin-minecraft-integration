@@ -45,7 +45,7 @@ This key is used to connect your Minecraft server to the forum.
 
 ## Widgets
 
-The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List and Chat widgets are available. The graph widgets described below are not enabled in this version.
+The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Online Players Graph, TPS Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does.
 
 ### Server Status Widget
 
@@ -61,7 +61,7 @@ Displays a Dynmap or Overviewer mini-map with configurable start location. (Worl
 
 ### Online Players Graph Widget
 
-A graph showing the number of player on the server recently. (Last 30 pings)
+A graph of the number of players on the server over a chosen time range.
 
 ![Online Players Graph Sample Image](http://relm.radiofreederp.com/images/widgetOnlinePlayersGraph.png "Online Players Graph Sample Image")
 
@@ -83,7 +83,7 @@ Lists the top players for a scoreboard objective sent by the Minecraft server.
 
 ### Top Players Graph Widget
 
-A graphic chart (Pie) representing the top players' approximate play time.
+A bar chart of the players who have played longest on the server, with how long each has played. The bars can be coloured from one colour to another.
 
 ![Top Players Graph Sample Image](http://relm.radiofreederp.com/images/widgetTopPlayersGraph.png "Top Players Graph Sample Image")
 
