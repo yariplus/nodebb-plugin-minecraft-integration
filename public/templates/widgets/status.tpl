@@ -87,7 +87,7 @@
 				</td>
 				<td>
 					<span class="mi-serveraddress" style="color:{colorText}">{address}</span>
-					<i class="fa fa-copy mi-serveraddresscopy" data-clipboard-action="copy" data-clipboard-text="{address}"></i>
+					<button type="button" class="btn btn-link p-0 align-baseline mi-serveraddresscopy" data-clipboard-text="{address}" title="[[mi:copy_address]]" aria-label="[[mi:copy_address]]"><i class="fa fa-copy"></i></button>
 				</td>
 			</tr>
 
