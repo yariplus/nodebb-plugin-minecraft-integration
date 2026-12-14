@@ -95,8 +95,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     // Tables
     var $elTableUsers = $('#miTableUsers'),
       $elTableAvatars = $('#miTableAvatars'),
-      $elTablePlayers = $('#miTablePlayers'),
-      tplTablePlayers = '<tr data-uuid="{id}"><td class="compact no-break">{idf}</td><td><span class="name">{name}</span></td><td><span class="prefix">{prefix}</span></td><td>{playtime}</td><td>{lastonline}</td><td class="compact squish"><button type="button" class="btn btn-info mi-btn-refresh-player">Refresh</button></td><td class="compact"><button type="button" class="btn btn-danger mi-btn-delete-player">Delete</button></td></tr>'
+      $elTablePlayers = $('#miTablePlayers')
 
     function populateFields () {
       $('[name="avatarCDN"]').val(settings.cfg._.avatarCDN)
@@ -362,7 +361,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
         socket.emit('admin.MinecraftIntegration.deleteAvatar', {name: $this.attr('data-player')}, function (err) {
           if (err) return log(err)
-          $this.fadeOut(600, $this.remove)
+          $this.fadeOut(600, () => $this.remove())
         })
       }).on('click', '.mi-btn-refresh-avatar', function (e) {
         var $this = $(this),
@@ -370,7 +369,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
         $avatar.fadeOut(600, function () {
           socket.emit('admin.MinecraftIntegration.refreshAvatar', {name: $this.closest('tr').attr('data-player')}, function (err, data) {
-            $avatar.attr('src', 'data:image/pngbase64,' + data.base64)
+            if (err) log(err)
+            else $avatar.attr('src', 'data:image/png;base64,' + data.base64)
             $avatar.fadeIn(600)
           })
         })
@@ -393,14 +393,13 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
         socket.emit('admin.MinecraftIntegration.deletePlayer', {id: $this.attr('data-uuid')}, function (err) {
           if (err) return log(err)
-          $this.fadeOut(600, $this.remove)
+          $this.fadeOut(600, () => $this.remove())
         })
       }).on('click', '.mi-btn-refresh-player', function (e) {
         var $this = $(this).closest('tr'),
           $name = $this.find('.name').first()
 
-        // Retrieving the profile will refresh it if there's no risk of throttling.
-        socket.emit('plugins.MinecraftIntegration.getPlayer', {id: $this.attr('data-uuid')}, function (err, profile) {
+        socket.emit('admin.MinecraftIntegration.refreshPlayer', {id: $this.attr('data-uuid')}, function (err, profile) {
           if (err) return log(err)
           $name.fadeOut(600, function () {
             $name.text(profile.name)
@@ -413,9 +412,13 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $tabUsers.on('click', '.mi-btn-delete-user', function (e) {
         var $this = $(this).closest('tr')
 
-        socket.emit('admin.MinecraftIntegration.deleteUser', {uid: $this.attr('data-uid')}, function (err) {
-          if (err) return log(err)
-          $this.fadeOut(600, $this.remove)
+        bootbox.confirm('Unlink all of this user\'s players? The forum account stays.', function (result) {
+          if (!result) return
+
+          socket.emit('admin.MinecraftIntegration.deleteUser', {uid: $this.attr('data-uid')}, function (err) {
+            if (err) return log(err)
+            $this.fadeOut(600, () => $this.remove())
+          })
         })
       })
 
@@ -500,48 +503,72 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       return yuuid.slice(0, 8) + '-' + yuuid.slice(8, 12) + '-' + yuuid.slice(12, 16) + '-' + yuuid.slice(16, 20) + '-' + yuuid.slice(20, 32)
     }
 
-    function parseTpl (tpl, data) {
-      for (var prop in data) {
-        if (data.hasOwnProperty(prop)) {
-          tpl = tpl.replace('{' + prop + '}', data[prop])
-        }
-      }
-      return tpl
-    }
-
-    // TODO
-    console.log('done init')
-    return
-
     // Populate tables.
-    socket.emit('plugins.MinecraftIntegration.getUsers', {fields: ['picture']}, function (err, users) {
+    // Names, prefixes and pictures come from players and users, so they are
+    // set as text and attributes, never as HTML.
+    socket.emit('admin.MinecraftIntegration.getUsers', { }, function (err, users) {
+      if (err) return log(err)
+
       users.forEach(user => {
-        var playersEl = ''
-        if (Array.isArray(user.players)) {
+        const $row = $('<tr><td class="compact no-break"><a target="_blank"><img class="userpic" width="40px" height="40px">&nbsp;&nbsp;<span></span></a></td><td></td><td class="compact"><button type="button" class="btn btn-danger mi-btn-delete-user">Unlink</button></td></tr>')
+
+        $row.attr('data-uid', user.uid)
+        $row.find('a').attr('href', config.relative_path + '/user/' + encodeURIComponent(user.userslug))
+        $row.find('img').attr('src', user.picture || '')
+        $row.find('span').text(user.username)
+
+        if (Array.isArray(user.players) && user.players.length) {
+          const $players = $('<table class="table table-striped table-bordered" style="margin:0"><tr><th></th><th>Name</th><th>UUID</th></tr></table>')
+
           user.players.forEach(player => {
-            playersEl += '<tr><td class="compact">' + (player.isPrimary ? '<i class="fa fa-star"></i>' : '') + '</td><td>' + player.name + '</td><td>' + formatUuid(player.id) + '</td></tr>'
+            const $player = $('<tr><td class="compact"></td><td></td><td></td></tr>')
+
+            if (player.isPrimary) $player.children().eq(0).append('<i class="fa fa-star"></i>')
+            $player.children().eq(1).text(player.name)
+            $player.children().eq(2).text(formatUuid(player.id))
+            $players.append($player)
           })
+
+          $row.children().eq(1).append($players)
         }
-        if (playersEl !== '') playersEl = '<table class="table table-striped table-bordered" style="margin:0"><tr><th></th><th>Name</th><th>UUID</th></tr>' + playersEl + '</table>'
-        $elTableUsers.append(
-          $('<tr data-uid="' + user.uid + '" data-uuid="' + user.yuuid + '"><td class="compact no-break"><a href="/user/' + user.username + '" target="_blank"><img class="userpic" src="' + user.picture + '" width="40px" height="40px">&nbsp&nbsp' + user.username + '</a></td><td>' + playersEl + '</td></tr>')
-        )
+
+        $elTableUsers.append($row)
       })
     })
 
-    socket.emit('plugins.MinecraftIntegration.getAvatars', { }, function (err, avatars) {
+    socket.emit('admin.MinecraftIntegration.getAvatars', { }, function (err, avatars) {
+      if (err) return log(err)
+
       avatars.forEach(avatar => {
-        $elTableAvatars.append(
-          $('<tr data-player="' + avatar.name + '"><td class="compact"><img class="mi-avatar" src="/api/minecraft-integration/avatar/' + avatar.name + '/64" width="40px" height="40px"></td><td class="compact" style="vertical-align: middle">' + avatar.name + '</td><td class="no-break">' + formatUuid(avatar.id) + '</td><td class="compact squish"><button type="button" class="btn btn-info mi-btn-refresh-avatar">Refresh</button></td><td class="compact"><button type="button" class="btn btn-danger mi-btn-delete-avatar">Delete</button></td></tr>')
-        )
+        // data-player is the stored "source:name", so that refresh and delete
+        // act on this source's copy.
+        const $row = $('<tr><td class="compact"><img class="mi-avatar" width="40px" height="40px"></td><td class="compact" style="vertical-align: middle"></td><td class="no-break" style="vertical-align: middle"></td><td class="compact squish"><button type="button" class="btn btn-info mi-btn-refresh-avatar">Refresh</button></td><td class="compact"><button type="button" class="btn btn-danger mi-btn-delete-avatar">Delete</button></td></tr>')
+
+        $row.attr('data-player', avatar.member)
+        $row.find('.mi-avatar').attr('src', 'data:image/png;base64,' + avatar.base64)
+        $row.children().eq(1).text(avatar.name)
+        $row.children().eq(2).text(avatar.source || '')
+
+        $elTableAvatars.append($row)
       })
     })
 
-    socket.emit('plugins.MinecraftIntegration.getPlayers', { }, function (err, players) {
+    socket.emit('admin.MinecraftIntegration.getPlayers', { }, function (err, players) {
+      if (err) return log(err)
+
       players.forEach(function (player) {
-        player.idf = formatUuid(player.id)
-        player.prefix = player.prefix || 'No Prefix'
-        $elTablePlayers.append(parseTpl(tplTablePlayers, player))
+        const $row = $('<tr><td class="compact no-break"></td><td><span class="name"></span></td><td><span class="prefix"></span></td><td></td><td></td><td class="compact squish"><button type="button" class="btn btn-info mi-btn-refresh-player">Refresh</button></td><td class="compact"><button type="button" class="btn btn-danger mi-btn-delete-player">Delete</button></td></tr>')
+        const $cells = $row.children()
+
+        $row.attr('data-uuid', player.id)
+        $cells.eq(0).text(formatUuid(player.id))
+        $row.find('.name').text(player.name)
+        // Without the Minecraft format codes.
+        $row.find('.prefix').text(String(player.prefix || '').replace(/[\u00a7&][0-9a-fk-or]/gi, '') || 'No Prefix')
+        $cells.eq(3).text(player.playtime || '')
+        $cells.eq(4).text(player.lastonline ? new Date(parseInt(player.lastonline, 10)).toLocaleString() : '')
+
+        $elTablePlayers.append($row)
       })
     })
   }

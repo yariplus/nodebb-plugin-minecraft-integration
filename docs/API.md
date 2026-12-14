@@ -97,9 +97,12 @@ These show which forum account belongs to which player, so they need the forum's
 | `/helmhead/:name` | The same with the hat layer. |
 | `/helmavatar/:name/:size`, `/head/:name/:size`, `/helmhead/:name/:size` | The same, `:size` pixels wide, from 8 to 512. Without it, the size set in the plugin's settings. |
 | `/avatars` | The stored avatars: `[{name, source, base64}]`. `source` is the avatar source it was fetched from. |
-| `/pocketavatar/:name` | `{base, modified}`, the avatar as base64. |
+| `/pocketavatar/:name` | `{base, modified}`: the face drawn from the skin a pocket (Bedrock) server sent for the player, as base64 of a PNG. The default avatar, with `modified` null, if it sent none. |
+| `/pocketavatar/:name/:size` | The same as a PNG image. `:size` is ignored. The default avatar, with `Cache-Control: no-store`, if the server sent no skin. |
 
 The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.
+
+Avatars and skins are stored by the forum, and these routes only read what is stored. The forum's pages and widgets start fetching the avatars of the players they list, from the avatar source they show them from, without waiting for them. An avatar or skin that is not stored yet is answered with the default avatar and `Cache-Control: no-store`, and fetched in the background. Once a stored one is older than the avatar expiry (the `avatarExpiry` setting, in minutes, 60 if unset), it is fetched again in the background, and the stored one is answered until the new one replaces it. A player whose skin cannot be fetched keeps their stored avatar. Avatars and skins that nothing has asked for in 30 days are removed.
 
 ## A linked user's players
 
@@ -113,4 +116,4 @@ They are read by forum admins with the socket call `admin.MinecraftIntegration.g
 
 ## Write API
 
-The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key.
+The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. A missing or wrong key is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.

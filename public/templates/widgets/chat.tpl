@@ -1,12 +1,10 @@
-<div class="mi-container" data-widget="mi-chat" data-sid="{sid}">
-  <div class="mi-chat-box">
-    <!-- BEGIN chats -->
-    <span>{chats.name}: {chats.message}</span><br>
-    <!-- END chats -->
+<div class="mi-container" data-widget="mi-chat" data-sid="{sid}" data-avatars="{{{ if showAvatars }}}1{{{ else }}}0{{{ end }}}" data-times="{{{ if showTimes }}}1{{{ else }}}0{{{ end }}}" data-broadcasts="{{{ if showBroadcasts }}}1{{{ else }}}0{{{ end }}}">
+  <div class="mi-chat-box" style="height: {height}px" role="log" aria-live="polite">
+    <!-- IMPORT partials/mi-chat-messages.tpl -->
   </div>
   <!-- IF user.hasplayers -->
   <div class="input-group input-group-sm">
-    <input type="text" class="form-control" placeholder="Server Chat">
+    <input type="text" class="form-control" placeholder="[[mi:chat_placeholder]]" aria-label="[[mi:chat_placeholder]]" maxlength="256">
     <button class="btn btn-success" type="button">[[mi:send]]</button>
   </div>
   <!-- ENDIF user.hasplayers -->

@@ -93,6 +93,58 @@
         $body.find('[name="title"]').on('input', function (e) {
           formatTitle($panel)
         })
+
+        addPreview($panel, $body)
+      }
+
+      // A Preview button under the widget's settings. It shows the widget as
+      // it would look with the settings in the form, saved or not.
+      function addPreview ($panel, $body) {
+        if ($body.find('.mi-widget-preview').length) return
+
+        var $preview = $('<div class="mi-widget-preview mt-3 pt-3 border-top">' +
+          '<button type="button" class="btn btn-sm btn-outline-primary mi-widget-preview-btn"><i class="fa fa-eye"></i> <span></span></button>' +
+          '<div class="mi-widget-preview-pane card mt-2 d-none"><div class="card-header d-none"></div><div class="card-body p-0"></div></div>' +
+          '<p class="mi-widget-preview-empty form-text d-none"></p></div>')
+
+        require(['translator'], function (translator) {
+          translator.translate('[[mi:preview]]', function (text) { $preview.find('.mi-widget-preview-btn span').text(text) })
+          translator.translate('[[mi:preview_empty]]', function (text) { $preview.find('.mi-widget-preview-empty').text(text) })
+        })
+
+        $body.append($preview)
+
+        $preview.on('click', '.mi-widget-preview-btn', function () {
+          var data = {}
+
+          // The same fields NodeBB saves for the widget. Scoped to this
+          // widget's own fields, not the preview's.
+          $body.find('input[name], select[name], textarea[name]').each(function () {
+            var $field = $(this)
+
+            if ($field.closest('.mi-widget-preview').length) return
+            if ($field.is(':checkbox, :radio') && !$field.prop('checked')) return
+
+            data[$field.attr('name')] = String($field.val() === null ? '' : $field.val())
+          })
+
+          socket.emit('admin.MinecraftIntegration.previewWidget', { widget: $panel.data('widget'), data: data }, function (err, result) {
+            var $pane = $preview.find('.mi-widget-preview-pane')
+            var $empty = $preview.find('.mi-widget-preview-empty')
+
+            if (err) {
+              $pane.addClass('d-none')
+              return $empty.removeClass('d-none').text(err.message)
+            }
+
+            var html = (result && result.html) || ''
+
+            $pane.toggleClass('d-none', !html)
+            $empty.toggleClass('d-none', !!html)
+            $pane.find('.card-header').toggleClass('d-none', !result.title).text(result.title || '')
+            $pane.find('.card-body').html(html)
+          })
+        })
       }
 
       // Init widget panels on drop.

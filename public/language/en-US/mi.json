@@ -24,6 +24,10 @@
 	"help_server_name": "Enter a name for the server that is at least 6 characters long.",
 	"error_server_name": "Server name to be at least 6 characters long.",
 	"server_address": "Server Address",
+	"copy_address": "Copy the address",
+	"copy_id": "Copy the id",
+	"copied": "Copied!",
+	"copy_by_hand": "Press Ctrl+C to copy.",
 	"help_server_address": "Enter the address that players use to connect to the server.",
 	"error_server_address": "You must enter a server address.",
 	"error_server_address_invalid": "Enter a host name or IP address, with a port after a colon if the server does not use 25565. Leave out http://.",
@@ -90,6 +94,13 @@
   "objective": "Objective",
 
   "send": "Send",
+  "chat_amount": "Messages to Show",
+  "chat_height": "Height of the Chat Box in Pixels",
+  "chat_hide_avatars": "Hide Avatars",
+  "chat_hide_times": "Hide Times",
+  "chat_hide_broadcasts": "Hide Server Broadcasts",
+  "chat_placeholder": "Server Chat",
+  "chat_from_web": "Sent from the forum",
 
 	"use_custom_colors": "Use Custom Colors",
 
@@ -133,6 +144,8 @@
 	"display_options": "Display Options",
 	"style_options": "Style Options",
 	"map_options": "Mini Map Options",
+	"map_offline": "The map is unavailable while the server is offline.",
+	"map_reload": "Reload the map",
 	"custom_rows": "Custom Rows",
 	"status": "Status",
 	"plugin_list": "Plugins",
@@ -187,6 +200,9 @@
   "offline": "Offline",
   "version": "Version",
   "no_server_data": "This server has not sent any data yet.",
+
+  "preview": "Preview",
+  "preview_empty": "With these settings the widget shows nothing: the server has not sent the data it needs.",
 
   "show_no_data": "Show this widget when there is no data for it",
   "no_data": "No data yet.",
