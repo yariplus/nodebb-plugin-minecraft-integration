@@ -384,6 +384,17 @@
   cursor: pointer;
 }
 
+.mi-map-offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  // Bootstrap's display classes would win over the hidden attribute.
+  &[hidden] {
+    display: none;
+  }
+}
+
 .mi-frame {
   width: 100%;
   max-width: 100%;
