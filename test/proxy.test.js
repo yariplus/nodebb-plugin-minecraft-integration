@@ -153,3 +153,69 @@ test('the player limit of proxies sharing an API key is the sum of theirs', asyn
   await limited('proxy-a', 200)
   assert.strictEqual(await max(), 200)
 })
+
+test('every connection writing for a server gets what the forum sends it', async () => {
+  const M = h.load('lib/middleware')
+  const Sockets = h.load('lib/sockets')
+  db.sortedSetAdd('mi:servers', 20, '20'); db.setObject('mi:server:20:config', { name: 'Net', address: 'x', APIKey: 'key20' })
+  db.sortedSetAdd('mi:servers', 21, '21'); db.setObject('mi:server:21:config', { name: 'Other', address: 'x', APIKey: 'key21' })
+
+  const fakeSocket = () => { const rooms = new Set(); return { rooms, handshake: { address: '127.0.0.1' }, join: r => rooms.add(r), leave: r => rooms.delete(r) } }
+  const write = (socket, key) => new Promise((resolve, reject) => M.writeSocket.call({ method: (d, n) => n() }, socket, { key }, err => (err ? reject(err) : resolve())))
+
+  const a = fakeSocket(); const b = fakeSocket()
+  await write(a, 'key20'); await write(b, 'key20')
+  assert.deepStrictEqual([...a.rooms, ...b.rooms], ['mi_server_20', 'mi_server_20'])
+
+  // A connection that writes for another server leaves the first one's room.
+  await write(b, 'key21')
+  assert.deepStrictEqual([...b.rooms], ['mi_server_21'])
+
+  h.emitted.length = 0
+  Sockets.sendWebChatToServer({ sid: '20', chat: { name: 'web', message: 'hi' } })
+  await h.tick()
+  assert.deepStrictEqual(h.emitted.map(e => [e.room, e.ev]), [['mi_server_20', 'eventWebChat']])
+})
+
+test('a proxy that stops no longer counts', async () => {
+  db.setObject('mi:server:15:config', { name: 'Network', address: 'x' })
+  const limited = (instance, players, maxPlayers) => h.call(C.status, {
+    sid: '15', instance, timestamp: Date.now(), version: 'Velocity', players: players.map(p => ({ ...p })), plugins: [], mods: [], servers: ['lobby'], maxPlayers,
+  })
+  await limited('proxy-a', [NOTCH], 100)
+  await limited('proxy-b', [JEB], 50)
+  assert.deepStrictEqual((await online('15')).names, ['Notch', 'jeb_'])
+  assert.strictEqual(parseInt((await status('15')).maxPlayers, 10), 150)
+
+  await h.call(C.stop, { sid: '15', instance: 'proxy-b' })
+  const st = await online('15')
+  assert.deepStrictEqual(st.names, ['Notch'])
+  assert.strictEqual(parseInt((await status('15')).maxPlayers, 10), 100)
+  assert.deepStrictEqual(Object.keys(db.store.get('mi:server:15:instances')), ['proxy-a'])
+
+  // The last one leaves nobody listed.
+  await h.call(C.stop, { sid: '15', instance: 'proxy-a' })
+  assert.deepStrictEqual((await online('15')).names, [])
+
+  await assert.rejects(h.call(C.stop, { sid: '15' }))
+})
+
+test('the MOTD, icon and version come from one proxy, and the plugins of all', async () => {
+  db.setObject('mi:server:16:config', { name: 'Network', address: 'x' })
+  const report = (instance, motd, version, plugins) => h.call(C.status, {
+    sid: '16', instance, timestamp: Date.now(), version, motd, icon: instance, players: [], plugins, mods: [], servers: [], maxPlayers: 10,
+  })
+  const shown = async () => { db.setObjectField('mi:server:16', 'lastPing', Date.now()); const st = await status('16'); return [st.motd, st.version, st.icon] }
+  const plugins = async () => (await h.call((d, n) => Servers.getServerPlugins('16', n))).map(p => p.name)
+
+  await report('proxy-b', 'B motd', 'BungeeCord', [{ name: 'LuckPerms', version: '5' }])
+  assert.deepStrictEqual((await shown())[0], 'B motd')
+
+  // Whichever reports, the first proxy by id is shown.
+  await report('proxy-a', 'A motd', 'Velocity', [{ name: 'NodeBBIntegration', version: '1' }, { name: 'LuckPerms', version: '5' }])
+  assert.deepStrictEqual(await shown(), ['A motd', 'Velocity', 'proxy-a'])
+  await report('proxy-b', 'B motd', 'BungeeCord', [{ name: 'LuckPerms', version: '5' }])
+  assert.deepStrictEqual(await shown(), ['A motd', 'Velocity', 'proxy-a'])
+
+  assert.deepStrictEqual(await plugins(), ['LuckPerms', 'NodeBBIntegration'])
+})
