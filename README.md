@@ -45,7 +45,7 @@ This key is used to connect your Minecraft server to the forum.
 
 ## Widgets
 
-The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Vote List, Online Players Graph, TPS Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does.
+The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Online Players Graph, TPS Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does.
 
 ### Server Status Widget
 
