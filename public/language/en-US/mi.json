@@ -64,6 +64,8 @@
 	"avatars": "Avatars",
 	"players": "Players",
 	"maintenance": "Maintenance",
+	"vote": "Vote",
+	"voted_today": "Voted today",
 
 	"widget_server_status": "Minecraft Server Status",
 	"widget_server_chat": "Minecraft Server Chat",
