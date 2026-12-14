@@ -45,7 +45,7 @@ This key is used to connect your Minecraft server to the forum.
 
 ## Widgets
 
-The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Online Players Graph, TPS Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does.
+The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Vote List, Online Players Graph, TPS Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does.
 
 ### Server Status Widget
 
@@ -90,6 +90,10 @@ A bar chart of the players who have played longest on the server, with how long 
 ### TPS Graph Widget
 
 A graph showing the servers' recent Ticks per Second.
+
+### Vote List Widget
+
+Buttons that open the server's page on the vote sites whose links are set in the widget's settings. Clicks are counted per site and day, and a signed-in user sees which sites they voted on today. Admins can read the counts with the `getVoteClicks` admin socket call (see [Vote clicks](docs/API.md#vote-clicks)).
 
 ### Chat Widget
 
