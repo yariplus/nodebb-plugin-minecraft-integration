@@ -551,6 +551,26 @@ body.page-user-minecraft {
   position: relative;
   padding: 0.5rem;
 
+  // The tooltip is placed in the drawing's own box.
+  .mi-chart-body {
+    position: relative;
+  }
+
+  .mi-chart-ranges {
+    display: flex;
+    margin-bottom: 0.25rem;
+
+    .btn {
+      flex: 1 1 0;
+      padding: 0.125rem 0.25rem;
+      font-size: 0.75rem;
+    }
+  }
+
+  &.mi-chart-loading .mi-chart-body {
+    opacity: 0.5;
+  }
+
   .mi-chart-svg {
     display: block;
     width: 100%;

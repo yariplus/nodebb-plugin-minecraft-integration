@@ -126,6 +126,12 @@ The vote list widget counts clicks on its Vote buttons, per server, vote site an
 
 They are read by forum admins with the socket call `admin.MinecraftIntegration.getVoteClicks`, `{sid, days}`, which returns the last `days` days that have clicks (30 by default, at most 366), newest first: `[{day: "2026-12-13", services: {"planetminecraft_com": {clicks: 4, unique: 3}}}]`.
 
+## Graphs
+
+The socket call `plugins.MinecraftIntegration.getGraph` with `{sid, widget, range}` draws a line graph the way its widget does. `widget` is `mi-players-graph`, `mi-tps-graph` or `mi-ping-graph`; `range` is the minutes shown, one of 30, 60, 180, 360, 720 or 1440 (60 otherwise). It answers `{svg, table, points, unit, range}`: the drawing, the same data as a table for screen readers, and the readings in the drawing's coordinates as `[x, y, time, value]`. It answers `null` when there are no readings in the range.
+
+The latency graph's readings are how long the server took to answer the forum's Server List Ping, in milliseconds. They are measured once a minute while Server List Ping is on in the server's settings, and kept for a day.
+
 ## Write API
 
 The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. A missing or wrong key is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.

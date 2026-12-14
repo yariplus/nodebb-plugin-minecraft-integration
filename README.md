@@ -29,7 +29,7 @@ The server will now connect to your forum and send it information every minute o
 
 ### When the plugin is not connected
 
-While a server's NodeBB Integration plugin is not connected, the forum asks the server for its status every minute the way the game's server list does (a Server List Ping), at the server's address. The widgets then still show whether it is up, its MOTD, version, player count and up to 12 of its players, with a note that the status came from a ping. Turn this off with **Ping the Server When It Is Not Connected** in the server's settings.
+While a server's NodeBB Integration plugin is not connected, the forum asks the server for its status every minute the way the game's server list does (a Server List Ping), at the server's address. The widgets then still show whether it is up, its MOTD, version, player count and up to 12 of its players, with a note that the status came from a ping. While the plugin is connected, the forum still pings the server once a minute, only to measure how long it takes to answer, for the Latency Graph widget. Turn both off with **Ping the Server (Server List Ping)** in the server's settings.
 
 ### Server Configuration
 
@@ -45,7 +45,7 @@ This key is used to connect your Minecraft server to the forum.
 
 ## Widgets
 
-The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Online Players Graph, TPS Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does.
+The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Online Players Graph, TPS Graph, Latency Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does. The line graphs show a reading's time and value on hover or with the arrow keys, redraw themselves each minute as new readings come in, and can have buttons that let readers change the time shown (**Let readers change the time shown** in the widget's settings).
 
 ### Server Status Widget
 
@@ -87,6 +87,10 @@ A bar chart of the players who have played longest on the server, with how long 
 
 ![Top Players Graph Sample Image](http://relm.radiofreederp.com/images/widgetTopPlayersGraph.png "Top Players Graph Sample Image")
 
+### Latency Graph Widget
+
+A graph of how long the server took to answer the forum's Server List Ping each minute, in milliseconds, over a chosen time range of up to a day. It is the forum's distance to the server, not the players'. It needs Server List Ping on in the server's settings.
+
 ### TPS Graph Widget
 
 A graph showing the servers' recent Ticks per Second.
@@ -105,4 +109,3 @@ Other apps can read data the plugin has collected through its [API](docs/API.md)
 * Gallery Widget - A selection of user-uploaded screen-shots.
 * Server Page - A page just for server data.
 * Directory Widget - Display notable character profiles.
-* Ping Graph Widget - Display recent server pings.

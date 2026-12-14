@@ -122,14 +122,76 @@ $(() => {
     })
   }
 
-  function preparePingGraph (widget) {
+  // The players, TPS and latency graphs: the hover layer, and the range
+  // buttons when the widget has them.
+  function prepareLineGraph (widget) {
+    const $wrapper = widget.el
+
+    bindChartHover($wrapper)
+
+    $wrapper.off('click.mi-range').on('click.mi-range', '.mi-chart-ranges [data-range]', function () {
+      const range = $(this).attr('data-range')
+
+      $wrapper.attr('data-range', range)
+      $wrapper.find('.mi-chart-ranges [data-range]').each((i, button) => {
+        const selected = $(button).attr('data-range') === range
+        $(button).toggleClass('active', selected).attr('aria-pressed', String(selected))
+      })
+
+      refreshLineGraph($wrapper)
+    })
+  }
+
+  // Draws the graph again from the forum, for the range it shows now.
+  function refreshLineGraph ($wrapper) {
+    const range = $wrapper.attr('data-range')
+
+    $wrapper.addClass('mi-chart-loading')
+
+    socket.emit('plugins.MinecraftIntegration.getGraph', {
+      sid: $wrapper.attr('data-sid'),
+      widget: $wrapper.attr('data-widget'),
+      range,
+    }, (err, chart) => {
+      // Another range was picked while this one was drawn.
+      if ($wrapper.attr('data-range') !== range) return
+
+      $wrapper.removeClass('mi-chart-loading')
+
+      if (err) return log('Could not redraw the graph.', err)
+
+      const $body = $wrapper.find('.mi-chart-body')
+      $body.children(':not(.mi-chart-tooltip)').remove()
+
+      if (!chart) {
+        $wrapper.attr('data-points', '[]')
+        require(['translator'], translator => translator.translate('[[mi:no_data]]', text => {
+          $body.prepend($('<p class="mi-chart-empty text-muted text-center my-3"></p>').text(text))
+        }))
+        return
+      }
+
+      // Drawn and escaped by lib/charts.js.
+      $body.prepend(chart.svg + chart.table)
+      $wrapper.attr('data-points', JSON.stringify(chart.points))
+      bindChartHover($wrapper)
+    })
+  }
+
+  // A new reading is stored each minute, when the server's status comes.
+  // A graph someone is reading is left as it is until the next one.
+  function refreshLineGraphs (sid) {
+    $(`.mi-chart-wrapper[data-sid="${parseInt(sid, 10)}"][data-points]`).each((i, wrapper) => {
+      const $wrapper = $(wrapper)
+      if ($wrapper.find('.mi-chart-hover[visibility="visible"]').length) return
+      refreshLineGraph($wrapper)
+    })
   }
 
   // The hover layer of a chart drawn by lib/charts.js: a line and a dot on
   // the nearest reading, and its time and value beside it. Also moved with
   // the arrow keys when the chart has focus.
-  function prepareLineGraph (widget) {
-    const $wrapper = widget.el
+  function bindChartHover ($wrapper) {
     const svg = $wrapper.find('svg.mi-chart-svg')[0]
     const $tip = $wrapper.find('.mi-chart-tooltip')
     let points
@@ -288,7 +350,7 @@ $(() => {
     'mi-directory': prepareDirectory,
     'mi-gallery': prepareGallery,
     'mi-map': prepareMap,
-    'mi-ping-graph': preparePingGraph,
+    'mi-ping-graph': prepareLineGraph,
     'mi-players-graph': preparePlayersGraph,
     'mi-players-grid': preparePlayersGrid,
     'mi-status': prepareStatus,
@@ -404,6 +466,7 @@ $(() => {
 
     setPlayers(data)
     setMapOnline(data.sid, !!data.isServerOnline)
+    refreshLineGraphs(data.sid)
 
     const $widget = $(`[data-sid="${data.sid}"]`)
 

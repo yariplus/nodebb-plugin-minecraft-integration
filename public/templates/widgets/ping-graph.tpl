@@ -1,3 +1,14 @@
-<div class="mi-container" data-widget="mi-ping-graph" data-sid="{sid}">
-    <svg></svg>
+<div class="mi-container mi-chart-wrapper" data-widget="mi-ping-graph" data-sid="{sid}" data-range="{range}" data-unit="{unit}" data-points="{points}"{{{ if chartColor }}} style="color: {chartColor};"{{{ end }}}>
+	{{{ if ranges.length }}}
+	<div class="mi-chart-ranges btn-group btn-group-sm" role="group" aria-label="[[mi:graph_range]]">
+		{{{ each ranges }}}
+		<button type="button" class="btn btn-outline-secondary{{{ if ./selected }}} active{{{ end }}}" data-range="{./minutes}" aria-pressed="{{{ if ./selected }}}true{{{ else }}}false{{{ end }}}">{{{ if ./hours }}}[[mi:graph_range_short_hours, {./hours}]]{{{ else }}}[[mi:graph_range_short_minutes, {./minutes}]]{{{ end }}}</button>
+		{{{ end }}}
+	</div>
+	{{{ end }}}
+	<div class="mi-chart-body">
+		{{svg}}
+		{{table}}
+		<div class="mi-chart-tooltip" hidden></div>
+	</div>
 </div>
