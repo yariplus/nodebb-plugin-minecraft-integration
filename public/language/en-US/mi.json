@@ -88,6 +88,13 @@
   "objective": "Objective",
 
   "send": "Send",
+  "chat_amount": "Messages to Show",
+  "chat_height": "Height of the Chat Box in Pixels",
+  "chat_hide_avatars": "Hide Avatars",
+  "chat_hide_times": "Hide Times",
+  "chat_hide_broadcasts": "Hide Server Broadcasts",
+  "chat_placeholder": "Server Chat",
+  "chat_from_web": "Sent from the forum",
 
 	"use_custom_colors": "Use Custom Colors",
 
