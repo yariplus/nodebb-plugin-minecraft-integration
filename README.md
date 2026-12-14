@@ -95,6 +95,10 @@ A graph of how long the server took to answer the forum's Server List Ping each 
 
 A graph showing the servers' recent Ticks per Second.
 
+### Vote List Widget
+
+Buttons that open the server's page on the vote sites whose links are set in the widget's settings. Clicks are counted per site and day, and a signed-in user sees which sites they voted on today. Admins can read the counts with the `getVoteClicks` admin socket call (see [Vote clicks](docs/API.md#vote-clicks)).
+
 ### Chat Widget
 
 Show the in-game chat in a shoutbox-like widget. Send messages if your forum user is registered.
