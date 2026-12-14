@@ -42,6 +42,7 @@ module.exports = function () {
     })),
     setObject: (k, o, n) => { store.set(k, { ...(store.get(k) || {}), ...o }); done(n) },
     setObjectField: (k, f, v, n) => { const o = store.get(k) || {}; o[f] = v; store.set(k, o); done(n) },
+    deleteObjectFields: (k, fs, n) => { const o = store.get(k); if (o) fs.forEach(f => delete o[f]); done(n) },
     incrObjectField: (k, f, n) => db.incrObjectFieldBy(k, f, 1, n),
     incrObjectFieldBy: (k, f, by, n) => { const o = store.get(k) || {}; o[f] = (parseInt(o[f], 10) || 0) + by; store.set(k, o); done(n, o[f]) },
 
