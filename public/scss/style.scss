@@ -657,3 +657,43 @@ body.page-user-minecraft {
     }
   }
 }
+
+// Charts move in when they are first shown, and when a reader picks another
+// range: lines are drawn in from the left, bars grow one after another and
+// then show their values. A graph redrawn with a new reading
+// (.mi-chart-still) changes without moving. Nothing moves for readers who
+// ask for reduced motion.
+@keyframes mi-chart-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes mi-chart-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes mi-chart-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mi-chart-wrapper:not(.mi-chart-still) {
+    .mi-chart-series {
+      animation: mi-chart-reveal 0.8s ease-out both;
+    }
+
+    .mi-chart-bar {
+      transform-box: fill-box;
+      transform-origin: left center;
+      animation: mi-chart-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      animation-delay: calc(var(--mi-i, 0) * 60ms);
+    }
+
+    .mi-chart-bar-value {
+      animation: mi-chart-fade 0.3s ease-out both;
+      animation-delay: calc(var(--mi-i, 0) * 60ms + 0.45s);
+    }
+  }
+}
