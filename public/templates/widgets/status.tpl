@@ -57,6 +57,8 @@
 						</span>
 						<!-- ENDIF showPlayerCount -->
 
+						<i class="fa fa-circle-info text-secondary has-tooltip mi-status-source" data-bs-placement="top" title="[[mi:status_from_ping]]" aria-label="[[mi:status_from_ping]]" {{{ if !fromPing }}}hidden{{{ end }}}></i>
+
 						<!-- IF isServerRestarting -->
 							<a class="fa fa-question-circle text-info has-tooltip" data-bs-placement="top" title="Pinged server at {serverIP}:{serverPort}"></a>&nbsp;<strong><span class="text-info">Restarting</span></strong>
 						<!-- ENDIF isServerRestarting -->
@@ -78,6 +80,23 @@
 				</td>
 			</tr>
 			<!-- END customafterstatus -->
+
+			{{{ if isProxy }}}
+			<tr>
+				<td class="td-label">
+					<span style="color:{colorLabels}">
+						<strong>[[mi:proxy_servers]]</strong>
+					</span>
+				</td>
+				<td>
+					<ul class="list-unstyled mb-0 mi-proxy-servers" style="color:{colorText}">
+						{{{ each servers }}}
+						<li class="ps-3" data-server="{./name}"><span class="mi-proxy-server-name">{./name}</span> <span class="text-secondary">(<span class="mi-proxy-server-players">{./players}</span>)</span></li>
+						{{{ end }}}
+					</ul>
+				</td>
+			</tr>
+			{{{ end }}}
 
 			<tr>
 				<td class="td-label">

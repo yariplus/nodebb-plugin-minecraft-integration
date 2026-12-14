@@ -27,6 +27,10 @@ Install the plugin by using the Install Plugins page on the NodeBB Admin Control
 
 The server will now connect to your forum and send it information every minute or when an event occurs.
 
+### When the plugin is not connected
+
+While a server's NodeBB Integration plugin is not connected, the forum asks the server for its status every minute the way the game's server list does (a Server List Ping), at the server's address. The widgets then still show whether it is up, its MOTD, version, player count and up to 12 of its players, with a note that the status came from a ping. Turn this off with **Ping the Server When It Is Not Connected** in the server's settings.
+
 ### Server Configuration
 
 #### Server Name
