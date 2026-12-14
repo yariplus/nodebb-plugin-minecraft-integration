@@ -18,6 +18,13 @@
 		</div>
 	</div>
 
+	{{{ if guest }}}
+	<p class="mi-link-guest">{{tx("mi:link_sign_in")}}</p>
+	<div class="d-flex gap-2">
+		<a class="btn btn-primary mi-link-login" href="{config.relative_path}/login">{{tx("global:login")}}</a>
+		<a class="btn btn-outline-primary mi-link-register" href="{config.relative_path}/register">{{tx("global:register")}}</a>
+	</div>
+	{{{ else }}}
 	<div class="text-center mb-3"><i class="fa fa-link fa-lg text-muted" aria-hidden="true"></i></div>
 
 	<div class="card mb-4">
@@ -50,6 +57,7 @@
 		<button type="submit" class="btn btn-primary mi-link-confirm">Confirm</button>
 		<a class="btn btn-outline-secondary mi-link-cancel" href="{config.relative_path}/">Cancel</a>
 	</form>
+	{{{ end }}}
 	{{{ end }}}
 	{{{ end }}}
 </div>
