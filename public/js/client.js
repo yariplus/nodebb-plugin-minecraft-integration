@@ -174,23 +174,8 @@ $(() => {
     widget.el.find('.has-tooltip').tooltip()
   }
 
+  // Drawn by the forum. Each bar has its name and time in a tooltip.
   function prepareTopGraph (widget) {
-    log('PREPARING TOP GRAPH')
-    socket.emit('plugins.MinecraftIntegration.getTopPlayersByPlaytimes', {sid: widget.sid, show: 10}, (err, players) => {
-      if (err || !players) return log('Couldn\'t retrieve top players.')
-      // charts.push(new miChart({
-        // type: 'pie',
-        // el: widget.el[0],
-        // data: players,
-        // getValueX: function (d){ return d.name },
-        // getValueY: function (d){ return d.playtime }
-      // }))
-      // widget.el.find('.arc path').tooltip({
-        // container: 'body',
-        // html: true,
-        // template: '<div class="tooltip michart" role="tooltip"><div class="tooltip-arrow"></div><div class="tooltip-inner"></div></div>'
-      // })
-    })
   }
 
   function prepareTopList (widget) {
