@@ -142,8 +142,9 @@ $(() => {
     })
   }
 
-  // Draws the graph again from the forum, for the range it shows now.
-  function refreshLineGraph ($wrapper) {
+  // Draws the graph again from the forum, for the range it shows now. A
+  // still redraw, for a new reading, does not move in.
+  function refreshLineGraph ($wrapper, still) {
     const range = $wrapper.attr('data-range')
 
     $wrapper.addClass('mi-chart-loading')
@@ -171,7 +172,9 @@ $(() => {
         return
       }
 
-      // Drawn and escaped by lib/charts.js.
+      // Drawn and escaped by lib/charts.js. Set with the new drawing, so the
+      // old one does not move again while it is replaced.
+      $wrapper.toggleClass('mi-chart-still', !!still)
       $body.prepend(chart.svg + chart.table)
       $wrapper.attr('data-points', JSON.stringify(chart.points))
       bindChartHover($wrapper)
@@ -184,7 +187,7 @@ $(() => {
     $(`.mi-chart-wrapper[data-sid="${parseInt(sid, 10)}"][data-points]`).each((i, wrapper) => {
       const $wrapper = $(wrapper)
       if ($wrapper.find('.mi-chart-hover[visibility="visible"]').length) return
-      refreshLineGraph($wrapper)
+      refreshLineGraph($wrapper, true)
     })
   }
 
