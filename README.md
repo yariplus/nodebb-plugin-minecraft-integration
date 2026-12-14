@@ -51,6 +51,8 @@ The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard L
 
 Shows MOTD, min/max players, version, online player avatars, and other information about the Minecraft server. Displays everything in a pretty table. Custom rows can be added for things such as Mod Pack downloads, donation links, or any other html you wish to add.
 
+If the server sends placeholder values (from PlaceholderAPI or the like), the widget's **Extra Rows** can show them, and so can posts: write `%mi:name%` for server 0, or `%mi:1:name%` for server 1. See [Placeholders](docs/API.md#placeholders).
+
 ![Server Status Widget Sample Image](http://relm.radiofreederp.com/images/widgetServerStatus.png "Server Status Widget Sample Image")
 
 ### Mini Map Widget
