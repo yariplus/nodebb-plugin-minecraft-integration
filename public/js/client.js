@@ -426,9 +426,9 @@ $(() => {
   function onStatus (data) {
     log('Received Status Ping', data)
 
+    if (data.placeholders) setPlaceholders(data.sid, data.placeholders)
     setPlayers(data)
     setMapOnline(data.sid, !!data.isServerOnline)
-    if (data.placeholders) setPlaceholders(data.sid, data.placeholders)
 
     const $widget = $(`[data-sid="${data.sid}"]`)
 
