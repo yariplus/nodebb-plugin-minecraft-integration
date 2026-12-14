@@ -72,6 +72,14 @@
 						</div>
 
 						<div class="mb-3">
+							<div class="form-check">
+								<input id="gameNotifications" name="gameNotifications" class="form-check-input" type="checkbox">
+								<label for="gameNotifications" class="form-check-label">[[mi:game_notifications]]</label>
+							</div>
+							<p class="form-text">[[mi:help_game_notifications]]</p>
+						</div>
+
+						<div class="mb-3">
 							<label for="maxPlayersPerUser" class="form-label">[[mi:max_players_per_user]]</label>
 							<input id="maxPlayersPerUser" name="maxPlayersPerUser" class="form-control" type="number" min="0" max="1000" step="1">
 							<p class="form-text">[[mi:help_max_players_per_user]]</p>

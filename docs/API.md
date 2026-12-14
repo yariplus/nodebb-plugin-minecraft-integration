@@ -104,6 +104,16 @@ The three head styles are drawn by the forum from the player's Mojang skin, whic
 
 Avatars and skins are stored by the forum, and these routes only read what is stored. The forum's pages and widgets start fetching the avatars of the players they list, from the avatar source they show them from, without waiting for them. An avatar or skin that is not stored yet is answered with the default avatar and `Cache-Control: no-store`, and fetched in the background. Once a stored one is older than the avatar expiry (the `avatarExpiry` setting, in minutes, 60 if unset), it is fetched again in the background, and the stored one is answered until the new one replaces it. A player whose skin cannot be fetched keeps their stored avatar. Avatars and skins that nothing has asked for in 30 days are removed.
 
+## Notifications sent to the game
+
+When "Send Forum Notifications to Players in Game" is on (the default), the forum sends the socket event `eventNotification` to a connected Minecraft server for each linked player on it who should be told about a notification:
+
+```json
+{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "message": "bob replied to Hello", "url": "https://forum.example.com/post/3", "unread": 3 }
+```
+
+It is sent when the player's user gets a notification, and when the player joins and the user has unread notifications; that one says how many, with the address of the notifications page. `message` is plain text of at most 256 characters, `unread` is how many notifications the user has not read. A server whose plugin does not handle the event ignores it.
+
 ## A linked user's players
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.
