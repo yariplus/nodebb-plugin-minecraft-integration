@@ -125,3 +125,31 @@ test('a join adds to its proxy\'s players, and a quit removes the player from ev
   await proxyStatus('13', 'proxy-b', [JEB], ['lobby'])
   assert.deepStrictEqual((await online('13')).names, ['jeb_'])
 })
+
+test('the player limit of proxies sharing an API key is the sum of theirs', async () => {
+  db.setObject('mi:server:14:config', { name: 'Network', address: 'x' })
+  const limited = (instance, maxPlayers) => h.call(C.status, {
+    sid: '14', instance, timestamp: Date.now(), version: 'Velocity', players: [], plugins: [], mods: [], servers: [], maxPlayers,
+  })
+  const max = async () => { db.setObjectField('mi:server:14', 'lastPing', Date.now()); return parseInt((await status('14')).maxPlayers, 10) }
+
+  await limited('proxy-a', 100)
+  assert.strictEqual(await max(), 100)
+  await limited('proxy-b', 50)
+  assert.strictEqual(await max(), 150)
+
+  // A proxy's next status replaces its own limit, whichever reports.
+  await limited('proxy-a', 200)
+  await limited('proxy-b', 50)
+  assert.strictEqual(await max(), 250)
+
+  // A limit that isn't a number counts as none.
+  await limited('proxy-b', 'lots')
+  assert.strictEqual(await max(), 200)
+
+  // A proxy that stopped reporting no longer counts.
+  const stored = JSON.parse(db.store.get('mi:server:14:instances')['proxy-b'])
+  db.setObjectField('mi:server:14:instances', 'proxy-b', JSON.stringify({ ...stored, maxPlayers: 50, time: Date.now() - 10 * 60 * 1000 }))
+  await limited('proxy-a', 200)
+  assert.strictEqual(await max(), 200)
+})
