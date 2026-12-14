@@ -25,6 +25,8 @@
     { "hook": "filter:widgets.getWidgets",               "method": "Hooks.filter.widgets.getWidgets" },
     { "hook": "filter:widgets.getAreas",                 "method": "Hooks.filter.widgets.getAreas" },
     { "hook": "filter:admin.header.build",               "method": "Hooks.filter.admin.header.build" },
+    { "hook": "filter:login.check",                      "method": "Hooks.filter.login.check" },
+    { "hook": "filter:register.check",                   "method": "Hooks.filter.register.check" },
     { "hook": "filter:user.profileMenu",                 "method": "Hooks.filter.user.profileMenu" },
     { "hook": "filter:widget.render:mi-chat",            "method": "Widgets.renderChat" },
     { "hook": "filter:widget.render:mi-directory",       "method": "Widgets.renderDirectory" },
