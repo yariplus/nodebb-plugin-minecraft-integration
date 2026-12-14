@@ -299,7 +299,31 @@ $(() => {
     'mi-scoreboard-list': prepareScoreboardList,
   }
 
+  // Placeholders in posts, from lib/placeholders.js: the forum filled in the
+  // value when the post was parsed, which may be a while ago.
+  function setPlaceholders (sid, values) {
+    $(`.mi-placeholder[data-mi-sid="${parseInt(sid, 10)}"]`).each((i, el) => {
+      const name = $(el).attr('data-mi-name')
+      $(el).text(values && Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : '')
+    })
+  }
+
+  function loadPlaceholders () {
+    const sids = [...new Set($('.mi-placeholder').map((i, el) => $(el).attr('data-mi-sid')).get())]
+
+    if (!sids.length) return
+
+    socket.emit('plugins.MinecraftIntegration.getPlaceholders', { sids }, (err, values) => {
+      if (err) return log('Could not load the placeholders.', err)
+      Object.keys(values || {}).forEach(sid => setPlaceholders(sid, values[sid]))
+    })
+  }
+
+  $(window).on('action:posts.loaded action:posts.edited', loadPlaceholders)
+
   $(window).on('action:ajaxify.end', (event, data) => {
+    loadPlaceholders()
+
     // Minecraft profile page.
     if (data.url.match(/user\/[^\/]*\/minecraft/)) {
       // Delegated from the table, so a second visit to the page does not
@@ -404,6 +428,7 @@ $(() => {
 
     setPlayers(data)
     setMapOnline(data.sid, !!data.isServerOnline)
+    if (data.placeholders) setPlaceholders(data.sid, data.placeholders)
 
     const $widget = $(`[data-sid="${data.sid}"]`)
 
