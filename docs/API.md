@@ -93,6 +93,7 @@ These show which forum account belongs to which player, so they need the forum's
 | --- | --- |
 | `/avatar/:name` | The player's avatar as a PNG image. The default avatar if the player has none. |
 | `/avatar/:name/:size` | The same. The size is set in the plugin's settings, `:size` is ignored. |
+| `/default-avatar` | The default avatar as a PNG image, with `Cache-Control: no-store`. For a player whose name the forum does not know. |
 | `/sid/:sid/avatar/:name` and `/sid/:sid/avatar/:name/:size` | The same from the avatar source set for that server, or the forum's own if the server has none. 404 for an unknown server. |
 | `/helmavatar/:name` | The player's face with the hat layer of the skin, as a PNG image. |
 | `/head/:name` | The player's head as a cube, seen from the front right. |
