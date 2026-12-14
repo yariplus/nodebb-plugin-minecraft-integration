@@ -27,6 +27,11 @@
 	<input class="form-check-input" type="checkbox" name="showIP" checked>
 	<label class="form-check-label">Show IP after Host? &nbsp; (&nbsp;e.g. "someserver.com (1.2.3.4)"&nbsp;)</label>
 </div>
+            <div class="mb-3">
+	<label class="form-label">[[mi:extra_rows]]</label>
+	<textarea class="form-control font-monospace" name="extraRows" rows="3" placeholder="Economy | %vault_eco_balance_formatted%"></textarea>
+	<p class="form-text">[[mi:help_extra_rows]]</p>
+</div>
         </div>
     </div>
 
