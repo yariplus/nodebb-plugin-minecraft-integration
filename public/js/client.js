@@ -253,7 +253,20 @@ $(() => {
     prepareLineGraph(widget)
   }
 
+  // Counts the click, and marks the site as voted on today. The link opens
+  // the vote site in a new tab either way.
   function prepareVoteList (widget) {
+    widget.el.off('click.mi-vote').on('click.mi-vote', '.mi-btn-vote', function () {
+      const $button = $(this)
+
+      socket.emit('plugins.MinecraftIntegration.voteClick', { sid: widget.sid, service: $button.attr('data-service') }, err => {
+        if (err || app.user.uid === 0 || $button.hasClass('btn-outline-success')) return
+
+        require(['translator'], translator => translator.translate('[[mi:voted_today]]', text => {
+          $button.removeClass('btn-success').addClass('btn-outline-success').empty().append('<i class="fa fa-check"></i> ', document.createTextNode(text))
+        }))
+      })
+    })
   }
 
   function prepareScoreboardList (widget) {

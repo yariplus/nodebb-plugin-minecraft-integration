@@ -108,6 +108,12 @@ Avatars and skins are stored by the forum, and these routes only read what is st
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.
 
+## Vote clicks
+
+The vote list widget counts clicks on its Vote buttons, per server, vote site and day (UTC). A signed-in user's first click on a site each day is also counted as a unique click, and the button then says "Voted today" for them until the day ends. The counts are kept for 400 days.
+
+They are read by forum admins with the socket call `admin.MinecraftIntegration.getVoteClicks`, `{sid, days}`, which returns the last `days` days that have clicks (30 by default, at most 366), newest first: `[{day: "2026-12-13", services: {"planetminecraft_com": {clicks: 4, unique: 3}}}]`.
+
 ## Write API
 
 The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. A missing or wrong key is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.
