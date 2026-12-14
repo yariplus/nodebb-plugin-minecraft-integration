@@ -101,6 +101,16 @@ These show which forum account belongs to which player, so they need the forum's
 
 The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.
 
+## Notifications sent to the game
+
+When "Send Forum Notifications to Players in Game" is on (the default), the forum sends the socket event `eventNotification` to a connected Minecraft server for each linked player on it who should be told about a notification:
+
+```json
+{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "message": "bob replied to Hello", "url": "https://forum.example.com/post/3", "unread": 3 }
+```
+
+It is sent when the player's user gets a notification, and when the player joins and the user has unread notifications; that one says how many, with the address of the notifications page. `message` is plain text of at most 256 characters, `unread` is how many notifications the user has not read. A server whose plugin does not handle the event ignores it.
+
 ## A linked user's players
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.

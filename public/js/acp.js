@@ -104,6 +104,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $('[name="showDisplayNames"]').prop('checked', parseInt(settings.cfg._.showDisplayNames, 10) === 1)
       $('[name="showPrefixes"]').prop('checked', parseInt(settings.cfg._.showPrefixes, 10) === 1)
       $('[name="requireLink"]').prop('checked', parseInt(settings.cfg._.requireLink, 10) === 1)
+      $('[name="gameNotifications"]').prop('checked', parseInt(settings.cfg._.gameNotifications, 10) !== 0)
       $('[name="maxPlayersPerUser"]').val(parseInt(settings.cfg._.maxPlayersPerUser, 10) > 0 ? parseInt(settings.cfg._.maxPlayersPerUser, 10) : 0)
       $('[name="allowSharedPlayers"]').prop('checked', parseInt(settings.cfg._.allowSharedPlayers, 10) !== 0)
       $('[name="log-level"]').val(settings.cfg._.logLevel)
@@ -313,6 +314,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         settings.cfg._.showDisplayNames = $('[name="showDisplayNames"]').prop('checked') ? 1 : 0
         settings.cfg._.showPrefixes = $('[name="showPrefixes"]').prop('checked') ? 1 : 0
         settings.cfg._.requireLink = $('[name="requireLink"]').prop('checked') ? 1 : 0
+        settings.cfg._.gameNotifications = $('[name="gameNotifications"]').prop('checked') ? 1 : 0
         settings.cfg._.maxPlayersPerUser = parseInt($('[name="maxPlayersPerUser"]').val(), 10) > 0 ? parseInt($('[name="maxPlayersPerUser"]').val(), 10) : 0
         settings.cfg._.allowSharedPlayers = $('[name="allowSharedPlayers"]').prop('checked') ? 1 : 0
         settings.cfg._.logLevel = $('[name="log-level"]').val() || 'info'

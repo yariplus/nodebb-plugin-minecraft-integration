@@ -180,6 +180,9 @@
   "help_web_chat_delay": "Seconds a user must wait between messages sent from the chat widget. Set to 0 for no limit.",
   "error_web_chat_delay": "Enter a number of seconds from 0 to 3600.",
   "error_chat_too_fast": "You are sending chat messages too quickly. Please wait a moment.",
+	"game_notifications": "Send Forum Notifications to Players in Game",
+	"help_game_notifications": "When a user gets a notification, players they have linked who are on a Minecraft server are told in game. When one joins, they are told how many notifications they have not read. The server's NodeBB Integration plugin must support this.",
+	"game_notifications_unread": "You have %1 unread notifications on the forum.",
 
   "online": "Online",
   "offline": "Offline",
