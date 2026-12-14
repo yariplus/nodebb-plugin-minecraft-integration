@@ -489,10 +489,102 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           translator.translate(template, translatedTemplate => {
             $serverTemplate = $($.parseHTML(translatedTemplate))
             servers.forEach(addServer)
+            startServerStates()
           })
         })
       })
     })
+
+    // Each server's connection, beside its name. Updated from the status
+    // the forum sends to online users, and asked for again every 30
+    // seconds, since a server that stops sending sends nothing to say so.
+    // Like the dashboard, this can be paused; the choice is remembered.
+    var stateTimer = null
+    var liveKey = 'mi:acp:liveStatus'
+
+    function showServerState (state) {
+      var $server = $serverList.find('.panel[data-sid="' + state.sid + '"]')
+      if (!$server.length) return
+
+      var kind = !state.isServerOnline ? 'offline' : state.source === 'ping' ? 'ping' : 'connected'
+      var classes = { connected: 'text-bg-success', ping: 'text-bg-warning', offline: 'text-bg-danger' }
+      var $badge = $server.find('.mi-server-state')
+      var $detail = $server.find('.mi-server-state-detail')
+      var parts = []
+
+      if (state.isServerOnline) parts.push('[[mi:acp_state_players, ' + state.onlinePlayers + ', ' + state.maxPlayers + ']]')
+
+      translator.translate('[[mi:acp_state_' + kind + ']]').then(function (text) {
+        $badge.removeClass('text-bg-success text-bg-warning text-bg-danger').addClass(classes[kind]).text(text).prop('hidden', false)
+      })
+
+      translator.translate(kind === 'connected' ? '' : '[[mi:acp_state_' + kind + '_help]]').then(function (help) {
+        $badge.attr('title', help)
+      })
+
+      translator.translate(parts.join('')).then(function (text) {
+        $detail.text(text)
+        if (state.timestamp) {
+          var $time = $('<span class="timeago"></span>').attr('title', new Date(state.timestamp).toISOString())
+          translator.translate('[[mi:acp_state_last_status, %1]]').then(function (label) {
+            var pieces = label.split('%1')
+            $detail.append(text ? ' · ' : '', document.createTextNode(pieces[0]), $time, document.createTextNode(pieces[1] || ''))
+            $time.timeago()
+          })
+        }
+      })
+    }
+
+    function loadServerStates () {
+      socket.emit('admin.MinecraftIntegration.getServersState', {}, function (err, states) {
+        if (err || !Array.isArray(states)) return log('Could not get the servers\' state.')
+        states.forEach(showServerState)
+      })
+    }
+
+    function onLiveStatus (status) {
+      if (status && status.sid !== undefined) {
+        showServerState({
+          sid: status.sid,
+          isServerOnline: !!status.isServerOnline,
+          source: status.source || (status.isServerOnline ? 'plugin' : ''),
+          onlinePlayers: status.onlinePlayers || 0,
+          maxPlayers: status.maxPlayers || 0,
+          timestamp: parseInt(status.timestamp, 10) || 0,
+        })
+      }
+    }
+
+    function stopLive () {
+      clearInterval(stateTimer)
+      socket.off('mi.status', onLiveStatus)
+    }
+
+    function setLive (live) {
+      stopLive()
+
+      if (live) {
+        socket.on('mi.status', onLiveStatus)
+        stateTimer = setInterval(loadServerStates, 30000)
+      }
+    }
+
+    function startServerStates () {
+      var live = true
+      try { live = localStorage.getItem(liveKey) !== '0' } catch (e) {}
+
+      $('#mi-live-status').prop('checked', live).off('change').on('change', function () {
+        setLive(this.checked)
+        try { localStorage.setItem(liveKey, this.checked ? '1' : '0') } catch (e) {}
+        if (this.checked) loadServerStates()
+      })
+
+      loadServerStates()
+      setLive(live)
+
+      // Stop when leaving the page.
+      $(window).one('action:ajaxify.start', stopLive)
+    }
 
     // Helpers
     function formatUuid (yuuid) {

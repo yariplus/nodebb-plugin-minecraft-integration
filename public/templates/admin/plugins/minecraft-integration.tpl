@@ -14,6 +14,10 @@
 		<div role="tabpanel" class="tab-pane show active" id="mi-tab-servers">
 			<div class="card">
 				<div class="card-body">
+					<div class="form-check form-switch mb-3">
+						<input id="mi-live-status" class="form-check-input" type="checkbox" checked>
+						<label class="form-check-label" for="mi-live-status">[[mi:acp_live_status]]</label>
+					</div>
 					<div id="server-list"></div>
 					<button id="mia-add-server" type="button" class="btn btn-success"><i class="fa fa-plus fa-fw"></i> [[mi:add_server]]</button>
 				</div>

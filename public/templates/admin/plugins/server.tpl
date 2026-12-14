@@ -4,6 +4,8 @@
       <i class="fa fa-chevron-down" data-toggle="collapse" data-parent="#server-list" style="cursor: pointer;"></i>
       <a class="mia-server-label" data-toggle="collapse" data-parent="#server-list">[[mi:name]]</a>
     </span>
+    <span class="mi-server-state badge ms-2" hidden></span>
+    <small class="mi-server-state-detail text-secondary ms-1"></small>
     <div class="float-end pointer"><i class="fa fa-times"></i></div>
   </div>
   <div class="panel-body collapse">
