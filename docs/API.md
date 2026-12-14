@@ -46,7 +46,7 @@ One ping is stored per minute.
 }
 ```
 
-`isServerOnline` is true when the server sent a status in the last five seconds.
+`isServerOnline` is true when the server sent a status in the last five seconds, or, while its plugin is not connected, when it answered the forum's Server List Ping in the last two and a half minutes. `source` says which: `plugin`, `ping`, or empty when the server is offline. A status from a ping has the version, MOTD, player count and maximum, and in `players` only the sample of up to 12 players the server chose to list.
 
 ### Ping
 

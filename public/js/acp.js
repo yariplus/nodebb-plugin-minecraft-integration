@@ -229,7 +229,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       if ($server.find('[name="server-avatar-cdn"]').val() === null) $server.find('[name="server-avatar-cdn"]').val('')
 
       $server.find('[name="hide-plugins"]').prop('checked', server ? parseInt(server.hidePlugins, 10) : false)
-      $server.find('[name="hide-plugins"]').prop('checked', server ? parseInt(server.hidePlugins, 10) : false)
+      // On unless turned off, also for servers saved before it existed.
+      $server.find('[name="list-ping"]').prop('checked', !server || String(server.listPing) !== '0')
 
       if (!server) {
         $server.find('.panel-body').collapse('toggle')
@@ -265,6 +266,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           APIKey: $server.find('[name=api-key]').val(),
           avatarCDN: $server.find('[name=server-avatar-cdn]').val() || '',
           hidePlugins: $server.find('[name=hide-plugins]').is(':checked') ? 1 : 0,
+          listPing: $server.find('[name=list-ping]').is(':checked') ? 1 : 0,
           disable: $server.find('[name=disable]').is(':checked') ? 1 : 0,
         }
 
