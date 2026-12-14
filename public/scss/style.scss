@@ -564,6 +564,15 @@ body.page-user-minecraft {
     stroke: var(--bs-secondary-color, #777);
   }
 
+  .mi-chart-bar {
+    fill: currentColor;
+    opacity: 0.85;
+  }
+
+  .mi-chart-bar-value-inside {
+    fill: var(--bs-body-bg, #fff);
+  }
+
   .mi-chart-label {
     fill: var(--bs-secondary-color, #777);
     font-size: 12px;
