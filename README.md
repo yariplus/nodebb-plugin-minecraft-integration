@@ -45,7 +45,7 @@ This key is used to connect your Minecraft server to the forum.
 
 ## Widgets
 
-The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Online Players Graph, TPS Graph, Latency Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does. The line graphs show a reading's time and value on hover or with the arrow keys, redraw themselves each minute as new readings come in, and can have buttons that let readers change the time shown (**Let readers change the time shown** in the widget's settings).
+The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Online Players Graph, TPS Graph, Latency Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does. They move in when first shown (lines draw in, bars grow), except for readers whose system asks for reduced motion. The line graphs show a reading's time and value on hover or with the arrow keys, redraw themselves each minute as new readings come in, and can have buttons that let readers change the time shown (**Let readers change the time shown** in the widget's settings).
 
 ### Server Status Widget
 
