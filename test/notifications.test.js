@@ -10,8 +10,8 @@ const N = h.load('lib/notifications')
 
 test.before(async () => {
   db.sortedSetAdd('mi:servers', 0, '0'); db.sortedSetAdd('mi:servers', 1, '1')
-  // Server 0 is connected (it has a socket); server 1 is not.
-  db.setObject('mi:server:0:config', { name: 'A', socketid: 'sockA' })
+  // Each server's connections are in its room; a room nobody joined reaches no one.
+  db.setObject('mi:server:0:config', { name: 'A' })
   db.setObject('mi:server:1:config', { name: 'B' })
   db.sortedSetAdd('mi:server:0:players', 0, 'Notch:aaa'); db.sortedSetAdd('mi:server:1:players', 0, 'Notch:aaa')
   db.sortedSetAdd('uid:5:yuuids', 1, 'aaa'); db.sortedSetAdd('yuuid:aaa:uids', 5, '5')
@@ -24,8 +24,8 @@ test('a notification goes to the linked player, as plain text', async () => {
   await h.tick(300)
 
   const sent = emitted.filter(e => e.ev === 'eventNotification')
-  assert.strictEqual(sent.length, 1)
-  assert.strictEqual(sent[0].room, 'sockA')
+  assert.deepStrictEqual(sent.map(e => e.room).sort(), ['mi_server_0', 'mi_server_1'])
+  assert.strictEqual(sent[0].d.id, 'aaa')
   assert.deepStrictEqual(sent[0].d, { id: 'aaa', name: 'Notch', message: 'bob replied to "Hi & bye"', url: '/post/3', unread: 3 })
 })
 
