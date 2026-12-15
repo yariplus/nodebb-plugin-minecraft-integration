@@ -1,0 +1,139 @@
+// Linked groups: forum groups kept in step with server ranks (#19 of the Minecraft plugin).
+const test = require('node:test')
+const assert = require('node:assert')
+const h = require('./helpers/harness')()
+
+const { db, emitted, stubs } = h
+
+// Forum groups, in memory.
+const groups = new Map()
+const joins = []
+let hooks = {}
+const Groups = {
+  systemGroups: ['registered-users', 'administrators', 'Global Moderators'],
+  ephemeralGroups: ['guests'],
+  isPrivilegeGroup: name => /^cid:\d+:privileges:/.test(name),
+  exists: async name => groups.has(name),
+  getGroupData: async name => (groups.has(name) ? { name, ...groups.get(name).data } : null),
+  getGroupNameByGroupSlug: async slug => [...groups.keys()].find(name => name.toLowerCase() === slug) || null,
+  create: async data => { groups.set(data.name, { data: { ...data }, members: new Set() }) },
+  update: async (name, values) => { Object.assign(groups.get(name).data, values) },
+  isMember: async (uid, name) => groups.has(name) && groups.get(name).members.has(String(uid)),
+  // The forum fires its hooks as it changes a group.
+  join: async (name, uid) => { groups.get(name).members.add(String(uid)); joins.push(['join', name, uid]); if (hooks.join) await hooks.join({ groupNames: [name], uid }) },
+  leave: async (name, uid) => { groups.get(name).members.delete(String(uid)); joins.push(['leave', name, uid]); if (hooks.leave) await hooks.leave({ groupNames: [name], uid }) },
+}
+stubs['./src/groups'] = Groups
+stubs['./src/slugify'] = name => String(name).toLowerCase()
+
+const LG = h.load('lib/linked-groups')
+hooks = { join: LG.onGroupJoin, leave: LG.onGroupLeave }
+
+const A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+const B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+const read = (fn, ...args) => new Promise(resolve => fn(...args, (err, value) => resolve(value)))
+const members = name => [...(groups.get(name) || { members: [] }).members]
+
+test.before(async () => {
+  db.sortedSetAdd('mi:servers', 0, '0'); db.sortedSetAdd('mi:servers', 1, '1')
+  // uid 5 has players A and B; uid 6 has none.
+  db.sortedSetAdd('uid:5:yuuids', 1, A); db.sortedSetAdd('uid:5:yuuids', 2, B)
+  db.sortedSetAdd(`yuuid:${A}:uids`, 1, '5'); db.sortedSetAdd(`yuuid:${B}:uids`, 1, '5')
+  db.sortedSetAdd('yuuid:linked', 1, A); db.sortedSetAdd('yuuid:linked', 2, B)
+  db.sortedSetAdd('mi:uid:linked', 1, '5')
+  db.setObject(`yuuid:${A}`, { name: 'Alice' }); db.setObject(`yuuid:${B}`, { name: 'Bob' })
+  // An existing forum group, and one that gives forum powers.
+  groups.set('Builder', { data: { description: 'Builds', private: 0 }, members: new Set(['6']) })
+  await h.tick()
+})
+
+test('a prefix becomes a badge', () => {
+  assert.deepStrictEqual(LG.badge('&c[Admin] ', 'admin'), { userTitle: 'Admin', labelColor: '#ff5555', textColor: '#ffffff' })
+  assert.deepStrictEqual(LG.badge('§e§lVIP', 'vip'), { userTitle: 'VIP', labelColor: '#ffff55', textColor: '#000000' })
+  assert.deepStrictEqual(LG.badge('', 'vip'), { userTitle: 'vip' })
+})
+
+test('linked ranks make groups, link existing ones, and never forum-power groups', async () => {
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: [{ name: 'VIP', prefix: '&6[VIP]' }, { name: 'builder' }, { name: 'administrators' }, { name: 'bad name!' }] })
+
+  assert(groups.has('VIP'))
+  assert.strictEqual(groups.get('VIP').data.userTitle, 'VIP')
+  assert.strictEqual(groups.get('VIP').data.private, 1)
+  assert.strictEqual(groups.get('VIP').data.disableJoinRequests, 1)
+  // The existing group is linked, kept, and closed to join requests.
+  assert.strictEqual(groups.get('Builder').data.description, 'Builds')
+  assert.strictEqual(groups.get('Builder').data.disableJoinRequests, 1)
+  assert(!groups.has('administrators'))
+  assert.deepStrictEqual(await read(db.getSortedSetRange, 'mi:server:0:linked-ranks', 0, -1), ['vip', 'builder'])
+})
+
+test('a player in a linked rank puts their user in the group, and out again', async () => {
+  await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: ['vip', 'Member'] })
+  assert.deepStrictEqual(members('VIP'), ['5'])
+
+  // Their other player keeps them in it.
+  await h.call(LG.writePlayerRanks, { sid: '0', id: B, name: 'Bob', ranks: ['VIP'] })
+  await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: [] })
+  assert.deepStrictEqual(members('VIP'), ['5'])
+
+  await h.call(LG.writePlayerRanks, { sid: '0', id: B, name: 'Bob', ranks: [] })
+  assert.deepStrictEqual(members('VIP'), [])
+  // Changes made here are not sent back to the server.
+  assert.strictEqual(emitted.filter(e => e.ev === 'eventSetRank').length, 0)
+})
+
+test('an admin adding a linked user to a linked group tells the servers that link it', async () => {
+  // Server 1 links nothing, so hears nothing.
+  emitted.length = 0
+  await Groups.join('VIP', 5)
+  await h.tick(100)
+
+  const sent = emitted.filter(e => e.ev === 'eventSetRank')
+  assert.deepStrictEqual(sent.map(e => [e.room, e.d.name, e.d.rank, e.d.member]).sort(), [
+    ['mi_server_0', 'Alice', 'vip', true],
+    ['mi_server_0', 'Bob', 'vip', true],
+  ])
+  // Still in it while the change is on its way.
+  assert.deepStrictEqual(members('VIP'), ['5'])
+
+  emitted.length = 0
+  await Groups.leave('VIP', 5)
+  await h.tick(100)
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => e.d.member), [false, false])
+})
+
+test('a user with no linked player is left in the group an admin gave them', async () => {
+  emitted.length = 0
+  await Groups.join('VIP', 6)
+  await h.tick(100)
+  assert(members('VIP').includes('6'))
+  assert.strictEqual(emitted.length, 0)
+})
+
+test('syncing every member catches up players who are offline', async () => {
+  await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, members: [{ id: B, name: 'Bob' }] }, { name: 'Member', members: [{ id: A, name: 'Alice' }] }])
+  assert(members('VIP').includes('5'))
+
+  await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, members: [] }])
+  assert(!members('VIP').includes('5'))
+})
+
+test('unlinking every player takes the user out of linked groups', async () => {
+  await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: ['Builder'] })
+  assert(members('Builder').includes('5'))
+
+  db.sortedSetRemove('uid:5:yuuids', A); db.sortedSetRemove('uid:5:yuuids', B)
+  await LG.syncUser(5)
+  assert(!members('Builder').includes('5'))
+  // The member an admin put there stays.
+  assert(members('Builder').includes('6'))
+})
+
+test('a renamed or deleted group is followed', async () => {
+  groups.set('Very Important', groups.get('VIP')); groups.delete('VIP')
+  await LG.onGroupRename({ old: 'VIP', new: 'Very Important' })
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'vip'), 'Very Important')
+
+  await LG.onGroupsDestroy({ groups: [{ name: 'Very Important' }] })
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'vip'), undefined)
+})
