@@ -38,6 +38,19 @@ test('players the server reports as away are marked afk', async () => {
   assert.match(html, /title="jeb_"[^>]*class="mi-avatar not-responsive"/)
 })
 
+test('the server page marks away players', async () => {
+  const page = await new Promise((resolve, reject) => {
+    C.getstatus({ params: { sid: '30' } }, { render: (template, data) => resolve(data) }, reject)
+  })
+  assert.deepStrictEqual(page.players.map(player => [player.name, player.afk]).sort(), [['Notch', true], ['jeb_', false]].sort())
+
+  // NodeBB's tx helper translates as the page renders. Here it leaves the key, to be checked.
+  benchpress.registerHelper('tx', key => `[[${key}]]`)
+  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/mi/server.tpl'), 'utf8'), page)
+  assert.match(html, /mi-afk[^>]*>\s*<img[^>]*avatar\/Notch[\s\S]*?Notch <span class="text-secondary">\(\[\[mi:afk\]\]\)<\/span>/)
+  assert(!/jeb_ <span class="text-secondary">/.test(html))
+})
+
 test('players from a server that does not send afk are not away', async () => {
   db.setObject('mi:server:31:config', { name: 'S', address: 'x' })
   await h.call(C.status, { sid: '31', timestamp: Date.now(), players: [NOTCH], plugins: [], mods: [] })

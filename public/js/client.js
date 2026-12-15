@@ -717,8 +717,9 @@ $(() => {
     $avatar.toggleClass('mi-afk', afk)
     require(['translator'], translator => translator.translate('[[mi:afk]]', text => {
       const title = afk ? `${player.name} (${text})` : player.name
+      // Bootstrap keeps the first title as the avatar's aria-label, so it is set too.
       $avatar.tooltip('dispose')
-      $avatar.attr('title', title).tooltip()
+      $avatar.attr({ title, 'aria-label': title }).tooltip()
     }))
   }
 
