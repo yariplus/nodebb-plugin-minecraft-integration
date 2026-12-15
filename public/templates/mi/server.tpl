@@ -33,7 +33,7 @@
 							<td class="fw-semibold">{{tx("mi:server_address")}}</td>
 							<td>
 								<span class="mi-serveraddress">{address}</span>
-								<button type="button" class="btn btn-link p-0 align-baseline mi-serveraddresscopy" data-clipboard-text="{address}" title="[[mi:copy_address]]" aria-label="[[mi:copy_address]]"><i class="fa fa-copy"></i></button>
+								<button type="button" class="btn btn-link p-0 align-baseline mi-serveraddresscopy" data-clipboard-text="{address}" title="{{tx("mi:copy_address")}}" aria-label="{{tx("mi:copy_address")}}"><i class="fa fa-copy"></i></button>
 							</td>
 						</tr>
 						{{{ if version }}}
@@ -49,9 +49,9 @@
 				<h2 class="fs-5 fw-semibold">{{tx("mi:players")}}</h2>
 				<div class="mi-server-players d-flex flex-wrap gap-2 mb-3">
 					{{{ each players }}}
-					<span class="d-inline-flex align-items-center gap-1">
+					<span class="d-inline-flex align-items-center gap-1{{{ if players.afk }}} mi-afk{{{ end }}}">
 						<img src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{players.name}/64" alt="" class="mi-avatar not-responsive" width="24" height="24">
-						{players.name}
+						{players.name}{{{ if players.afk }}} <span class="text-secondary">({{tx("mi:afk")}})</span>{{{ end }}}
 					</span>
 					{{{ end }}}
 				</div>

@@ -1,0 +1,62 @@
+// Servers say which players are away from the keyboard (minecraft-nodebb-integration#13).
+const test = require('node:test')
+const assert = require('node:assert')
+const fs = require('fs')
+const path = require('path')
+const benchpress = require('benchpressjs')
+const h = require('./helpers/harness')()
+
+const { db } = h
+const C = h.load('lib/controllers/controllers-servers')
+const Servers = h.load('lib/servers')
+
+const status = sid => h.call((d, n) => Servers.getServerStatus(sid, n))
+
+const NOTCH = { name: 'Notch', id: '069a79f4-44e9-4726-a5be-fca90e38aaf5' }
+const JEB = { name: 'jeb_', id: '853c80ef-3c37-49fd-aa49-938b674adae6' }
+
+test('players the server reports as away are marked afk', async () => {
+  db.sortedSetAdd('mi:servers', 0, '30')
+  db.setObject('mi:server:30:config', { name: 'S', address: 'x' })
+  await h.tick()
+
+  await h.call(C.status, {
+    sid: '30', timestamp: Date.now(), tps: 20, version: '1.21.11', name: 'S', motd: 'm', onlinePlayers: 2, maxPlayers: 10, plugins: [], mods: [],
+    players: [{ ...NOTCH, afk: true }, { ...JEB, afk: false }],
+  })
+  await h.tick(300)
+  db.setObjectField('mi:server:30', 'lastPing', Date.now())
+
+  const st = await status('30')
+  const afk = Object.fromEntries(st.players.map(player => [player.name, player.afk]))
+  assert.deepStrictEqual(afk, { Notch: true, jeb_: false })
+
+  // The avatars of away players are dimmed, and their tooltips say so.
+  const partial = fs.readFileSync(path.join(h.dir, 'public/templates/partials/playerAvatars.tpl'), 'utf8')
+  const html = await benchpress.compileRender(partial, { players: st.players, sid: '30' })
+  assert.match(html, /title="Notch \(\[\[mi:afk\]\]\)"[^>]*class="mi-avatar not-responsive mi-afk"/)
+  assert.match(html, /title="jeb_"[^>]*class="mi-avatar not-responsive"/)
+})
+
+test('the server page marks away players', async () => {
+  const page = await new Promise((resolve, reject) => {
+    C.getstatus({ params: { sid: '30' } }, { render: (template, data) => resolve(data) }, reject)
+  })
+  assert.deepStrictEqual(page.players.map(player => [player.name, player.afk]).sort(), [['Notch', true], ['jeb_', false]].sort())
+
+  // NodeBB's tx helper translates as the page renders. Here it leaves the key, to be checked.
+  benchpress.registerHelper('tx', key => `[[${key}]]`)
+  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/mi/server.tpl'), 'utf8'), page)
+  assert.match(html, /mi-afk[^>]*>\s*<img[^>]*avatar\/Notch[\s\S]*?Notch <span class="text-secondary">\(\[\[mi:afk\]\]\)<\/span>/)
+  assert(!/jeb_ <span class="text-secondary">/.test(html))
+})
+
+test('players from a server that does not send afk are not away', async () => {
+  db.setObject('mi:server:31:config', { name: 'S', address: 'x' })
+  await h.call(C.status, { sid: '31', timestamp: Date.now(), players: [NOTCH], plugins: [], mods: [] })
+  await h.tick(300)
+  db.setObjectField('mi:server:31', 'lastPing', Date.now())
+
+  const st = await status('31')
+  assert.deepStrictEqual(st.players.map(player => player.afk), [false])
+})

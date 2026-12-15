@@ -245,6 +245,11 @@
   display: inline-block;
 }
 
+// A player who is away from the keyboard.
+.mi-avatar.mi-afk, .mi-afk .mi-avatar {
+  opacity: 0.4;
+}
+
 .mi-container {
     position: relative;
   min-height: 40px;

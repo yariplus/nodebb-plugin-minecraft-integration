@@ -626,6 +626,7 @@ $(() => {
             })
           } else {
             found.show()
+            setAfk(found, player)
             // Set avatar borders if complete.
             // if (!--pendingPlayers) setAvatarBorders($widget)
           }
@@ -705,6 +706,21 @@ $(() => {
         $avatar.tooltip()
       })
     })
+  }
+
+  // Dims a player who is away from the keyboard, and says so in the tooltip.
+  // The server sends whether each player is away with its status.
+  function setAfk ($avatar, player) {
+    const afk = player.afk === true
+    if ($avatar.hasClass('mi-afk') === afk) return
+
+    $avatar.toggleClass('mi-afk', afk)
+    require(['translator'], translator => translator.translate('[[mi:afk]]', text => {
+      const title = afk ? `${player.name} (${text})` : player.name
+      // Bootstrap keeps the first title as the avatar's aria-label, so it is set too.
+      $avatar.tooltip('dispose')
+      $avatar.attr({ title, 'aria-label': title }).tooltip()
+    }))
   }
 
   // 'pocket' for a widget that shows the avatars pocket servers send, as
