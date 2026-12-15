@@ -48,7 +48,7 @@ One ping is stored per minute.
 
 For a proxy, `isProxy` is true and `servers` lists the servers behind it as `[{name, players}]`, `players` being how many are on it. Each player in `players` then has the `server` it is on. A proxy's status can list its servers in `servers`, by name, so that those with nobody on them are shown too; otherwise they are taken from the players' `server`.
 
-The proxies of one network can share a server's API key. Each then sends an `instance` id with its status and joins, and the status shows the players and servers of every instance that sent a status in the last three minutes, each player once, and `maxPlayers` is the sum of theirs. Without an `instance`, a status replaces the players of the one before.
+The proxies of one network can share a server's API key. Each then sends an `instance` id with its status and joins, and the status shows the players and servers of every instance that sent a status in the last two minutes, each player once. `maxPlayers` is the sum of theirs and the plugins and mods are those of all of them. The MOTD, icon, version, TPS, game type and map are those of one instance, the first by id, so that they don't change with whichever reported last. An instance that shuts down sends the write event `stop` with its `instance`, and stops counting at once. Without an `instance`, a status replaces the one before.
 
 `isServerOnline` is true when the server sent a status in the last five seconds, or, while its plugin is not connected, when it answered the forum's Server List Ping in the last two and a half minutes. `source` says which: `plugin`, `ping`, or empty when the server is offline. A status from a ping has the version, MOTD, player count and maximum, and in `players` only the sample of up to 12 players the server chose to list.
 
@@ -111,13 +111,13 @@ Avatars and skins are stored by the forum, and these routes only read what is st
 
 ## Notifications sent to the game
 
-When "Send Forum Notifications to Players in Game" is on (the default), the forum sends the socket event `eventNotification` to a connected Minecraft server for each linked player on it who should be told about a notification:
+When "Send Forum Notifications to Players in Game" is on (the default), the forum sends the socket event `eventNotification` to every connection of a Minecraft server, such as each proxy sharing its API key, for each linked player on it who should be told about a notification:
 
 ```json
 { "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "message": "bob replied to Hello", "url": "https://forum.example.com/post/3", "unread": 3 }
 ```
 
-It is sent when the player's user gets a notification, and when the player joins and the user has unread notifications; that one says how many, with the address of the notifications page. `message` is plain text of at most 256 characters, `unread` is how many notifications the user has not read. A server whose plugin does not handle the event ignores it.
+It is sent when the player's user gets a notification, and when the player joins and the user has unread notifications; that one says how many, with the address of the notifications page. `message` is plain text of at most 256 characters, `unread` is how many notifications the user has not read. A server whose plugin does not handle the event ignores it, and one on which the player isn't online does nothing with it. Web chat (`eventWebChat`) also goes to every connection of the server.
 
 ## A linked user's players
 
