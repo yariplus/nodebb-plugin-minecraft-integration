@@ -131,6 +131,16 @@ A linked user is in a linked group while one of their players is in that rank on
 
 `rank` is in lower case; the server matches it without regard to case, and changes only ranks it links. Users with no linked player are left alone. Unlinking a player takes the user out of the groups only that player gave them. A renamed linked group stays linked; a deleted one is made again the next time the server connects.
 
+When a player is linked to a user who is already in linked groups, the forum sends the same `eventSetRank`, with `member: true`, for each of those groups to the servers that link its rank, and keeps the user in the group until the server answers. Each server decides whether it takes changes from the forum for that rank. A server that doesn't sends the player's ranks back with `playerRanks`, and the user leaves the group unless another player gives it.
+
+A server that takes changes from the forum ("back sync") can ask which linked players are in the forum groups of its ranks, with the socket call `plugins.MinecraftIntegration.forumRankMembers`, `{key, id?}`, or `POST /api/minecraft-integration/sid/forum-rank-members`. It answers, for each rank the server links:
+
+```json
+{ "ranks": [{ "name": "vip", "members": [{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch" }] }] }
+```
+
+A player is listed when any user they are linked to is in the group. With `id`, with or without dashes, only that player is listed.
+
 ## A linked user's players
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.

@@ -19,6 +19,7 @@ const Groups = {
   create: async data => { groups.set(data.name, { data: { ...data }, members: new Set() }) },
   update: async (name, values) => { Object.assign(groups.get(name).data, values) },
   isMember: async (uid, name) => groups.has(name) && groups.get(name).members.has(String(uid)),
+  getMembers: async name => [...(groups.has(name) ? groups.get(name).members : [])],
   // The forum fires its hooks as it changes a group.
   join: async (name, uid) => { groups.get(name).members.add(String(uid)); joins.push(['join', name, uid]); if (hooks.join) await hooks.join({ groupNames: [name], uid }) },
   leave: async (name, uid) => { groups.get(name).members.delete(String(uid)); joins.push(['leave', name, uid]); if (hooks.leave) await hooks.leave({ groupNames: [name], uid }) },
@@ -136,4 +137,60 @@ test('a renamed or deleted group is followed', async () => {
 
   await LG.onGroupsDestroy({ groups: [{ name: 'Very Important' }] })
   assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'vip'), undefined)
+})
+
+// Back sync (#78 of the Minecraft plugin): servers that take changes from the
+// forum ask for, or are offered, the forum's members.
+test('back sync: a server reads the linked players in the forum groups of its ranks', async () => {
+  db.sortedSetAdd('uid:5:yuuids', 1, A); db.sortedSetAdd('uid:5:yuuids', 2, B)
+  groups.set('Donor', { data: {}, members: new Set(['5', '6']) })
+  await h.call(LG.writeLinkedRanks, { sid: '1', ranks: [{ name: 'Donor' }, { name: 'Staff' }] })
+
+  const all = await h.call(LG.readForumRankMembers, { sid: '1' })
+  assert.deepStrictEqual(all, { ranks: [
+    { name: 'donor', members: [{ id: A, name: 'Alice' }, { id: B, name: 'Bob' }] },
+    { name: 'staff', members: [] },
+  ] })
+
+  // One player, by id with or without dashes.
+  const dashed = `${B.slice(0, 8)}-${B.slice(8, 12)}-${B.slice(12, 16)}-${B.slice(16, 20)}-${B.slice(20)}`
+  const one = await h.call(LG.readForumRankMembers, { sid: '1', id: dashed.toUpperCase() })
+  assert.deepStrictEqual(one.ranks[0].members, [{ id: B, name: 'Bob' }])
+
+  // Only the server's own ranks.
+  // Only the server's own ranks; vip's group was deleted above, so it has no members.
+  assert.deepStrictEqual((await h.call(LG.readForumRankMembers, { sid: '0' })).ranks.map(r => [r.name, r.members.length]), [['vip', 0], ['builder', 0]])
+})
+
+test('back sync: a newly linked player is offered the linked groups their user is in', async () => {
+  emitted.length = 0
+  await LG.onLink(A, 5)
+  await h.tick(100)
+
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => [e.room, e.d.id, e.d.rank, e.d.member]), [
+    ['mi_server_1', A, 'donor', true],
+  ])
+  // Kept while the server answers, so the user stays in the group.
+  await LG.syncUser(5)
+  assert(members('Donor').includes('5'))
+
+  // A server that doesn't take the change sends the player's ranks back.
+  await h.call(LG.writePlayerRanks, { sid: '1', id: A, name: 'Alice', ranks: [] })
+  await h.call(LG.writePlayerRanks, { sid: '1', id: B, name: 'Bob', ranks: [] })
+  assert(!members('Donor').includes('5'))
+})
+
+test('a change made to match a server is not sent back, though the forum does not wait for its hooks', async () => {
+  const join = Groups.join
+  // As NodeBB does: the hook is fired, not awaited.
+  Groups.join = async (name, uid) => { groups.get(name).members.add(String(uid)); if (hooks.join) hooks.join({ groupNames: [name], uid }) }
+  try {
+    emitted.length = 0
+    await h.call(LG.writePlayerRanks, { sid: '1', id: A, name: 'Alice', ranks: ['donor'] })
+    await h.tick(100)
+    assert(members('Donor').includes('5'))
+    assert.strictEqual(emitted.filter(e => e.ev === 'eventSetRank').length, 0)
+  } finally {
+    Groups.join = join
+  }
 })
