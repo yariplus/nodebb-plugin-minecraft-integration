@@ -119,6 +119,18 @@ When "Send Forum Notifications to Players in Game" is on (the default), the foru
 
 It is sent when the player's user gets a notification, and when the player joins and the user has unread notifications; that one says how many, with the address of the notifications page. `message` is plain text of at most 256 characters, `unread` is how many notifications the user has not read. A server whose plugin does not handle the event ignores it, and one on which the player isn't online does nothing with it. Web chat (`eventWebChat`) also goes to every connection of the server.
 
+## Linked groups
+
+A Minecraft server can link some of its permission groups (ranks) to forum groups of the same names; the server owner chooses which. For a linked rank, the forum makes a group (private, closed to join requests, with the rank's prefix as its badge), or links the forum group already named so. Groups that give forum powers by name, such as `administrators`, `Global Moderators` and `registered-users`, and privilege groups are never linked.
+
+A linked user is in a linked group while one of their players is in that rank on a server that links it, as last reported by `playerRanks` or `/nodebb syncgroups`. When a forum admin puts a linked user in a linked group, or takes them out, the forum sends the socket event `eventSetRank` to every connection of each server that links the rank, once for each of the user's players:
+
+```json
+{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "rank": "vip", "member": true }
+```
+
+`rank` is in lower case; the server matches it without regard to case, and changes only ranks it links. Users with no linked player are left alone. Unlinking a player takes the user out of the groups only that player gave them. A renamed linked group stays linked; a deleted one is made again the next time the server connects.
+
 ## A linked user's players
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.

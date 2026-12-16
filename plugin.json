@@ -48,7 +48,10 @@
     { "hook": "filter:user.account",                     "method": "Hooks.filter.user.account" },
     { "hook": "filter:config.get",                       "method": "Hooks.filter.config.get" },
     { "hook": "filter:group.update",                     "method": "Hooks.filter.group.update" },
-    { "hook": "action:group.destroy",                    "method": "Hooks.action.group.destroy" },
+    { "hook": "action:groups.destroy",                   "method": "Hooks.action.groups.destroy" },
+    { "hook": "action:group.join",                       "method": "Hooks.action.group.join" },
+    { "hook": "action:group.leave",                      "method": "Hooks.action.group.leave" },
+    { "hook": "action:group.rename",                     "method": "Hooks.action.group.rename" },
     { "hook": "action:notification.pushed",              "method": "Hooks.action.notification.pushed" },
     { "hook": "filter:parse.post",                       "method": "Hooks.filter.parse.post", "priority": 20 },
     { "hook": "filter:middleware.renderHeader",          "method": "Hooks.filter.middleware.renderHeader" }
