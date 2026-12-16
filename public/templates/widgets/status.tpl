@@ -120,8 +120,8 @@
 				<td>
 					<span style="color:{colorText}">
 						{version}
-						<!-- IF hasPlugins -->&nbsp;<a class="fa fa-plug text-info" data-popover="plugin-list" data-bs-title="[[mi:plugin_list]]" data-bs-placement="bottom"></a><!-- ENDIF hasPlugins -->
-						<!-- IF hasMods -->&nbsp;<a class="fa fa-gavel text-danger" data-popover="mod-list" data-bs-title="[[mi:mod_list]]" data-bs-placement="bottom"></a><!-- ENDIF hasMods -->
+						<!-- IF hasPlugins -->&nbsp;<a class="fa fa-plug text-info" data-popover="plugin-list" data-mi-list="mi-plugin-list" data-bs-title="[[mi:plugin_list]]" data-bs-placement="bottom"></a><template class="mi-plugin-list"><ul class="list-unstyled mb-0 table-plugin-list">{{{ each pluginList }}}<li>{pluginList.name}</li>{{{ end }}}</ul></template><!-- ENDIF hasPlugins -->
+						<!-- IF hasMods -->&nbsp;<a class="fa fa-gavel text-danger" data-popover="mod-list" data-mi-list="mi-mod-list" data-bs-title="[[mi:mod_list]]" data-bs-placement="bottom"></a><template class="mi-mod-list"><ul class="list-unstyled mb-0 table-mod-list">{{{ each modList }}}<li>{modList.name}{{{ if modList.version }}} <span class="text-muted">{modList.version}</span>{{{ end }}}</li>{{{ end }}}</ul></template><!-- ENDIF hasMods -->
 						<!-- IF hasModPack -->&nbsp;<a class="fa fa-gift" data-popover="mod-list" data-bs-title="[[mi:mod_pack_info]]" data-bs-placement="bottom"></a><!-- ENDIF hasModPack -->
 						<!-- IF hasSponge -->&nbsp;<a class="fa fa-life-ring" data-popover="mod-list" data-bs-title="[[mi:sponge_mods]]" data-bs-placement="bottom"></a><!-- ENDIF hasSponge -->
 						<!-- IF hasBungeecord -->&nbsp;<a class="fa fa-arrows-alt" data-popover="mod-list" data-bs-title="[[mi:hub_list]]" data-bs-placement="bottom"></a><!-- ENDIF hasBungeecord -->
