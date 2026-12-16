@@ -17,7 +17,7 @@
     "name": "yariplus",
     "email": "tafike@gmail.com"
   },
-  "license": "(MIT OR CC0-1.0)",
+  "license": "CC0-1.0",
   "bugs": {
     "url": "https://github.com/yariplus/nodebb-plugin-minecraft-integration/issues"
   },

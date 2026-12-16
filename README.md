@@ -1,121 +1,200 @@
 # NodeBB Minecraft Integration
 
-[![license](https://img.shields.io/github/license/yariplus/nodebb-plugin-minecraft-integration.svg)](https://opensource.org/licenses/MIT)
+[![license](https://img.shields.io/github/license/yariplus/nodebb-plugin-minecraft-integration.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/nodebb-plugin-minecraft-integration.svg)](https://www.npmjs.com/package/nodebb-plugin-minecraft-integration)
 [![npm](https://img.shields.io/npm/dm/nodebb-plugin-minecraft-integration.svg)](https://www.npmjs.com/package/nodebb-plugin-minecraft-integration)
 
-**For support, visit the project's topic on the NodeBB Forums.**
+Connect your NodeBB forum to your Minecraft server. Show the server's status, players, chat and stats in widgets, link forum accounts to Minecraft players, and keep forum groups in step with your permission groups.
 
-**[https://community.nodebb.org/topic/3559](https://community.nodebb.org/topic/3559 "NodeBB Forums - Minecraft Integration")**
+For support, visit the [project's topic on the NodeBB forums](https://community.nodebb.org/topic/3559).
 
-The Minecraft Integration project aims to reproduce and enhance widgets and features found on sites such as Enjin for use on a NodeBB forum.
+![A server page with the status, players grid and vote widgets](screenshots/server-page.png)
 
 ## Requirements
 
- - A NodeBB forum v4.0.0 or greater.
- - A Minecraft server with the [NodeBB Integration plugin](https://github.com/yariplus/bukkit-plugin-nodebb-integration/releases/ "Download page for nodebb-integration") installed.
+- NodeBB 4.0.0 or later.
+- The [NodeBB Integration](https://github.com/yariplus/minecraft-nodebb-integration/releases) plugin or mod on your Minecraft server. It runs on Bukkit, Spigot and Paper, Sponge, Velocity and BungeeCord proxies, NeoForge, Fabric and Quilt. See its README for the versions it supports.
+
+Without the plugin, the forum can still show whether a server is up, using the same Server List Ping as the game's multiplayer screen. See [Without the plugin](#without-the-plugin).
 
 ## Installation
 
-Install the plugin by using the Install Plugins page on the NodeBB Admin Control Panel.
+Install **nodebb-plugin-minecraft-integration** from **Extend > Plugins** in the NodeBB admin panel, activate it, and rebuild and restart the forum.
 
 ## Setup
 
-1. After installing the plugin and reloading your NodeBB, go to the **Plugins->Minecraft Integration** page in the Admin control panel and add a new server, fill out the required info, and save.
+1. In the admin panel, open **Plugins > Minecraft Integration**, add a server, fill in its name and address, and save.
 2. Copy the server's API key.
-3. On your Minecraft server console, enter the command `/nodebb key {APIkey}`
+3. On the Minecraft server console, run:
+   ```
+   /nodebb url https://forum.example.com
+   /nodebb key <API key>
+   ```
 
-The server will now connect to your forum and send it information every minute or when an event occurs.
+The server connects to the forum, and sends its status every minute and events such as joins, quits and chat as they happen. The **Servers** tab shows each server as connected, answering pings or not connected, and updates live.
 
-### When the plugin is not connected
+### Server settings
 
-While a server's NodeBB Integration plugin is not connected, the forum asks the server for its status every minute the way the game's server list does (a Server List Ping), at the server's address. The widgets then still show whether it is up, its MOTD, version, player count and up to 12 of its players, with a note that the status came from a ping. While the plugin is connected, the forum still pings the server once a minute, only to measure how long it takes to answer, for the Latency Graph widget. Turn both off with **Ping the Server (Server List Ping)** in the server's settings.
+| Setting | |
+| --- | --- |
+| Server Name | The name shown on widgets and pages. |
+| Server Address | The address players use to connect. Also used for the Server List Ping. |
+| Server Slug | The server's page is at `/mc/server/<slug>`. |
+| API Key | Connects the Minecraft server to the forum. **Regenerate** makes a new one. |
+| Avatar Source | Where this server's player avatars come from. Defaults to the forum's setting. |
+| Ping the Server | Turns the Server List Ping on or off. On by default. |
+| Hide Plugins | Keeps the server's plugin list off widgets and the API. |
+| Disable Server | Stops using the server but keeps its data. |
 
-### Server Configuration
+### Without the plugin
 
-#### Server Name
-This name is used by the plugin to identify the server.
+While the NodeBB Integration plugin isn't connected, the forum pings the server's address every minute. The widgets then show whether the server is up, its MOTD, version, player count and up to 12 players, with a note that the status came from a ping.
 
-#### Server Address
-This is the address users use in game to connect to the server.
+While the plugin is connected, the forum still pings the server once a minute to record its latency for the Latency Graph widget.
 
-#### API Key
+### Proxies
 
-This key is used to connect your Minecraft server to the forum.
+A BungeeCord or Velocity proxy reports its players and the servers behind it. The status widget lists those servers. Servers behind the proxy that share its API key add their TPS, world, plugins and placeholders to the proxy's status.
+
+Several proxies can share one API key. The forum shows the players of all of them and adds up their player limits.
+
+## Linking players to forum accounts
+
+A player runs `/link` in game and gets a link. Opening it while signed in to the forum asks the user to confirm, then links the player to their account. Someone who isn't signed in is sent back to the link after they log in or register.
+
+Linked players are listed on the user's profile under **Minecraft**, where the user can unlink a player or choose their primary player. The primary player's name and prefix can be shown on the user's posts.
+
+Settings for linking, under the **Settings** tab:
+
+- **Players a User Can Link**: how many players one account can link. 0 means no limit.
+- **Let More Than One User Link the Same Player**
+- **Require a Linked Player to Post**: users without a linked player can't post. Admins and global moderators are exempt.
+- **Show Prefixes** and **Show Display Names** on posts.
+- **Send Forum Notifications to Players in Game**: linked players who are online are told about new forum notifications, and get a count of unread ones when they join.
+
+The NodeBB Integration plugin can also require players to link an account before they can play. See its README.
+
+## Linked groups
+
+Forum groups can follow the server's permission groups. List the groups under **Linked Groups** in the NodeBB Integration plugin's settings.yml. When the server connects, the forum creates a group for each one, or links an existing group with the same name. When a linked player joins, or their groups change, their forum account is put in the same groups.
+
+By default, groups only go from the server to the forum. A group set to `direction: both` or `to-server` also takes changes made on the forum: when a forum admin adds a linked user to the group, the server adds the player. When the server connects, it also picks up users who joined the forum group while it was offline.
+
+**Server Groups** (`/mc/server/<slug>/ranks`) lists each permission group and its members once the server has sent them with `/nodebb syncgroups`.
+
+See [Linked groups](docs/API.md#linked-groups) for the events involved.
+
+## Pages
+
+| Page | Address |
+| --- | --- |
+| Server page, with header, sidebar and footer widget areas | `/mc/server/<slug>` |
+| Chat | `/mc/server/<slug>/chat` |
+| Server groups | `/mc/server/<slug>/ranks` |
+| A player | `/mc/players/name/<name>` |
+| A user's linked players | `/user/<userslug>/minecraft` |
+
+`/mc` can also be written as `/m`, `/minecraft` or `/minecraft-integration`, and `server/<slug>` as `sid/<id>`.
+
+## Placeholders
+
+The NodeBB Integration plugin can send placeholder values with its status, from PlaceholderAPI, MiniPlaceholders, Sponge or its own built-in ones. Use them in the status widget's **Extra Rows**, one row per line:
+
+```
+Uptime | %server_uptime%
+Richest player | %vault_eco_balance_top_1%
+```
+
+They also work in posts: `%mi:name%` shows a value from server 0, and `%mi:1:name%` from server 1. See [Placeholders](docs/API.md#placeholders).
 
 ## Widgets
 
-The Server Status, Mini Map, Online Players Grid, Top Players List, Scoreboard List, Chat, Online Players Graph, TPS Graph, Latency Graph and Top Players Graph widgets are available. The graphs are drawn by the forum, so they show as soon as the page does. They move in when first shown (lines draw in, bars grow), except for readers whose system asks for reduced motion. The line graphs show a reading's time and value on hover or with the arrow keys, redraw themselves each minute as new readings come in, and can have buttons that let readers change the time shown (**Let readers change the time shown** in the widget's settings).
+Every widget has a server picker, an option to show the widget even when there's no data yet, and a preview in the widget editor. Text colours can be set per widget, or for every widget at once in the **Settings** tab.
 
-### Server Status Widget
+The graphs are drawn on the forum as SVG, so they appear with the page. They animate in when first shown, unless the reader has turned on reduced motion. Line graphs update every minute, show a reading's time and value on hover or with the arrow keys, and can have buttons to change the time shown (**Let readers change the time shown**).
 
-Shows MOTD, min/max players, version, online player avatars, and other information about the Minecraft server. Displays everything in a pretty table. Custom rows can be added for things such as Mod Pack downloads, donation links, or any other html you wish to add.
+### Server Status
 
-If the server sends placeholder values (from PlaceholderAPI or the like), the widget's **Extra Rows** can show them, and so can posts: write `%mi:name%` for server 0, or `%mi:1:name%` for server 1. See [Placeholders](docs/API.md#placeholders).
+The server's MOTD with its colours, online status, player count, address with a copy button, version, and avatars of the players online. Players who are away (AFK) are marked. Proxies list the servers behind them. Extra rows can hold links, mod pack downloads or placeholder values.
 
-![Server Status Widget Sample Image](http://relm.radiofreederp.com/images/widgetServerStatus.png "Server Status Widget Sample Image")
+![Server Status widget](screenshots/widget-status.png)
 
-### Mini Map Widget
+### Online Players Grid
 
-Displays a Dynmap or Overviewer mini-map with configurable start location. (World/MapType/Coordinate).
+Avatars of the players online.
 
-![Dynmap Mini Map Sample Image](http://relm.radiofreederp.com/images/widgetDynmapMiniMap.png "Dynmap Mini Map Sample Image")
+![Online Players Grid widget](screenshots/widget-players-grid.png)
 
-### Online Players Graph Widget
+### Online Players Graph
 
-A graph of the number of players on the server over a chosen time range.
+Players online over the last 30 minutes to 24 hours.
 
-![Online Players Graph Sample Image](http://relm.radiofreederp.com/images/widgetOnlinePlayersGraph.png "Online Players Graph Sample Image")
+![Online Players Graph widget](screenshots/widget-players-graph.png)
 
-### Online Players Grid Widget
+### TPS Graph
 
-A grid of avatars of players currently on the server.
+The server's ticks per second.
 
-![Online Players Grid Sample Image](http://relm.radiofreederp.com/images/widgetOnlinePlayersGrid.png "Online Players Grid Sample Image")
+![TPS Graph widget](screenshots/widget-tps-graph.png)
 
-### Top Players List Widget
+### Latency Graph
 
-Displays user avatars in a list representing the top players' approximate play time.
+How long the server took to answer the forum's ping each minute, in milliseconds, for up to a day. This measures the connection between the forum and the server, not the players' connection. Needs **Ping the Server** turned on.
 
-![Top Players List Sample Image](http://relm.radiofreederp.com/images/widgetTopPlayersList.png "Top Players List Sample Image")
+![Latency Graph widget](screenshots/widget-latency-graph.png)
 
-### Scoreboard List Widget
+### Top Players Graph
 
-Lists the top players for a scoreboard objective sent by the Minecraft server.
+A bar chart of the players with the most time played. The bars can fade from one colour to another.
 
-### Top Players Graph Widget
+![Top Players Graph widget](screenshots/widget-top-graph.png)
 
-A bar chart of the players who have played longest on the server, with how long each has played. The bars can be coloured from one colour to another.
+### Top Players List
 
-![Top Players Graph Sample Image](http://relm.radiofreederp.com/images/widgetTopPlayersGraph.png "Top Players Graph Sample Image")
+The players with the most time played, with their avatars.
 
-### Latency Graph Widget
+![Top Players List widget](screenshots/widget-top-list.png)
 
-A graph of how long the server took to answer the forum's Server List Ping each minute, in milliseconds, over a chosen time range of up to a day. It is the forum's distance to the server, not the players'. It needs Server List Ping on in the server's settings.
+### Scoreboard List
 
-### TPS Graph Widget
+The top players for a scoreboard objective the server sends.
 
-A graph showing the servers' recent Ticks per Second.
+### Chat
 
-### Vote List Widget
+The in-game chat, with server broadcasts. Signed-in users can send messages to the game from the forum. **Web Chat Delay** in the **Settings** tab limits how often they can send.
 
-Buttons that open the server's page on the vote sites whose links are set in the widget's settings. Clicks are counted per site and day, and a signed-in user sees which sites they voted on today. Admins can read the counts with the `getVoteClicks` admin socket call (see [Vote clicks](docs/API.md#vote-clicks)).
+![Chat widget](screenshots/widget-chat.png)
 
-### Chat Widget
+### Vote List
 
-Show the in-game chat in a shoutbox-like widget. Send messages if your forum user is registered.
+Buttons that open the server's page on vote sites. Set a link for each site you use. Clicks are counted per site and day, and signed-in users see which sites they've voted on today. Admins can read the counts with the `getVoteClicks` socket call (see [Vote clicks](docs/API.md#vote-clicks)).
 
-## Plugin API
+![Vote List widget](screenshots/widget-vote-list.png)
 
-Other apps can read data the plugin has collected through its [API](docs/API.md).
+### Mini Map
 
-## Features in Development
+A Dynmap or Overviewer map, with a start world, map type and position. The map is covered while the server is offline and reloads when it comes back.
 
-* Character Profiles - A mini profile for your character.
-* Gallery Widget - A selection of user-uploaded screen-shots.
-* Server Page - A page just for server data.
-* Directory Widget - Display notable character profiles.
+## Avatars
+
+Player avatars are fetched from the source chosen in **Settings** (or a custom URL with `{name}`, `{size}` and `{style}`) and stored by the forum. Bedrock players' faces are taken from the skins the server sends. **Default Avatar** sets the picture shown when an avatar can't be fetched.
+
+## API
+
+Other apps can read the data the plugin collects, and Minecraft servers write to it. See [docs/API.md](docs/API.md).
+
+## Planned
+
+- Character profiles
+- Gallery widget for player screenshots
+- Directory widget for featured players
 
 ## Development
 
-`npm test` runs the tests in `test/` with Node's own test runner. They load the plugin's modules with NodeBB replaced by stubs over an in-memory database (`test/helpers/harness.js`), and test the Server List Ping against a stand-in Minecraft server (`test/helpers/fake-minecraft.js`), so they need neither a forum nor a Minecraft server. `npm run lint` checks the code with ESLint.
+`npm test` runs the tests in `test/` with Node's built-in test runner. They replace NodeBB with stubs over an in-memory database (`test/helpers/harness.js`) and test the Server List Ping against a fake Minecraft server (`test/helpers/fake-minecraft.js`), so they need neither a forum nor a Minecraft server.
+
+`npm run lint` checks the code with ESLint.
+
+## License
+
+Minecraft Integration is released under [CC0 1.0 Universal](LICENSE). Some bundled files have their own licenses, listed in [licenses](licenses/README.md).
