@@ -664,12 +664,16 @@ $(() => {
           }
 
           $popover = $widget.find('a.fa-gavel')
-          if ($popover.length && data.modList) {
+          if ($popover.length && Array.isArray(data.modList) && data.modList.length) {
             var html = '<ul class="list-unstyled mb-0 table-mod-list">'
 
-            for (var i in data.modList) {
-              html += `<li>${utils.escapeHTML(data.modList[i].modid)}</li>`
-            }
+            // The mods send {name, version}; `modid` is what very old builds sent.
+            data.modList.forEach(mod => {
+              const name = mod && (mod.name || mod.modid)
+              if (!name) return
+              const version = mod.version ? ` <span class="text-muted">${utils.escapeHTML(String(mod.version))}</span>` : ''
+              html += `<li>${utils.escapeHTML(String(name))}${version}</li>`
+            })
 
             html += '</ul>'
             $popover.popover({
