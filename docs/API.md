@@ -50,6 +50,27 @@ For a proxy, `isProxy` is true and `servers` lists the servers behind it as `[{n
 
 The proxies of one network can share a server's API key. Each then sends an `instance` id with its status and joins, and the status shows the players and servers of every instance that sent a status in the last two minutes, each player once. `maxPlayers` is the sum of theirs and the plugins and mods are those of all of them. The MOTD, icon, version, TPS, game type and map are those of one instance, the first by id, so that they don't change with whichever reported last. An instance that shuts down sends the write event `stop` with its `instance`, and stops counting at once. Without an `instance`, a status replaces the one before.
 
+A server behind a proxy that shares the proxy's API key sends, each minute, the write event `backendStatus` (or `POST /api/minecraft-integration/sid/backend-status`) with what the proxy can't know:
+
+```json
+{
+  "key": "<API key>",
+  "timestamp": 1797115920000,
+  "instance": "paper-1",
+  "server": "lobby",
+  "name": "Lobby",
+  "tps": "20.00",
+  "gametype": "minecraft:flat",
+  "map": "world",
+  "plugins": [{ "name": "LuckPerms", "version": "5.4.0" }],
+  "mods": [],
+  "objectives": [{ "name": "kills", "displayname": "Kills", "criteria": "playerKillCount", "displayslot": "SIDEBAR", "entries": [{ "id": "<player UUID>", "name": "Steve", "score": 3 }] }],
+  "placeholders": { "server_name": "Lobby" }
+}
+```
+
+`instance` is required. `server` is its name on the proxy, or empty. It never changes the players, their counts and limit, the server list, MOTD, icon or version. The status then has `backends`, `[{instance, server, name, tps, gametype, map}]`, for those heard from in the last two minutes. A backend's `tps`, `gametype` and `map` are added to the entry of `servers` with its `server` name, or, if the proxy lists none, to an entry of its own named by `server`, `name` or `instance`, with `uncounted` true, as the proxy says nothing of who is on it. The status's `tps`, if the proxy sends none, is the lowest of the backends'. Their placeholders are added where the proxy sent none of the name, their plugins and mods to the proxy's, and their scoreboards are the server's, by name. A backend that shuts down sends `stop` with its `instance`, and its details go at once while the proxy's players stay. An offline server shows no backends.
+
 `isServerOnline` is true when the server sent a status in the last five seconds, or, while its plugin is not connected, when it answered the forum's Server List Ping in the last two and a half minutes. `source` says which: `plugin`, `ping`, or empty when the server is offline. A status from a ping has the version, MOTD, player count and maximum, and in `players` only the sample of up to 12 players the server chose to list.
 
 ### Ping
