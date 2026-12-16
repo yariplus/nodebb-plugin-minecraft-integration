@@ -284,6 +284,43 @@ $(() => {
     })
   }
 
+  // The status widget's plugin and mod lists, shown in popovers on its plug
+  // and gavel icons. A list, not a table: Bootstrap 5 strips tables from
+  // popover content.
+  function listHTML (items, className, withVersions) {
+    if (!Array.isArray(items)) return ''
+
+    let html = ''
+    items.forEach(item => {
+      // The servers send {name, version}; `modid` is what very old mods sent.
+      const name = item && (item.name || item.modid)
+      if (!name) return
+      const version = withVersions && item.version ? ` <span class="text-muted">${utils.escapeHTML(String(item.version))}</span>` : ''
+      html += `<li>${utils.escapeHTML(String(name))}${version}</li>`
+    })
+
+    return html && `<ul class="list-unstyled mb-0 ${className}">${html}</ul>`
+  }
+
+  // Binds the popover once and keeps the latest list on the icon, so a status
+  // update changes what the next click shows without closing an open popover.
+  function setListPopover ($icon, html, customClass) {
+    if (!$icon.length || !html) return
+
+    $icon.data('mi-list', html)
+    if ($icon.data('mi-list-bound')) return
+
+    $icon.data('mi-list-bound', true)
+    $icon.popover({
+      container: 'body',
+      html: true,
+      content () { return $(this).data('mi-list') },
+      placement: 'bottom',
+      trigger: 'click',
+      customClass,
+    })
+  }
+
   function prepareStatus (widget) {
     widget.el.find('.mi-avatar').each((i, $avatar) => {
       $avatar = $($avatar)
@@ -294,6 +331,13 @@ $(() => {
     })
 
     widget.el.find('.has-tooltip').tooltip()
+
+    // The lists the widget was rendered with, until a status update arrives.
+    widget.el.find('a[data-popover][data-mi-list]').each((i, icon) => {
+      const $icon = $(icon)
+      const list = widget.el.find(`template.${$icon.attr('data-mi-list')}`)[0]
+      if (list && list.content.querySelector('li')) setListPopover($icon, list.innerHTML.trim(), $icon.attr('data-popover'))
+    })
   }
 
   // Drawn by the forum. Each bar has its name and time in a tooltip.
@@ -640,51 +684,9 @@ $(() => {
         // Set player count text.
         $widget.find('.online-players').text(data.players.length)
 
-        let $popover
-
         if ($widget.attr('data-widget') === 'mi-status') {
-          $popover = $widget.find('a.fa-plug')
-          if ($popover.length && Array.isArray(data.pluginList) && data.pluginList.length) {
-            // A list, not a table: Bootstrap 5 strips tables from popover content.
-            var html = '<ul class="list-unstyled mb-0 table-plugin-list">'
-
-            for (let i in data.pluginList) {
-              html += `<li>${utils.escapeHTML(data.pluginList[i].name)}</li>`
-            }
-
-            html += '</ul>'
-            $popover.popover({
-              container: 'body',
-              html: true,
-              content: html,
-              placement: 'bottom',
-              trigger: 'click',
-              customClass: 'plugin-list',
-            })
-          }
-
-          $popover = $widget.find('a.fa-gavel')
-          if ($popover.length && Array.isArray(data.modList) && data.modList.length) {
-            var html = '<ul class="list-unstyled mb-0 table-mod-list">'
-
-            // The mods send {name, version}; `modid` is what very old builds sent.
-            data.modList.forEach(mod => {
-              const name = mod && (mod.name || mod.modid)
-              if (!name) return
-              const version = mod.version ? ` <span class="text-muted">${utils.escapeHTML(String(mod.version))}</span>` : ''
-              html += `<li>${utils.escapeHTML(String(name))}${version}</li>`
-            })
-
-            html += '</ul>'
-            $popover.popover({
-              container: 'body',
-              html: true,
-              content: html,
-              placement: 'bottom',
-              trigger: 'click',
-              customClass: 'mod-list',
-            })
-          }
+          setListPopover($widget.find('a.fa-plug'), listHTML(data.pluginList, 'table-plugin-list', false), 'plugin-list')
+          setListPopover($widget.find('a.fa-gavel'), listHTML(data.modList, 'table-mod-list', true), 'mod-list')
         }
       })
     })
