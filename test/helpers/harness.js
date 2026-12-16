@@ -42,6 +42,7 @@ module.exports = function () {
     })),
     setObject: (k, o, n) => { store.set(k, { ...(store.get(k) || {}), ...o }); done(n) },
     setObjectField: (k, f, v, n) => { const o = store.get(k) || {}; o[f] = v; store.set(k, o); done(n) },
+    deleteObjectField: (k, f, n) => { const o = store.get(k); if (o) delete o[f]; done(n) },
     deleteObjectFields: (k, fs, n) => { const o = store.get(k); if (o) fs.forEach(f => delete o[f]); done(n) },
     incrObjectField: (k, f, n) => db.incrObjectFieldBy(k, f, 1, n),
     incrObjectFieldBy: (k, f, by, n) => { const o = store.get(k) || {}; o[f] = (parseInt(o[f], 10) || 0) + by; store.set(k, o); done(n, o[f]) },
@@ -59,6 +60,7 @@ module.exports = function () {
     },
     sortedSetScore: (k, v, n) => done(n, zset(k).has(String(v)) ? zset(k).get(String(v)) : null),
     sortedSetScores: (k, vs, n) => done(n, vs.map(v => zset(k).has(String(v)) ? zset(k).get(String(v)) : null)),
+    sortedSetCard: (k, n) => done(n, zset(k).size),
     isSortedSetMember: (k, v, n) => done(n, zset(k).has(String(v))),
     getSortedSetRange: (k, a, b, n) => done(n, sortedEntries(k).map(e => e[0])),
     getSortedSetRevRange: (k, a, b, n) => done(n, sortedEntries(k).reverse().map(e => e[0]).slice(a, b < 0 ? undefined : b + 1)),
@@ -68,6 +70,16 @@ module.exports = function () {
     setAdd: (k, v, n) => { if (!store.has(k)) store.set(k, new Set()); store.get(k).add(String(v)); done(n) },
     isSetMember: (k, v, n) => done(n, store.has(k) && store.get(k).has(String(v))),
     isSetMembers: (k, vs, n) => done(n, vs.map(v => store.has(k) && store.get(k).has(String(v)))),
+  }
+
+  // Called without a callback, as the plugin's async code does, each call
+  // returns a promise, as NodeBB's database does.
+  for (const [name, fn] of Object.entries(db)) {
+    if (typeof fn !== 'function') continue
+    db[name] = (...args) => {
+      if (typeof args[args.length - 1] === 'function' || fn.length !== args.length + 1) return fn(...args)
+      return new Promise((resolve, reject) => fn(...args, (err, v) => (err ? reject(err) : resolve(v))))
+    }
   }
 
   // Translates [[mi:key, args]] from the plugin's English strings, so log

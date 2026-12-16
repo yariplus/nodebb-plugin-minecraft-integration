@@ -1,0 +1,56 @@
+// The /link command's key, and what it says of the player's links (#84 of the Minecraft plugin).
+const test = require('node:test')
+const assert = require('node:assert')
+const h = require('./helpers/harness')()
+
+const { db, settings, stubs } = h
+
+const names = { 5: 'yariplus', 6: 'alice' }
+stubs['./src/user'] = { getUsersFields: async (uids, fields) => uids.map(uid => ({ uid, username: names[uid] })) }
+stubs['./src/controllers/helpers'] = {}
+
+const { keygen } = h.load('lib/controllers/controllers-integration')
+
+const A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+const B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+
+test.before(async () => {
+  // Player A is linked to uid 5. Player B to no one.
+  db.sortedSetAdd(`yuuid:${A}:uids`, 1, '5')
+  db.sortedSetAdd('uid:5:yuuids', 1, A)
+  await h.tick()
+})
+
+test('a player linked to no one gets a key and no names', async () => {
+  const result = await h.call(keygen, { id: B, name: 'Bob' })
+
+  assert.match(result.key, /\S/)
+  assert.deepStrictEqual(result.linked, [])
+  assert.strictEqual(result.linkAnother, true)
+})
+
+test('a linked player is told who to, and may link another account when players may be shared', async () => {
+  const result = await h.call(keygen, { id: A, name: 'Alice' })
+
+  assert.match(result.key, /\S/)
+  assert.deepStrictEqual(result.linked, ['yariplus'])
+  assert.strictEqual(result.linkAnother, true)
+})
+
+test('a linked player may not link another account when players may not be shared', async () => {
+  settings.allowSharedPlayers = '0'
+  const result = await h.call(keygen, { id: A, name: 'Alice' })
+  delete settings.allowSharedPlayers
+
+  assert.deepStrictEqual(result.linked, ['yariplus'])
+  assert.strictEqual(result.linkAnother, false)
+})
+
+test('every forum user a shared player is linked to is named', async () => {
+  db.sortedSetAdd(`yuuid:${A}:uids`, 2, '6')
+  await h.tick()
+
+  const result = await h.call(keygen, { id: A, name: 'Alice' })
+
+  assert.deepStrictEqual(result.linked, ['yariplus', 'alice'])
+})

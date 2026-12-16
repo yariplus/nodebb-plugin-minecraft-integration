@@ -140,6 +140,30 @@ When "Send Forum Notifications to Players in Game" is on (the default), the foru
 
 It is sent when the player's user gets a notification, and when the player joins and the user has unread notifications; that one says how many, with the address of the notifications page. `message` is plain text of at most 256 characters, `unread` is how many notifications the user has not read. A server whose plugin does not handle the event ignores it, and one on which the player isn't online does nothing with it. Web chat (`eventWebChat`) also goes to every connection of the server.
 
+## Linking players
+
+The Minecraft server's `/link` asks for a key with the socket call `plugins.MinecraftIntegration.keygen`, `{key, id, name}`. The forum answers:
+
+```json
+{ "key": "4h6zgNJZcFRifQ==", "linked": ["Notch"], "linkAnother": true }
+```
+
+The player links on `<forum>/m/link/<key>`. `linked` is the usernames of the forum users the player is linked to already, empty if none. `linkAnother` is false when the player is linked and "Allow shared players" is off, so that another user can't link it. Older forums send only `key`.
+
+The answer to a player's join (`eventPlayerJoin`) names the player's forum user, the same as `/users/uuid/:id` gives, or `null` if the player is not linked:
+
+```json
+{ "user": { "uid": 1, "username": "Notch", "userslug": "notch", "picture": "" } }
+```
+
+When a player is linked to a user or unlinked from one, the forum sends the socket event `eventPlayerLink` to every connection of every server, saying whether the player is linked to anyone now:
+
+```json
+{ "id": "069a79f444e94726a5befca90e38aaf5", "linked": true }
+```
+
+A server that makes players link can let the player play, or stop them, at once. A server on which the player isn't online does nothing with it.
+
 ## Linked groups
 
 A Minecraft server can link some of its permission groups (ranks) to forum groups of the same names; the server owner chooses which. For a linked rank, the forum makes a group (private, closed to join requests, with the rank's prefix as its badge), or links the forum group already named so. Groups that give forum powers by name, such as `administrators`, `Global Moderators` and `registered-users`, and privilege groups are never linked.
