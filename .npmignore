@@ -26,3 +26,6 @@ build/Release
 
 # Swagger
 *.jar
+
+# Screenshots for the README
+screenshots
