@@ -500,12 +500,17 @@ $(() => {
 
     $widget.find('.mi-status-source').prop('hidden', data.source !== 'ping')
 
-    // The servers behind a proxy, and how many players are on each.
+    // The servers behind a proxy, how many players are on each, and the TPS
+    // of those whose backend reports it.
     $widget.find('.mi-proxy-servers').each((i, el) => {
-      $(el).empty().append((data.servers || []).map(server => $('<li class="ps-3"></li>')
-        .attr('data-server', server.name)
-        .append($('<span class="mi-proxy-server-name"></span>').text(server.name), ' ',
-          $('<span class="text-secondary"></span>').append('(', $('<span class="mi-proxy-server-players"></span>').text(server.players), ')'))))
+      $(el).empty().append((data.servers || []).map(server => {
+        const $item = $('<li class="ps-3"></li>')
+          .attr('data-server', server.name)
+          .append($('<span class="mi-proxy-server-name"></span>').text(server.name))
+        if (!server.uncounted) $item.append(' ', $('<span class="text-secondary"></span>').append('(', $('<span class="mi-proxy-server-players"></span>').text(server.players), ')'))
+        if (server.tps) $item.append(' ', $('<span class="text-secondary mi-proxy-server-tps"></span>').attr('title', server.map || '').text(`TPS ${server.tps}`))
+        return $item
+      }))
     })
 
     if (data.isServerOnline) {

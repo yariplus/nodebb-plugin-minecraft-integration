@@ -91,7 +91,7 @@
 				<td>
 					<ul class="list-unstyled mb-0 mi-proxy-servers" style="color:{colorText}">
 						{{{ each servers }}}
-						<li class="ps-3" data-server="{./name}"><span class="mi-proxy-server-name">{./name}</span> <span class="text-secondary">(<span class="mi-proxy-server-players">{./players}</span>)</span></li>
+						<li class="ps-3" data-server="{./name}"><span class="mi-proxy-server-name">{./name}</span>{{{ if !./uncounted }}} <span class="text-secondary">(<span class="mi-proxy-server-players">{./players}</span>)</span>{{{ end }}}{{{ if ./tps }}} <span class="text-secondary mi-proxy-server-tps" title="{./map}">TPS {./tps}</span>{{{ end }}}</li>
 						{{{ end }}}
 					</ul>
 				</td>
