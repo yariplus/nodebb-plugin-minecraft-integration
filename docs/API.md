@@ -194,7 +194,7 @@ A player is listed when any user they are linked to is in the group. With `id`, 
 
 ## Vote clicks
 
-The vote list widget counts clicks on its Vote buttons, per server, vote site and day (UTC). A signed-in user's first click on a site each day is also counted as a unique click, and the button then says "Voted today" for them until the day ends. The counts are kept for 400 days.
+The vote list widget counts clicks on its Vote buttons, per server, vote site and day (UTC). Clicks for a server id that doesn't exist are refused. A signed-in user's first click on a site each day is also counted as a unique click, and the button then says "Voted today" for them until the day ends. The counts are kept for 400 days.
 
 They are read by forum admins with the socket call `admin.MinecraftIntegration.getVoteClicks`, `{sid, days}`, which returns the last `days` days that have clicks (30 by default, at most 366), newest first: `[{day: "2026-12-13", services: {"planetminecraft_com": {clicks: 4, unique: 3}}}]`.
 
@@ -206,7 +206,7 @@ The latency graph's readings are how long the server took to answer the forum's 
 
 ## Write API
 
-The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. They don't take a forum session, a NodeBB API token or a CSRF token, only the key, and are turned away for a banned IP but not in maintenance mode. A missing or wrong key is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.
+The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. They don't take a forum session, a NodeBB API token or a CSRF token, only the key, and are turned away for a banned IP but not in maintenance mode. A missing or wrong key is answered with status 401, a write that fails with status 400, and a database error while checking the key with status 500, all as `{error}`. A key just set in the ACP may take up to five seconds to work. A write always goes to the server the key belongs to.
 
 ## Placeholders
 
