@@ -94,3 +94,20 @@ test('online status and graph minutes go by the forum\'s clock', async () => {
   await h.call(C.ping, { sid: '1' })
   assert((await status('1')).isServerOnline)
 })
+
+test('a Bedrock player of Floodgate joins and quits without a Mojang profile', async () => {
+  await h.call(C.status, { sid: '2', timestamp: Date.now(), players: [], plugins: [], mods: [] })
+  await h.call(C.ping, { sid: '2' })
+
+  const reply = await h.call(C.join, { sid: '2', id: BEDROCK_ID, name: BEDROCK.name, displayName: 'Steve' })
+  assert.deepStrictEqual(reply, { user: null })
+  assert.deepStrictEqual(await names('2'), ['.Steve'])
+  assert(emitted.some(e => e.ev === 'mi.PlayerJoin' && e.d.player.name === '.Steve' && !e.d.player.id.startsWith('pocket:')))
+
+  await h.call(C.quit, { sid: '2', id: BEDROCK_ID, name: BEDROCK.name })
+  assert.deepStrictEqual(await names('2'), [])
+
+  // A Java player whose name can't be checked is still refused.
+  await assert.rejects(h.call(C.join, { sid: '2', id: '069a79f444e94726a5befca90e38aaf5', name: 'Notch', displayName: 'Notch' }))
+  await assert.rejects(h.call(C.join, { sid: '2', id: 5, name: 'Notch', displayName: 'Notch' }), /join\(\)/)
+})

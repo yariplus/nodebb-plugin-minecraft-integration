@@ -87,7 +87,7 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 
 ## Players
 
-Player ids are Minecraft UUIDs without dashes.
+Player ids are Minecraft UUIDs without dashes. A Bedrock player who joins through Geyser and Floodgate has the id Floodgate gives them, which starts with sixteen zeros, and a name that usually starts with `.`; the forum takes their joins and quits without looking them up at Mojang.
 
 | Route | Answer |
 | --- | --- |
