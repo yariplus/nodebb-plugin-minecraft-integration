@@ -10,6 +10,9 @@ const { voteServices } = h.load('lib/utils')
 test('counts clicks per site and day, unique by user', async () => {
   assert.strictEqual(voteServices.length, 24)
 
+  h.db.sortedSetAdd('mi:servers', 0, '0')
+  await h.tick()
+
   await h.call(V.recordClick, { sid: 0, service: 'topg.org', socket: { uid: 5 } })
   await h.call(V.recordClick, { sid: 0, service: 'topg.org', socket: { uid: 5 } })
   await h.call(V.recordClick, { sid: 0, service: 'topg.org', socket: { uid: 0 } })
@@ -27,4 +30,10 @@ test('the widget links only http(s) sites, and marks those voted on today', asyn
 
   const guest = await h.call(W.render, { sid: 0, uid: 0, 'votelink-topg.org': 'https://topg.org/x' })
   assert.strictEqual(guest.services[0].voted, false)
+})
+
+test('clicks for a server that does not exist are refused, and leave nothing behind', async () => {
+  await assert.rejects(h.call(V.recordClick, { sid: 99, service: 'topg.org', socket: { uid: 5 } }))
+
+  assert.strictEqual(h.db.store.has('mi:server:99:votes'), false)
 })

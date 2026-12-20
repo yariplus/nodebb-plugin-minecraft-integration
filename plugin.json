@@ -45,7 +45,7 @@
     { "hook": "filter:topic.reply",                      "method": "Hooks.filter.topic.post" },
     { "hook": "filter:post.shouldQueue",                 "method": "Hooks.filter.topic.post" },
     { "hook": "filter:posts.custom_profile_info",        "method": "Hooks.filter.posts.customProfileInfo" },
-    { "hook": "filter:user.account",                     "method": "Hooks.filter.user.account" },
+    { "hook": "filter:helpers.getUserDataByUserSlug",    "method": "Hooks.filter.helpers.getUserDataByUserSlug" },
     { "hook": "filter:config.get",                       "method": "Hooks.filter.config.get" },
     { "hook": "filter:group.update",                     "method": "Hooks.filter.group.update" },
     { "hook": "action:groups.destroy",                   "method": "Hooks.action.groups.destroy" },

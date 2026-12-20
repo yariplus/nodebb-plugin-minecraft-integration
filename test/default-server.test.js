@@ -5,6 +5,7 @@ const h = require('./helpers/harness')()
 
 const { db, stubs } = h
 stubs['./src/user'] = {}
+stubs['./src/routes/helpers'] = new Proxy({}, { get: () => () => {} })
 h.load('lib/config')
 const { load } = require('../library')
 

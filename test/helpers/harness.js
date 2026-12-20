@@ -37,6 +37,7 @@ module.exports = function () {
       const pattern = new RegExp('^' + params.match.split('*').map(part => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$')
       done(n, [...store.keys()].filter(k => pattern.test(k) && !(store.get(k) instanceof Map && !store.get(k).size)))
     },
+    exists: (k, n) => done(n, Array.isArray(k) ? k.map(x => store.has(x)) : store.has(k)),
 
     getObject: (k, n) => done(n, store.has(k) ? { ...store.get(k) } : null),
     getObjects: (ks, n) => done(n, ks.map(k => store.has(k) ? { ...store.get(k) } : null)),
@@ -67,8 +68,8 @@ module.exports = function () {
     sortedSetScores: (k, vs, n) => done(n, vs.map(v => zset(k).has(String(v)) ? zset(k).get(String(v)) : null)),
     sortedSetCard: (k, n) => done(n, zset(k).size),
     isSortedSetMember: (k, v, n) => done(n, zset(k).has(String(v))),
-    getSortedSetRange: (k, a, b, n) => done(n, sortedEntries(k).map(e => e[0])),
     getSortedSetsMembers: (ks, n) => done(n, ks.map(k => sortedEntries(k).map(e => e[0]))),
+    getSortedSetRange: (k, a, b, n) => done(n, sortedEntries(k).map(e => e[0]).slice(a, b < 0 ? undefined : b + 1)),
     getSortedSetRevRange: (k, a, b, n) => done(n, sortedEntries(k).reverse().map(e => e[0]).slice(a, b < 0 ? undefined : b + 1)),
     getSortedSetRangeByScore: (k, a, b, min, max, n) => done(n, sortedEntries(k).filter(inRange(min, max)).map(e => e[0])),
     getSortedSetRevRangeByScore: (k, a, b, max, min, n) => done(n, sortedEntries(k).filter(inRange(min, max)).reverse().map(e => e[0])),
