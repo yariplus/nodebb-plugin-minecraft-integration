@@ -197,4 +197,4 @@ Other apps can read the data the plugin collects, and Minecraft servers write to
 
 ## License
 
-Minecraft Integration is released under [CC0 1.0 Universal](LICENSE). Some bundled files have their own licenses, listed in [licenses](licenses/README.md).
+Minecraft Integration is released under [CC0 1.0 Universal](LICENSE). It bundles no third-party files; its npm dependencies keep their own licenses (see [licenses](licenses/README.md)).
