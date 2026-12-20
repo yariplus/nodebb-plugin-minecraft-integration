@@ -12,6 +12,7 @@ const Updater = require('./lib/updater')
 const Servers = require('./lib/servers')
 const Logger = require('./lib/logger')
 const Routes = require('./lib/routes')
+const Privileges = require('./lib/privileges')
 
 const fs = require('fs')
 const path = require('path')
@@ -37,6 +38,7 @@ function load (params, next) {
   Admin.init()
   Config.init()
   Widgets.init(app)
+  Privileges.init()
 
   // Add a default server to a forum that has none. One that was deleted is
   // not added again while other servers exist.

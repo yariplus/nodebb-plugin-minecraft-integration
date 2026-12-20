@@ -86,6 +86,7 @@
 	"chat_hide_broadcasts": "Hide Server Broadcasts",
 	"chat_placeholder": "Server Chat",
 	"chat_from_web": "Sent from the forum",
+	"privilege_web_chat": "Send Minecraft web chat",
 	"use_custom_colors": "Use Custom Colors",
 	"color_title": "Title Color",
 	"color_text": "Text Color",
