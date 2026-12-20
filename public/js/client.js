@@ -182,7 +182,7 @@ $(() => {
   }
 
   // A new reading is stored each minute, when the server's status comes.
-  // A graph someone is reading is left as it is until the next one.
+  // Don't redraw a graph while someone is hovering it; wait for the next update.
   function refreshLineGraphs (sid) {
     $(`.mi-chart-wrapper[data-sid="${parseInt(sid, 10)}"][data-points]`).each((i, wrapper) => {
       const $wrapper = $(wrapper)

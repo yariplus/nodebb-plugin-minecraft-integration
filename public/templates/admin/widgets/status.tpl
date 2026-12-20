@@ -90,7 +90,7 @@
             <div class="mb-3">
                 <label class="form-label">Map Address</label>
                 <input type="text" class="form-control" name="mapuri" placeholder="http://localhost:8123/">
-                <p class="form-text">Empty for port 8123 on the server's host. An HTTPS forum can only show a map served over HTTPS.</p>
+                <p class="form-text">Leave empty to use port 8123 on the server's host. A forum on HTTPS can only embed a map served over HTTPS.</p>
             </div>
             <div class="mb-3">
                 <label class="form-label">World Name</label>

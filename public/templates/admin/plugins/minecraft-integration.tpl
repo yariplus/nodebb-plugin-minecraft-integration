@@ -72,7 +72,7 @@
 								<input id="requireLink" name="requireLink" class="form-check-input" type="checkbox">
 								<label for="requireLink" class="form-check-label">Require a Linked Player to Post</label>
 							</div>
-							<p class="form-text">Users who have not linked a Minecraft player cannot make topics or replies. Administrators and global moderators are not affected.</p>
+							<p class="form-text">Users without a linked Minecraft player can't create topics or replies. Administrators and global moderators are exempt.</p>
 						</div>
 
 						<div class="mb-3">
