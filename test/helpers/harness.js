@@ -68,6 +68,7 @@ module.exports = function () {
     sortedSetCard: (k, n) => done(n, zset(k).size),
     isSortedSetMember: (k, v, n) => done(n, zset(k).has(String(v))),
     getSortedSetRange: (k, a, b, n) => done(n, sortedEntries(k).map(e => e[0])),
+    getSortedSetsMembers: (ks, n) => done(n, ks.map(k => sortedEntries(k).map(e => e[0]))),
     getSortedSetRevRange: (k, a, b, n) => done(n, sortedEntries(k).reverse().map(e => e[0]).slice(a, b < 0 ? undefined : b + 1)),
     getSortedSetRangeByScore: (k, a, b, min, max, n) => done(n, sortedEntries(k).filter(inRange(min, max)).map(e => e[0])),
     getSortedSetRevRangeByScore: (k, a, b, max, min, n) => done(n, sortedEntries(k).filter(inRange(min, max)).reverse().map(e => e[0])),
