@@ -236,3 +236,36 @@ test('a change made to match a server is not sent back, though the forum does no
     Groups.join = join
   }
 })
+
+const unlinkFromDb = (id, uid) => { db.sortedSetRemove(`uid:${uid}:yuuids`, id); db.sortedSetRemove(`yuuid:${id}:uids`, uid) }
+
+test('unlinking a player takes back the ranks the forum gave it, and only those', async () => {
+  // Bob has donor on server 1 already when he is linked again.
+  await h.call(LG.writePlayerRanks, { sid: '1', id: B, name: 'Bob', ranks: ['donor'] })
+  await LG.onLink(B, 5)
+  // Alice is linked to uid 6 too, who is in Donor.
+  db.sortedSetAdd('uid:6:yuuids', 1, A); db.sortedSetAdd(`yuuid:${A}:uids`, 2, '6')
+  await h.tick()
+
+  emitted.length = 0
+  unlinkFromDb(A, 5); unlinkFromDb(B, 5)
+  await LG.onUnlink(A, 5)
+  await LG.onUnlink(B, 5)
+  await h.tick(100)
+  // uid 6 still gives Alice donor; Bob had donor himself. Bob was given
+  // builder on server 0 when he was linked again (uid 5 is in Builder).
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => [e.room, e.d.id, e.d.rank, e.d.member]), [
+    ['mi_server_0', B, 'builder', false],
+  ])
+
+  emitted.length = 0
+  unlinkFromDb(A, 6)
+  await LG.onUnlink(A, 6)
+  await h.tick(100)
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => [e.room, e.d.id, e.d.rank, e.d.member]), [
+    ['mi_server_1', A, 'donor', false],
+  ])
+  assert.deepStrictEqual(await read(db.getObject, `mi:yuuid:${A}:granted`), {})
+  assert.strictEqual(await read(db.getObjectField, `mi:yuuid:${A}:ranks`, '1'), '[]')
+  assert.strictEqual(await read(db.getObjectField, `mi:yuuid:${B}:ranks`, '1'), '["donor"]')
+})
