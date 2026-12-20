@@ -39,7 +39,7 @@ The server connects to the forum, and sends its status every minute and events s
 | --- | --- |
 | Server Name | The name shown on widgets and pages. |
 | Server Address | The address players use to connect. Also used for the Server List Ping. |
-| Server Slug | The server's page is at `/mc/server/<slug>`. |
+| Server Slug | The server's page is at `/mc/server/<slug>`. Changing it frees the old one; leaving it empty gives the server none. |
 | API Key | Connects the Minecraft server to the forum. **Regenerate** makes a new one. |
 | Avatar Source | Where this server's player avatars come from. Defaults to the forum's setting. |
 | Ping the Server | Turns the Server List Ping on or off. On by default. |
@@ -161,7 +161,7 @@ The top players for a scoreboard objective the server sends.
 
 ### Chat
 
-The in-game chat, with server broadcasts. Signed-in users can send messages to the game from the forum. **Web Chat Delay** in the **Settings** tab limits how often they can send.
+The in-game chat, with server broadcasts. Signed-in users can send messages to the game from the forum. **Web Chat Delay** in the **Settings** tab limits how often they can send. The forum keeps the newest 200 messages of each server.
 
 ![Chat widget](screenshots/widget-chat.png)
 
