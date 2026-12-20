@@ -2,6 +2,8 @@
 
 Other apps can read what the plugin has collected. Every route is a `GET`, needs no login and answers with JSON unless noted.
 
+The routes go through the same checks as the forum's own: a banned IP is turned away, and while the forum is in maintenance mode only admins (and the groups exempt from it) get an answer. A request with a NodeBB API token in an `Authorization: Bearer` header is made as that token's user.
+
 All routes start with `/api/minecraft-integration`. The shorter prefixes `/api/m`, `/api/mc` and `/api/minecraft` work the same way. If your forum is installed in a sub-folder, put that folder first.
 
 Routes that answer with a page's data wrap the result in an object, next to the fields NodeBB adds to every page. The result is in its `data` field:
@@ -87,7 +89,7 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 
 ## Players
 
-Player ids are Minecraft UUIDs without dashes.
+Player ids are Minecraft UUIDs without dashes. As the forum user routes below, these need the forum's privilege to view the user list, and without it answer 403.
 
 | Route | Answer |
 | --- | --- |
@@ -188,7 +190,7 @@ A player is listed when any user they are linked to is in the group. With `id`, 
 
 ## A linked user's players
 
-`/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.
+`/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile. As the forum's other profile tabs, it needs the privilege to view users, except for one's own profile.
 
 ## Vote clicks
 
@@ -204,7 +206,7 @@ The latency graph's readings are how long the server took to answer the forum's 
 
 ## Write API
 
-The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. A missing or wrong key is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.
+The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. They don't take a forum session, a NodeBB API token or a CSRF token, only the key, and are turned away for a banned IP but not in maintenance mode. A missing or wrong key is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.
 
 ## Placeholders
 
