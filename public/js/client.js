@@ -445,32 +445,19 @@ $(() => {
 
         const id = playerId(this)
 
-        bootbox.confirm({
-          message: `Are you sure you want to unlink player ${id}?`,
-          buttons: {
-            confirm: {
-              label: 'Yes',
-              className: 'btn-success'
-            },
-            cancel: {
-              label: 'No',
-              className: 'btn-danger'
-            }
-          },
-          callback (result) {
-            if (result) {
-              socket.emit('plugins.MinecraftIntegration.unlink', {id}, err => {
-                if (err) {
-                  alertError(err.message)
-                  return log(err.message)
-                }
+        require(['modals'], modals => modals.confirm(`[[mi:account_unlink_confirm, ${id}]]`, result => {
+          if (!result) return
 
-                alertSuccess(`Successfully Unlinked ${id}`)
-                ajaxify.refresh()
-              })
+          socket.emit('plugins.MinecraftIntegration.unlink', {id}, err => {
+            if (err) {
+              alertError(err.message)
+              return log(err.message)
             }
-          },
-        })
+
+            alertSuccess(`[[mi:account_unlinked, ${id}]]`)
+            ajaxify.refresh()
+          })
+        }))
       })
 
       $table.on('click', '.mi-btn-make-player-primary', function (e) {

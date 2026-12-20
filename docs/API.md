@@ -190,6 +190,8 @@ A player is listed when any user they are linked to is in the group. With `id`, 
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.
 
+With the profile's own data, it has `players`: `[{id, name, isPrimary, prefix, playtime, lastonline}]`. `prefix` is HTML made from the player's in-game prefix, its text escaped; `playtime` is the play time the player's server last reported, in words in the visitor's language; `lastonline` is when the player was last seen on any server, as an ISO 8601 time. Each is an empty string when the forum has none.
+
 ## Vote clicks
 
 The vote list widget counts clicks on its Vote buttons, per server, vote site and day (UTC). A signed-in user's first click on a site each day is also counted as a unique click, and the button then says "Voted today" for them until the day ends. The counts are kept for 400 days.
