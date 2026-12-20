@@ -177,7 +177,7 @@ A Dynmap or Overviewer map, with a start world, map type and position. The map i
 
 ## Avatars
 
-Player avatars are fetched from the source chosen in **Settings** (or a custom URL with `{name}`, `{size}` and `{style}`) and stored by the forum. Bedrock players' faces are taken from the skins the server sends. **Default Avatar** sets the picture shown when an avatar can't be fetched.
+Player avatars are fetched from the source chosen in **Settings** (Mojang, Brony ModPack, Cravatar.eu or Minotar) and stored by the forum. Bedrock players' faces are taken from the skins the server sends. **Default Avatar** sets the picture shown when an avatar can't be fetched.
 
 ## API
 
