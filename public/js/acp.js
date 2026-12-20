@@ -1,6 +1,6 @@
 /* globals app, ajaxify, config, requirejs, socket, $ */
 
-define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts'], function (settings, translator, alerts) {
+define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function (translator, alerts) {
   var miACP = {}
   var $form
   var $tabServers
@@ -97,28 +97,72 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $elTableAvatars = $('#miTableAvatars'),
       $elTablePlayers = $('#miTablePlayers')
 
-    function populateFields () {
-      $('[name="avatarCDN"]').val(settings.cfg._.avatarCDN)
-      $('[name="custom-cdn"]').val(settings.cfg._.customCDN)
-      $('[name="showDisplayNames"]').prop('checked', parseInt(settings.cfg._.showDisplayNames, 10) === 1)
-      $('[name="showPrefixes"]').prop('checked', parseInt(settings.cfg._.showPrefixes, 10) === 1)
-      $('[name="requireLink"]').prop('checked', parseInt(settings.cfg._.requireLink, 10) === 1)
-      $('[name="gameNotifications"]').prop('checked', parseInt(settings.cfg._.gameNotifications, 10) !== 0)
-      $('[name="maxPlayersPerUser"]').val(parseInt(settings.cfg._.maxPlayersPerUser, 10) > 0 ? parseInt(settings.cfg._.maxPlayersPerUser, 10) : 0)
-      $('[name="allowSharedPlayers"]').prop('checked', parseInt(settings.cfg._.allowSharedPlayers, 10) !== 0)
-      $('[name="log-level"]').val(settings.cfg._.logLevel)
-      $('[name="useDefaultColors"]').prop('checked', parseInt(settings.cfg._.useDefaultColors, 10) === 1)
-      ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => $(`[name="${name}"]`).val(settings.cfg._[name] || '#000000'))
-      $('[name="webChatDelay"]').val(parseFloat(settings.cfg._.webChatDelay) >= 0 ? settings.cfg._.webChatDelay : 3)
-      setDefaultAvatar(settings.cfg._.defaultAvatar || '')
+    // Fills the Settings tab. The values are the plugin's settings as the
+    // server holds them, see admin.MinecraftIntegration.getSettings.
+    function populateFields (values) {
+      values = values || {}
 
-      if (settings.cfg._.avatarVariables) {
-        for (let key in settings.cfg._.avatarVariables) {
-          const $el = $avatarVariables.find(`[name="${key}"]`)
-          const val = $el.attr('type') === 'number' ? parseInt(settings.cfg._.avatarVariables[key]) || '' : settings.cfg._.avatarVariables[key]
-          $el.val(val)
-        }
+      const flag = (name, on) => $(`[name="${name}"]`).prop('checked', on ? parseInt(values[name], 10) !== 0 : parseInt(values[name], 10) === 1)
+
+      $('[name="avatarCDN"]').val(values.avatarCDN || 'mojang')
+      flag('showDisplayNames')
+      flag('showPrefixes')
+      flag('requireLink')
+      flag('gameNotifications', true)
+      flag('allowSharedPlayers', true)
+      flag('useDefaultColors')
+      $('[name="maxPlayersPerUser"]').val(parseInt(values.maxPlayersPerUser, 10) > 0 ? parseInt(values.maxPlayersPerUser, 10) : 0)
+      $('[name="log-level"]').val(values.logLevel || 'info')
+      ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => $(`[name="${name}"]`).val(values[name] || '#000000'))
+      $('[name="webChatDelay"]').val(parseFloat(values.webChatDelay) >= 0 ? values.webChatDelay : 3)
+      setDefaultAvatar(values.defaultAvatar || '')
+      setAvatarVariables(values.avatarVariables)
+    }
+
+    function setAvatarVariables (vars) {
+      if (!vars || typeof vars !== 'object') return
+
+      for (const key in vars) {
+        const $el = $avatarVariables.find(`[name="${key}"]`)
+        const val = $el.attr('type') === 'number' ? parseInt(vars[key], 10) || '' : vars[key]
+        // A style the source does not have keeps the source's default.
+        if ($el.is('select') && !$el.find('option').filter((i, option) => option.value === val).length) continue
+        $el.val(val)
       }
+    }
+
+    function readAvatarVariables () {
+      const vars = {}
+
+      $avatarVariables.find('[name]').each((i, el) => {
+        const $el = $(el)
+        vars[$el.attr('name')] = $el.attr('type') === 'number' ? parseInt($el.val(), 10) || '' : $el.val()
+      })
+
+      return vars
+    }
+
+    // The Settings tab's values, as admin.MinecraftIntegration.saveSettings takes them.
+    function readFields () {
+      const checked = name => $(`[name="${name}"]`).prop('checked') ? 1 : 0
+      const values = {
+        avatarCDN: $('[name="avatarCDN"]').val() || 'mojang',
+        showDisplayNames: checked('showDisplayNames'),
+        showPrefixes: checked('showPrefixes'),
+        requireLink: checked('requireLink'),
+        gameNotifications: checked('gameNotifications'),
+        maxPlayersPerUser: parseInt($('[name="maxPlayersPerUser"]').val(), 10) > 0 ? parseInt($('[name="maxPlayersPerUser"]').val(), 10) : 0,
+        allowSharedPlayers: checked('allowSharedPlayers'),
+        logLevel: $('[name="log-level"]').val() || 'info',
+        useDefaultColors: checked('useDefaultColors'),
+        webChatDelay: parseFloat($('[name="webChatDelay"]').val()) >= 0 ? parseFloat($('[name="webChatDelay"]').val()) : 3,
+        defaultAvatar: $('[name="defaultAvatar"]').val() || '',
+        avatarVariables: readAvatarVariables(),
+      }
+
+      ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => { values[name] = $(`[name="${name}"]`).val() || '#000000' })
+
+      return values
     }
 
     // Rules for the fields that can be wrong. Each returns the language key
@@ -309,30 +353,13 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         e.preventDefault()
         if (!validateFields($tabSettings)) return
 
-        settings.cfg._ = {}
-        settings.cfg._.avatarCDN = $('[name="avatarCDN"]').val() || 'mojang'
-        settings.cfg._.customCDN = $('[name="custom-cdn"]').val() || ''
-        settings.cfg._.showDisplayNames = $('[name="showDisplayNames"]').prop('checked') ? 1 : 0
-        settings.cfg._.showPrefixes = $('[name="showPrefixes"]').prop('checked') ? 1 : 0
-        settings.cfg._.requireLink = $('[name="requireLink"]').prop('checked') ? 1 : 0
-        settings.cfg._.gameNotifications = $('[name="gameNotifications"]').prop('checked') ? 1 : 0
-        settings.cfg._.maxPlayersPerUser = parseInt($('[name="maxPlayersPerUser"]').val(), 10) > 0 ? parseInt($('[name="maxPlayersPerUser"]').val(), 10) : 0
-        settings.cfg._.allowSharedPlayers = $('[name="allowSharedPlayers"]').prop('checked') ? 1 : 0
-        settings.cfg._.logLevel = $('[name="log-level"]').val() || 'info'
-        settings.cfg._.useDefaultColors = $('[name="useDefaultColors"]').prop('checked') ? 1 : 0
-        ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => { settings.cfg._[name] = $(`[name="${name}"]`).val() || '#000000' })
-        settings.cfg._.webChatDelay = parseFloat($('[name="webChatDelay"]').val()) >= 0 ? parseFloat($('[name="webChatDelay"]').val()) : 3
-        settings.cfg._.defaultAvatar = $('[name="defaultAvatar"]').val() || ''
+        const $button = $(this).prop('disabled', true)
 
-        settings.cfg._.avatarVariables = {}
-        $avatarVariables.find('[name]').each((i, el) => {
-          $this = $(el)
-          const val = $this.attr('type') === 'number' ? parseInt($this.val()) || '' : $this.val()
-          settings.cfg._.avatarVariables[$this.attr('name')] = val
-        })
-
-        settings.helper.persistSettings('minecraft-integration', settings.cfg, true, function () {
-          socket.emit('admin.settings.syncMinecraftIntegration')
+        socket.emit('admin.MinecraftIntegration.saveSettings', readFields(), function (err, values) {
+          $button.prop('disabled', false)
+          if (err) return alerts.error(err)
+          if (values) populateFields(values)
+          alerts.success('Settings saved.')
         })
       }).on('focus', '.form-control', function () {
         var parent = $(this).closest('.input-row')
@@ -380,14 +407,17 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         })
       })
 
-      $avatarCDN.change(() => {
-        $avatarVariables.empty()
+      // Another source has its own styles. The size is kept.
+      $avatarCDN.on('change', () => {
+        const vars = readAvatarVariables()
+
         socket.emit('admin.MinecraftIntegration.getAvatarCDN', {cdn: $avatarCDN.val()}, (err, cdn) => {
-          if (cdn) {
-            app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn}, html => {
-              $avatarVariables.append(html)
-            })
-          }
+          if (err || !cdn) return $avatarVariables.empty()
+
+          app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn}, html => {
+            $avatarVariables.empty().append(html)
+            setAvatarVariables({ size: vars.size })
+          })
         })
       })
 
@@ -442,45 +472,39 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       })
     }
 
-    function setupInputs () {
-      $('[name=avatarCDN]').change(function () {
-        if ($('[name=avatarCDN]').val() !== 'custom') {
-          $('[name=custom-cdn]').closest('.row').css('display', 'none')
-        } else {
-          $('[name=custom-cdn]').closest('.row').css('display', 'block')
-        }
+    // The tab named in the address, such as #mi-tab-settings, is shown, and
+    // the address follows the tab that is shown.
+    function showTabFromHash () {
+      const $tab = location.hash ? $('#minecraft-integration-admin .nav-tabs a').filter((i, a) => $(a).attr('href') === location.hash) : $()
+
+      require(['bootstrap'], bootstrap => {
+        bootstrap.Tab.getOrCreateInstance(($tab.length ? $tab : $('#minecraft-integration-admin .nav-tabs a').first()).get(0)).show()
       })
     }
 
-    console.log('loading settings...')
-
-    socket.emit('admin.settings.get', { hash: 'minecraft-integration' }, function (err, values) {
-      if (err) return log('Error getting settings:')
-
-      console.log('Settings recieved')
-
-      settings.helper.whenReady(function () {
-        settings.helper.use(values)
-        makeButtons()
-        populateFields()
-        setupInputs()
-
-        if ($('[name=avatarCDN]').val() !== 'custom') $('[name=custom-cdn]').closest('.row').css('display', 'none')
-
-        // Select hashed tab.
-        window.onhashchange = function (e) {
-          if (location.hash) {
-            $('.nav-tabs a[href="#' + location.hash.slice(1) + '"]').tab('show')
-          } else {
-            $('.nav-tabs a').first().tab('show')
-          }
-        }
-        if (app.previousUrl && app.previousUrl.match('minecraft-integration#')) {
-          var hash = app.previousUrl.split('#')[1] || ''
-          $('.nav-tabs a[href="#' + hash + '"]').tab('show')
-          location.hash = '#' + hash
-        }
+    function setupTabs () {
+      $('#minecraft-integration-admin .nav-tabs').on('shown.bs.tab', 'a', function () {
+        const hash = $(this).attr('href')
+        if (location.hash !== hash) history.replaceState(history.state, '', location.pathname + location.search + hash)
       })
+
+      $(window).off('hashchange.mi').on('hashchange.mi', showTabFromHash)
+      // Not on the other ACP pages.
+      $(window).one('action:ajaxify.start', () => $(window).off('hashchange.mi'))
+
+      if (location.hash) showTabFromHash()
+    }
+
+    makeButtons()
+    setupTabs()
+
+    // The page shows the fields of the forum's avatar source, so the stored
+    // values fit them.
+    socket.emit('admin.MinecraftIntegration.getSettings', {}, function (err, values) {
+      if (err) return alerts.error(err)
+
+      log('Got settings.')
+      populateFields(values)
     })
 
     socket.emit('admin.MinecraftIntegration.getServersConfig', [], function (err, servers) {

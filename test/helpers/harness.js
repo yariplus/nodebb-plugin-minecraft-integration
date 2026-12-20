@@ -139,7 +139,22 @@ module.exports = function () {
     dir: PLUGIN_DIR,
     load: rel => {
       const Config = require(path.join(PLUGIN_DIR, 'lib/config'))
-      if (!Config.settings) Config.settings = { get: k => (k === undefined ? settings : settings[k]), sync: f => f && f(), set: (k, v) => { settings[k] = v } }
+      if (!Config.settings) {
+        // As NodeBB's Settings: set(object) replaces them all, persist(cb) saves.
+        Config.settings = {
+          get: k => (k === undefined ? settings : settings[k]),
+          sync: f => f && f(),
+          set: (k, v) => {
+            if (k && typeof k === 'object') {
+              Object.keys(settings).forEach(key => delete settings[key])
+              Object.assign(settings, k)
+            } else {
+              settings[k] = v
+            }
+          },
+          persist: f => setImmediate(() => f && f()),
+        }
+      }
       return require(path.join(PLUGIN_DIR, rel))
     },
     // Calls fn(data, callback) and resolves with its result.
