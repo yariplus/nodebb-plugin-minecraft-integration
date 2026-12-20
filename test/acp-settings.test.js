@@ -76,3 +76,8 @@ test('values that are not allowed fall back to the defaults', () => {
   // Checkboxes left out are off, except where the form says so.
   assert.strictEqual(out.gameNotifications, 0)
 })
+
+test('the groups servers can link are kept one a line, each once', () => {
+  assert.strictEqual(Admin.cleanSettings({ linkableGroups: '  Trusted \r\n\ntrusted\nDonors\n' }).linkableGroups, 'Trusted\nDonors')
+  assert.strictEqual(Admin.cleanSettings({ linkableGroups: ['Trusted'] }).linkableGroups, '')
+})

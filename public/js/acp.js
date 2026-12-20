@@ -97,6 +97,18 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       $elTableAvatars = $('#miTableAvatars'),
       $elTablePlayers = $('#miTablePlayers')
 
+    // Lists, under the setting that allows them, the forum groups servers
+    // asked to link that it doesn't list.
+    function showRefusedGroups () {
+      socket.emit('admin.MinecraftIntegration.getRefusedGroups', {}, function (err, names) {
+        const $refused = $('.mi-refused-groups')
+        if (err || !Array.isArray(names) || !names.length) return $refused.addClass('hidden')
+
+        $refused.find('.mi-refused-groups-list').text(names.join(', '))
+        $refused.removeClass('hidden')
+      })
+    }
+
     // Fills the Settings tab. The values are the plugin's settings as the
     // server holds them, see admin.MinecraftIntegration.getSettings.
     function populateFields (values) {
@@ -112,6 +124,7 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       flag('allowSharedPlayers', true)
       flag('useDefaultColors')
       $('[name="maxPlayersPerUser"]').val(parseInt(values.maxPlayersPerUser, 10) > 0 ? parseInt(values.maxPlayersPerUser, 10) : 0)
+      $('[name="linkableGroups"]').val(typeof values.linkableGroups === 'string' ? values.linkableGroups : '')
       $('[name="log-level"]').val(values.logLevel || 'info')
       ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => $(`[name="${name}"]`).val(values[name] || '#000000'))
       $('[name="webChatDelay"]').val(parseFloat(values.webChatDelay) >= 0 ? values.webChatDelay : 3)
@@ -153,6 +166,7 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
         gameNotifications: checked('gameNotifications'),
         maxPlayersPerUser: parseInt($('[name="maxPlayersPerUser"]').val(), 10) > 0 ? parseInt($('[name="maxPlayersPerUser"]').val(), 10) : 0,
         allowSharedPlayers: checked('allowSharedPlayers'),
+        linkableGroups: String($('[name="linkableGroups"]').val() || ''),
         logLevel: $('[name="log-level"]').val() || 'info',
         useDefaultColors: checked('useDefaultColors'),
         webChatDelay: parseFloat($('[name="webChatDelay"]').val()) >= 0 ? parseFloat($('[name="webChatDelay"]').val()) : 3,
@@ -358,6 +372,7 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
           $button.prop('disabled', false)
           if (err) return alerts.error(err)
           if (values) populateFields(values)
+          showRefusedGroups()
           alerts.success('Settings saved.')
         })
       }).on('focus', '.form-control', function () {
@@ -503,6 +518,8 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       log('Got settings.')
       populateFields(values)
     })
+
+    showRefusedGroups()
 
     socket.emit('admin.MinecraftIntegration.getServersConfig', [], function (err, servers) {
       if (err) return console.log('Error getting servers:')

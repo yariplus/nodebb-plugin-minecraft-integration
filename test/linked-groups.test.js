@@ -56,6 +56,8 @@ test.before(async () => {
   groups.set('Helpers', { data: { private: 0 }, members: new Set() })
   groups.set('cid:1:privileges:groups:moderate', { data: {}, members: new Set(['Moderators']) })
   db.sortedSetAdd('groups:createtime', 1, 'cid:1:privileges:groups:moderate')
+  // The groups made on the forum that an admin lets the servers link.
+  h.settings.linkableGroups = 'Builder\nhelpers\nModerators\nDonor'
   await h.tick()
 })
 
@@ -281,4 +283,66 @@ test('unlinking a player takes back the ranks the forum gave it, and only those'
   assert.deepStrictEqual(await read(db.getObject, `mi:yuuid:${A}:granted`), {})
   assert.strictEqual(await read(db.getObjectField, `mi:yuuid:${A}:ranks`, '1'), '[]')
   assert.strictEqual(await read(db.getObjectField, `mi:yuuid:${B}:ranks`, '1'), '["donor"]')
+})
+
+test('a group made on the forum is only linked once the settings list it, and unlinked when taken off', async () => {
+  groups.set('Trusted', { data: { description: 'Trusted members', private: 0 }, members: new Set(['8']) })
+  await h.call(LG.writeLinkedRanks, { sid: '1', ranks: [{ name: 'trusted' }] })
+
+  // Not linked, left as it was, and listed for the admin.
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'trusted'), undefined)
+  assert.strictEqual(groups.get('Trusted').data.private, 0)
+  assert.deepStrictEqual(members('Trusted'), ['8'])
+  assert.deepStrictEqual(await read(LG.getRefusedGroups, {}), ['Trusted'])
+
+  // An admin lists it: the next linked ranks link it.
+  h.settings.linkableGroups += '\nTrusted'
+  await h.call(LG.writeLinkedRanks, { sid: '1', ranks: [{ name: 'trusted' }] })
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'trusted'), 'Trusted')
+  assert.deepStrictEqual(await read(LG.getRefusedGroups, {}), [])
+
+  // Taken off the list: unlinked again.
+  h.settings.linkableGroups = h.settings.linkableGroups.replace('\nTrusted', '')
+  await h.call(LG.writeLinkedRanks, { sid: '1', ranks: [{ name: 'trusted' }] })
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'trusted'), undefined)
+  assert.deepStrictEqual(await read(db.getSortedSetRange, 'mi:server:1:linked-ranks', 0, -1), [])
+})
+
+test('a group exempt from a forum restriction is never linked, even when listed', async () => {
+  const Meta = h.stubs['./src/meta']
+  groups.set('Regulars', { data: { private: 0 }, members: new Set() })
+  h.settings.linkableGroups += '\nRegulars'
+  Meta.config.groupsExemptFromPostQueue = ['administrators', 'Global Moderators', 'Regulars']
+
+  await h.call(LG.writeLinkedRanks, { sid: '1', ranks: [{ name: 'regulars' }] })
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'regulars'), undefined)
+
+  Meta.config.groupsExemptFromPostQueue = ['administrators', 'Global Moderators']
+  await h.call(LG.writeLinkedRanks, { sid: '1', ranks: [{ name: 'regulars' }] })
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'regulars'), 'Regulars')
+})
+
+test('the servers can make only so many forum groups', async () => {
+  const before = Object.keys(db.store.get('mi:linked-groups:created') || {}).length
+  const ranks = n => Array.from({ length: n }, (x, i) => ({ name: `rank-${i}` }))
+
+  await h.call(LG.writeLinkedRanks, { sid: '1', ranks: ranks(LG.MAX_CREATED_GROUPS + 20) })
+
+  assert.strictEqual(Object.keys(db.store.get('mi:linked-groups:created')).length, LG.MAX_CREATED_GROUPS)
+  assert.strictEqual([...groups.keys()].filter(name => name.startsWith('rank-')).length, LG.MAX_CREATED_GROUPS - before)
+  assert(h.logs.some(([level, text]) => level === 'warn' && /the most they can/.test(text)))
+})
+
+test('a server sending its rank members faster than they sync gets only the newest synced', async () => {
+  const LGModule = LG
+  let runs = 0
+  const getRange = db.getSortedSetRange
+  // Counts the syncs by their read of every linked player.
+  db.getSortedSetRange = (...args) => { if (args[0] === 'yuuid:linked') runs++; return getRange(...args) }
+
+  const ranks = [{ name: 'VIP', members: [] }]
+  await Promise.all(Array.from({ length: 10 }, () => LGModule.syncRankMembers('0', ranks)))
+  db.getSortedSetRange = getRange
+
+  assert(runs <= 2, `${runs} syncs ran`)
 })

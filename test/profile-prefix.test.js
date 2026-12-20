@@ -29,5 +29,5 @@ test('the profile data gets the prefix when prefixes are shown', async () => {
 
   h.settings.showPrefixes = 1
   data = await h.call(Hooks.filter.helpers.getUserDataByUserSlug, { userData: { uid: 5 } })
-  assert.match(data.userData.prefix, /\[Admin\]/)
+  assert.match(data.userData.prefix, /&lsqb;Admin&rsqb;/)
 })
