@@ -23,7 +23,7 @@ A server is named by its id (`sid/0`) or by its slug (`server/survival`). Every 
 | `/sid/:sid/pings` | In `data`: the last 30 stored pings, newest first. |
 | `/sid/:sid/pings/:last` | In `data`: the last `:last` stored pings, at most 1440. |
 | `/sid/:sid/plugins` | In `data`: the server's plugin list, unless the server is set to hide it. |
-| `/sid/:sid/chat` | In `data`: `{sid, chats}`, the stored in-game chat. |
+| `/sid/:sid/chat` | In `data`: `{sid, chats}`, the stored in-game chat. The newest 200 messages are kept. |
 | `/sid/:sid/chat/:chats` | The same, limited to the last `:chats` messages. |
 | `/sid/:sid/ranks` | In `data`: the server's permission groups with their members: `[{name, members: [{id, name}], memberCount}]`. Empty until the server has sent them with `/nodebb syncgroups`. Without `/api` in front, this address is a page that lists them. |
 

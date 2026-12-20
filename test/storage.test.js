@@ -128,6 +128,20 @@ test('scoreboards keep only the latest entries, with checked names', async () =>
   assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:server:7:objectives', 0, -1), ['kills'])
 })
 
+test('chat keeps the newest messages that are read', async () => {
+  for (let i = 0; i < Chat.MAX_CHATS + 5; i++) {
+    await call(Chat.createChat, '8', { type: 'broadcast', message: `m${i}`, date: 1000 + i })
+  }
+
+  const members = await call(db.getSortedSetRange, 'mi:server:8:chat', 0, -1)
+  assert.strictEqual(members.length, Chat.MAX_CHATS)
+  assert.strictEqual(keysOf('mi:server:8:chat:').length, Chat.MAX_CHATS)
+
+  const { chats } = await call(Chat.getChats, '8', Chat.MAX_CHATS)
+  assert.strictEqual(chats[0].message, 'm5')
+  assert.strictEqual(chats[chats.length - 1].message, `m${Chat.MAX_CHATS + 4}`)
+})
+
 test('stale pings and scoreboard snapshots are removed once', async () => {
   const now = Date.now()
   db.setObject(`mi:server:12:ping:${now - 30 * HOUR}`, { tps: 20 })

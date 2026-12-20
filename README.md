@@ -161,7 +161,7 @@ The top players for a scoreboard objective the server sends.
 
 ### Chat
 
-The in-game chat, with server broadcasts. Signed-in users can send messages to the game from the forum. **Web Chat Delay** in the **Settings** tab limits how often they can send.
+The in-game chat, with server broadcasts. Signed-in users can send messages to the game from the forum. **Web Chat Delay** in the **Settings** tab limits how often they can send. The forum keeps the newest 200 messages of each server.
 
 ![Chat widget](screenshots/widget-chat.png)
 
