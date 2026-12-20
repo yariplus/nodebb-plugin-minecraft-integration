@@ -7,6 +7,7 @@
     <img class="mi-avatar-left mi-avatar not-responsive"
       src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{players.name}/64"
       title="{players.name}"
+      alt="{players.name}"
       data-uuid="{players.id}"
       data-bs-toggle="tooltip"
       data-bs-placement="top"

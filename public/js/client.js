@@ -333,7 +333,7 @@ $(() => {
     widget.el.find('.has-tooltip').tooltip()
 
     // The lists the widget was rendered with, until a status update arrives.
-    widget.el.find('a[data-popover][data-mi-list]').each((i, icon) => {
+    widget.el.find('[data-popover][data-mi-list]').each((i, icon) => {
       const $icon = $(icon)
       const list = widget.el.find(`template.${$icon.attr('data-mi-list')}`)[0]
       if (list && list.content.querySelector('li')) setListPopover($icon, list.innerHTML.trim(), $icon.attr('data-popover'))
@@ -688,8 +688,8 @@ $(() => {
       $widget.find('.online-players').text(data.players.length)
 
       if ($widget.attr('data-widget') === 'mi-status') {
-        setListPopover($widget.find('a.fa-plug'), listHTML(data.pluginList, 'table-plugin-list', false), 'plugin-list')
-        setListPopover($widget.find('a.fa-gavel'), listHTML(data.modList, 'table-mod-list', true), 'mod-list')
+        setListPopover($widget.find('.mi-plugins-button'), listHTML(data.pluginList, 'table-plugin-list', false), 'plugin-list')
+        setListPopover($widget.find('.mi-mods-button'), listHTML(data.modList, 'table-mod-list', true), 'mod-list')
       }
     })
   }

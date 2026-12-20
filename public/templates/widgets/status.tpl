@@ -104,8 +104,8 @@
 				<td>
 					<span style="color:{colorText}">
 						{version}
-						<!-- IF hasPlugins -->&nbsp;<a class="fa fa-plug text-info" data-popover="plugin-list" data-mi-list="mi-plugin-list" data-bs-title="{{tx("mi:plugin_list")}}" data-bs-placement="bottom"></a><template class="mi-plugin-list"><ul class="list-unstyled mb-0 table-plugin-list">{{{ each pluginList }}}<li>{pluginList.name}</li>{{{ end }}}</ul></template><!-- ENDIF hasPlugins -->
-						<!-- IF hasMods -->&nbsp;<a class="fa fa-gavel text-danger" data-popover="mod-list" data-mi-list="mi-mod-list" data-bs-title="{{tx("mi:mod_list")}}" data-bs-placement="bottom"></a><template class="mi-mod-list"><ul class="list-unstyled mb-0 table-mod-list">{{{ each modList }}}<li>{modList.name}{{{ if modList.version }}} <span class="text-muted">{modList.version}</span>{{{ end }}}</li>{{{ end }}}</ul></template><!-- ENDIF hasMods -->
+						<!-- IF hasPlugins -->&nbsp;<button type="button" class="btn btn-link p-0 align-baseline text-info mi-plugins-button" data-popover="plugin-list" data-mi-list="mi-plugin-list" data-bs-title="{{tx("mi:plugin_list")}}" data-bs-placement="bottom" aria-label="{{tx("mi:plugin_list")}}"><i class="fa fa-plug" aria-hidden="true"></i></button><template class="mi-plugin-list"><ul class="list-unstyled mb-0 table-plugin-list">{{{ each pluginList }}}<li>{pluginList.name}</li>{{{ end }}}</ul></template><!-- ENDIF hasPlugins -->
+						<!-- IF hasMods -->&nbsp;<button type="button" class="btn btn-link p-0 align-baseline text-danger mi-mods-button" data-popover="mod-list" data-mi-list="mi-mod-list" data-bs-title="{{tx("mi:mod_list")}}" data-bs-placement="bottom" aria-label="{{tx("mi:mod_list")}}"><i class="fa fa-gavel" aria-hidden="true"></i></button><template class="mi-mod-list"><ul class="list-unstyled mb-0 table-mod-list">{{{ each modList }}}<li>{modList.name}{{{ if modList.version }}} <span class="text-muted">{modList.version}</span>{{{ end }}}</li>{{{ end }}}</ul></template><!-- ENDIF hasMods -->
 					</span>
 				</td>
 			</tr>
