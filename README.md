@@ -44,7 +44,7 @@ The server connects to the forum, and sends its status every minute and events s
 | Avatar Source | Where this server's player avatars come from. Defaults to the forum's setting. |
 | Ping the Server | Turns the Server List Ping on or off. On by default. |
 | Hide Plugins | Keeps the server's plugin list off widgets and the API. |
-| Disable Server | Stops using the server but keeps its data. |
+| Disable Server | Keeps the server's data, but the forum stops taking its updates (its API key is refused), stops pinging it, and its widgets show nothing (or No Data, if set to show anyway). |
 
 ### Without the plugin
 
@@ -177,7 +177,7 @@ A Dynmap or Overviewer map, with a start world, map type and position. The map i
 
 ## Avatars
 
-Player avatars are fetched from the source chosen in **Settings** (or a custom URL with `{name}`, `{size}` and `{style}`) and stored by the forum. Bedrock players' faces are taken from the skins the server sends. **Default Avatar** sets the picture shown when an avatar can't be fetched.
+Player avatars are fetched from the source chosen in **Settings** (Mojang, Brony ModPack, Cravatar or Minotar) and stored by the forum. Bedrock players' faces are taken from the skins the server sends. **Default Avatar** sets the picture shown when an avatar can't be fetched.
 
 ## API
 

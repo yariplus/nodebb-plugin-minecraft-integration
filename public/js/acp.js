@@ -1,6 +1,6 @@
-/* globals app, ajaxify, config, requirejs, socket, $ */
+/* globals app, config, socket, bootbox, $ */
 
-define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts'], function (settings, translator, alerts) {
+define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function (translator, alerts) {
   var miACP = {}
   var $form
   var $tabServers
@@ -97,28 +97,72 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $elTableAvatars = $('#miTableAvatars'),
       $elTablePlayers = $('#miTablePlayers')
 
-    function populateFields () {
-      $('[name="avatarCDN"]').val(settings.cfg._.avatarCDN)
-      $('[name="custom-cdn"]').val(settings.cfg._.customCDN)
-      $('[name="showDisplayNames"]').prop('checked', parseInt(settings.cfg._.showDisplayNames, 10) === 1)
-      $('[name="showPrefixes"]').prop('checked', parseInt(settings.cfg._.showPrefixes, 10) === 1)
-      $('[name="requireLink"]').prop('checked', parseInt(settings.cfg._.requireLink, 10) === 1)
-      $('[name="gameNotifications"]').prop('checked', parseInt(settings.cfg._.gameNotifications, 10) !== 0)
-      $('[name="maxPlayersPerUser"]').val(parseInt(settings.cfg._.maxPlayersPerUser, 10) > 0 ? parseInt(settings.cfg._.maxPlayersPerUser, 10) : 0)
-      $('[name="allowSharedPlayers"]').prop('checked', parseInt(settings.cfg._.allowSharedPlayers, 10) !== 0)
-      $('[name="log-level"]').val(settings.cfg._.logLevel)
-      $('[name="useDefaultColors"]').prop('checked', parseInt(settings.cfg._.useDefaultColors, 10) === 1)
-      ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => $(`[name="${name}"]`).val(settings.cfg._[name] || '#000000'))
-      $('[name="webChatDelay"]').val(parseFloat(settings.cfg._.webChatDelay) >= 0 ? settings.cfg._.webChatDelay : 3)
-      setDefaultAvatar(settings.cfg._.defaultAvatar || '')
+    // Fills the Settings tab. The values are the plugin's settings as the
+    // server holds them, see admin.MinecraftIntegration.getSettings.
+    function populateFields (values) {
+      values = values || {}
 
-      if (settings.cfg._.avatarVariables) {
-        for (let key in settings.cfg._.avatarVariables) {
-          const $el = $avatarVariables.find(`[name="${key}"]`)
-          const val = $el.attr('type') === 'number' ? parseInt(settings.cfg._.avatarVariables[key]) || '' : settings.cfg._.avatarVariables[key]
-          $el.val(val)
-        }
+      const flag = (name, on) => $(`[name="${name}"]`).prop('checked', on ? parseInt(values[name], 10) !== 0 : parseInt(values[name], 10) === 1)
+
+      $('[name="avatarCDN"]').val(values.avatarCDN || 'mojang')
+      flag('showDisplayNames')
+      flag('showPrefixes')
+      flag('requireLink')
+      flag('gameNotifications', true)
+      flag('allowSharedPlayers', true)
+      flag('useDefaultColors')
+      $('[name="maxPlayersPerUser"]').val(parseInt(values.maxPlayersPerUser, 10) > 0 ? parseInt(values.maxPlayersPerUser, 10) : 0)
+      $('[name="log-level"]').val(values.logLevel || 'info')
+      ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => $(`[name="${name}"]`).val(values[name] || '#000000'))
+      $('[name="webChatDelay"]').val(parseFloat(values.webChatDelay) >= 0 ? values.webChatDelay : 3)
+      setDefaultAvatar(values.defaultAvatar || '')
+      setAvatarVariables(values.avatarVariables)
+    }
+
+    function setAvatarVariables (vars) {
+      if (!vars || typeof vars !== 'object') return
+
+      for (const key in vars) {
+        const $el = $avatarVariables.find(`[name="${key}"]`)
+        const val = $el.attr('type') === 'number' ? parseInt(vars[key], 10) || '' : vars[key]
+        // A style the source does not have keeps the source's default.
+        if ($el.is('select') && !$el.find('option').filter((i, option) => option.value === val).length) continue
+        $el.val(val)
       }
+    }
+
+    function readAvatarVariables () {
+      const vars = {}
+
+      $avatarVariables.find('[name]').each((i, el) => {
+        const $el = $(el)
+        vars[$el.attr('name')] = $el.attr('type') === 'number' ? parseInt($el.val(), 10) || '' : $el.val()
+      })
+
+      return vars
+    }
+
+    // The Settings tab's values, as admin.MinecraftIntegration.saveSettings takes them.
+    function readFields () {
+      const checked = name => $(`[name="${name}"]`).prop('checked') ? 1 : 0
+      const values = {
+        avatarCDN: $('[name="avatarCDN"]').val() || 'mojang',
+        showDisplayNames: checked('showDisplayNames'),
+        showPrefixes: checked('showPrefixes'),
+        requireLink: checked('requireLink'),
+        gameNotifications: checked('gameNotifications'),
+        maxPlayersPerUser: parseInt($('[name="maxPlayersPerUser"]').val(), 10) > 0 ? parseInt($('[name="maxPlayersPerUser"]').val(), 10) : 0,
+        allowSharedPlayers: checked('allowSharedPlayers'),
+        logLevel: $('[name="log-level"]').val() || 'info',
+        useDefaultColors: checked('useDefaultColors'),
+        webChatDelay: parseFloat($('[name="webChatDelay"]').val()) >= 0 ? parseFloat($('[name="webChatDelay"]').val()) : 3,
+        defaultAvatar: $('[name="defaultAvatar"]').val() || '',
+        avatarVariables: readAvatarVariables(),
+      }
+
+      ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => { values[name] = $(`[name="${name}"]`).val() || '#000000' })
+
+      return values
     }
 
     // Rules for the fields that can be wrong. Each returns the language key
@@ -183,18 +227,6 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       return valid
     }
 
-    function getNextSid () {
-      var nextSid = 0
-
-      $.map($serverList.children(), function ($server) {
-        return parseInt($($server).attr('data-sid'), 10)
-      }).sort().forEach(function (sid) {
-        if (nextSid === sid) nextSid++
-      })
-
-      return nextSid
-    }
-
     function collapse (e) {
       $(e.delegateTarget).find('.panel-body').collapse('toggle')
     }
@@ -203,10 +235,10 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     function addServer (server) {
       log('Adding ' + (server ? 'existing' : 'new ') + 'server config.', server ? server : null)
 
-      let sid = server ? server.sid : getNextSid()
-      let $server = $serverTemplate.clone()
+      const $server = $serverTemplate.clone()
 
-      $server.attr('data-sid', sid)
+      // A new server gets its id from the forum when it is first saved.
+      if (server) $server.attr('data-sid', server.sid)
       $server.on('click', '[data-toggle="collapse"]', collapse)
 
       // Select the API key when clicked.
@@ -218,11 +250,12 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         }
       })
 
-      $server.find('a').text(server ? server.name : 'A Minecraft Server ' + sid)
+      $server.find('a').text(server ? server.name : 'A Minecraft Server')
 
-      $server.find('[name="name"]').val(server ? server.name : 'A Minecraft Server ' + sid)
+      $server.find('[name="name"]').val(server ? server.name : 'A Minecraft Server')
       $server.find('[name="address"]').val(server ? server.address : 'mc.example.com')
-      $server.find('[name="api-key"]').val(server ? server.APIKey : regenKey($server.find('[name="api-key"]'), true))
+      if (server) $server.find('[name="api-key"]').val(server.APIKey)
+      else regenKey($server.find('[name="api-key"]'), true)
       $server.find('[name="slug"]').val(server ? server.slug : '')
       $server.find('[name="server-avatar-cdn"]').val(server && server.avatarCDN ? server.avatarCDN : '')
       // A source this version does not know shows as the forum default.
@@ -231,6 +264,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $server.find('[name="hide-plugins"]').prop('checked', server ? parseInt(server.hidePlugins, 10) : false)
       // On unless turned off, also for servers saved before it existed.
       $server.find('[name="list-ping"]').prop('checked', !server || String(server.listPing) !== '0')
+      $server.find('[name="disable"]').prop('checked', !!server && String(server.disable) === '1')
 
       if (!server) {
         $server.find('.panel-body').collapse('toggle')
@@ -242,6 +276,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
     function regenKey ($input, noSelect) {
       socket.emit('plugins.MinecraftIntegration.getKey', { }, function (err, data) {
+        if (err || !data || !data.key) return alerts.error(err || 'Could not make a new key.')
         $input.val(data.key)
         if (noSelect) return
         $input.select()
@@ -270,13 +305,13 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           disable: $server.find('[name=disable]').is(':checked') ? 1 : 0,
         }
 
-        socket.emit('admin.MinecraftIntegration.setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err) {
-          if (err) {
-            alerts.error(err)
-          } else {
-            alerts.success('Saved settings for ' + config.name)
-            log('Save settings', config)
-          }
+        socket.emit('admin.MinecraftIntegration.setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err, result) {
+          if (err) return alerts.error(err)
+
+          if (result && result.sid !== undefined) $server.attr('data-sid', result.sid)
+          alerts.success('Saved settings for ' + config.name)
+          log('Save settings', config)
+          loadServerStates()
         })
       }).on('focus', '.form-control', function () {
         var parent = $(this).closest('.input-row')
@@ -289,16 +324,24 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       }).on('blur', 'input[name]', function () {
         validate($(this))
       }).on('input', '[name="name"]', function () {
-        var $this = $(this), $server = $this.closest('.panel'), serverNum = $server.data('server-num')
-        $server.find('a').first().text($this.val() || 'A Minecraft Server ' + sid)
+        var $server = $(this).closest('.panel')
+        $server.find('a').first().text($(this).val() || 'A Minecraft Server')
       }).on('click', '.regen-key', function (e) {
         regenKey($(this).closest('.input-row').find('input'))
       }).on('click', '.fa-times', function (e) {
-        var $this = $(this), $server = $this.closest('.panel'), sid = $server.attr('data-sid'), name = $server.find('[name="name"]').val()
-        bootbox.confirm('<p>Are you sure?</p><p class="strong">This will delete all data from ' + name + ' (SID:' + sid + ').</p><p class="text-danger strong">This cannot be undone.</p>', function (result) {
+        var $server = $(this).closest('.panel'), sid = $server.attr('data-sid'), name = $server.find('[name="name"]').val()
+
+        // Never saved, so there is nothing to delete on the forum.
+        if (sid === undefined) return $server.remove()
+
+        var $message = $('<div><p>Are you sure?</p><p class="strong"></p><p class="text-danger strong">This cannot be undone.</p></div>')
+        $message.find('.strong').first().text('This will delete all data from ' + name + ' (SID:' + sid + ').')
+
+        bootbox.confirm($message.html(), function (result) {
           if (result) {
             socket.emit('admin.MinecraftIntegration.deleteServer', {sid: sid}, function (err) {
-              if (!err) $server.remove()
+              if (err) return alerts.error(err)
+              $server.remove()
             })
           }
         })
@@ -309,30 +352,13 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         e.preventDefault()
         if (!validateFields($tabSettings)) return
 
-        settings.cfg._ = {}
-        settings.cfg._.avatarCDN = $('[name="avatarCDN"]').val() || 'mojang'
-        settings.cfg._.customCDN = $('[name="custom-cdn"]').val() || ''
-        settings.cfg._.showDisplayNames = $('[name="showDisplayNames"]').prop('checked') ? 1 : 0
-        settings.cfg._.showPrefixes = $('[name="showPrefixes"]').prop('checked') ? 1 : 0
-        settings.cfg._.requireLink = $('[name="requireLink"]').prop('checked') ? 1 : 0
-        settings.cfg._.gameNotifications = $('[name="gameNotifications"]').prop('checked') ? 1 : 0
-        settings.cfg._.maxPlayersPerUser = parseInt($('[name="maxPlayersPerUser"]').val(), 10) > 0 ? parseInt($('[name="maxPlayersPerUser"]').val(), 10) : 0
-        settings.cfg._.allowSharedPlayers = $('[name="allowSharedPlayers"]').prop('checked') ? 1 : 0
-        settings.cfg._.logLevel = $('[name="log-level"]').val() || 'info'
-        settings.cfg._.useDefaultColors = $('[name="useDefaultColors"]').prop('checked') ? 1 : 0
-        ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => { settings.cfg._[name] = $(`[name="${name}"]`).val() || '#000000' })
-        settings.cfg._.webChatDelay = parseFloat($('[name="webChatDelay"]').val()) >= 0 ? parseFloat($('[name="webChatDelay"]').val()) : 3
-        settings.cfg._.defaultAvatar = $('[name="defaultAvatar"]').val() || ''
+        const $button = $(this).prop('disabled', true)
 
-        settings.cfg._.avatarVariables = {}
-        $avatarVariables.find('[name]').each((i, el) => {
-          $this = $(el)
-          const val = $this.attr('type') === 'number' ? parseInt($this.val()) || '' : $this.val()
-          settings.cfg._.avatarVariables[$this.attr('name')] = val
-        })
-
-        settings.helper.persistSettings('minecraft-integration', settings.cfg, true, function () {
-          socket.emit('admin.settings.syncMinecraftIntegration')
+        socket.emit('admin.MinecraftIntegration.saveSettings', readFields(), function (err, values) {
+          $button.prop('disabled', false)
+          if (err) return alerts.error(err)
+          if (values) populateFields(values)
+          alerts.success('Settings saved.')
         })
       }).on('focus', '.form-control', function () {
         var parent = $(this).closest('.input-row')
@@ -355,8 +381,6 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
             socket.emit('admin.settings.resetMinecraftIntegration')
           }
         })
-      }).on('click', '.mia-toggle-activation', function (e) {
-        toggleServer($(e.target).closest('tr').data('server-num'))
       })
 
       // Avatars
@@ -380,14 +404,17 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         })
       })
 
-      $avatarCDN.change(() => {
-        $avatarVariables.empty()
+      // Another source has its own styles. The size is kept.
+      $avatarCDN.on('change', () => {
+        const vars = readAvatarVariables()
+
         socket.emit('admin.MinecraftIntegration.getAvatarCDN', {cdn: $avatarCDN.val()}, (err, cdn) => {
-          if (cdn) {
-            app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn}, html => {
-              $avatarVariables.append(html)
-            })
-          }
+          if (err || !cdn) return $avatarVariables.empty()
+
+          app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn}, html => {
+            $avatarVariables.empty().append(html)
+            setAvatarVariables({ size: vars.size })
+          })
         })
       })
 
@@ -442,45 +469,39 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       })
     }
 
-    function setupInputs () {
-      $('[name=avatarCDN]').change(function () {
-        if ($('[name=avatarCDN]').val() !== 'custom') {
-          $('[name=custom-cdn]').closest('.row').css('display', 'none')
-        } else {
-          $('[name=custom-cdn]').closest('.row').css('display', 'block')
-        }
+    // The tab named in the address, such as #mi-tab-settings, is shown, and
+    // the address follows the tab that is shown.
+    function showTabFromHash () {
+      const $tab = location.hash ? $('#minecraft-integration-admin .nav-tabs a').filter((i, a) => $(a).attr('href') === location.hash) : $()
+
+      require(['bootstrap'], bootstrap => {
+        bootstrap.Tab.getOrCreateInstance(($tab.length ? $tab : $('#minecraft-integration-admin .nav-tabs a').first()).get(0)).show()
       })
     }
 
-    console.log('loading settings...')
-
-    socket.emit('admin.settings.get', { hash: 'minecraft-integration' }, function (err, values) {
-      if (err) return log('Error getting settings:')
-
-      console.log('Settings recieved')
-
-      settings.helper.whenReady(function () {
-        settings.helper.use(values)
-        makeButtons()
-        populateFields()
-        setupInputs()
-
-        if ($('[name=avatarCDN]').val() !== 'custom') $('[name=custom-cdn]').closest('.row').css('display', 'none')
-
-        // Select hashed tab.
-        window.onhashchange = function (e) {
-          if (location.hash) {
-            $('.nav-tabs a[href="#' + location.hash.slice(1) + '"]').tab('show')
-          } else {
-            $('.nav-tabs a').first().tab('show')
-          }
-        }
-        if (app.previousUrl && app.previousUrl.match('minecraft-integration#')) {
-          var hash = app.previousUrl.split('#')[1] || ''
-          $('.nav-tabs a[href="#' + hash + '"]').tab('show')
-          location.hash = '#' + hash
-        }
+    function setupTabs () {
+      $('#minecraft-integration-admin .nav-tabs').on('shown.bs.tab', 'a', function () {
+        const hash = $(this).attr('href')
+        if (location.hash !== hash) history.replaceState(history.state, '', location.pathname + location.search + hash)
       })
+
+      $(window).off('hashchange.mi').on('hashchange.mi', showTabFromHash)
+      // Not on the other ACP pages.
+      $(window).one('action:ajaxify.start', () => $(window).off('hashchange.mi'))
+
+      if (location.hash) showTabFromHash()
+    }
+
+    makeButtons()
+    setupTabs()
+
+    // The page shows the fields of the forum's avatar source, so the stored
+    // values fit them.
+    socket.emit('admin.MinecraftIntegration.getSettings', {}, function (err, values) {
+      if (err) return alerts.error(err)
+
+      log('Got settings.')
+      populateFields(values)
     })
 
     socket.emit('admin.MinecraftIntegration.getServersConfig', [], function (err, servers) {
@@ -513,23 +534,28 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       var $server = $serverList.find('.panel[data-sid="' + state.sid + '"]')
       if (!$server.length) return
 
-      var kind = !state.isServerOnline ? 'offline' : state.source === 'ping' ? 'ping' : 'connected'
-      var classes = { connected: 'text-bg-success', ping: 'text-bg-warning', offline: 'text-bg-danger' }
+      var kind = state.disabled ? 'disabled' : !state.isServerOnline ? 'offline' : state.source === 'ping' ? 'ping' : 'connected'
+      var classes = { connected: 'text-bg-success', ping: 'text-bg-warning', offline: 'text-bg-danger', disabled: 'text-bg-secondary' }
       var $badge = $server.find('.mi-server-state')
       var $detail = $server.find('.mi-server-state-detail')
       var parts = []
 
-      if (state.isServerOnline) parts.push('[[mi:acp_state_players, ' + state.onlinePlayers + ', ' + state.maxPlayers + ']]')
+      if (state.isServerOnline && !state.disabled) parts.push('[[mi:acp_state_players, ' + state.onlinePlayers + ', ' + state.maxPlayers + ']]')
 
-      translator.translate('[[mi:acp_state_' + kind + ']]').then(function (text) {
-        $badge.removeClass('text-bg-success text-bg-warning text-bg-danger').addClass(classes[kind]).text(text).prop('hidden', false)
+      // translator.translate answers an empty string at once, not as a promise.
+      function translate (text) {
+        return Promise.resolve(text ? translator.translate(text) : '')
+      }
+
+      translate('[[mi:acp_state_' + kind + ']]').then(function (text) {
+        $badge.removeClass('text-bg-success text-bg-warning text-bg-danger text-bg-secondary').addClass(classes[kind]).text(text).prop('hidden', false)
       })
 
-      translator.translate(kind === 'connected' ? '' : '[[mi:acp_state_' + kind + '_help]]').then(function (help) {
+      translate(kind === 'connected' ? '' : '[[mi:acp_state_' + kind + '_help]]').then(function (help) {
         $badge.attr('title', help)
       })
 
-      translator.translate(parts.join('')).then(function (text) {
+      translate(parts.join('')).then(function (text) {
         $detail.text(text)
         if (state.timestamp) {
           var $time = $('<span class="timeago"></span>').attr('title', new Date(state.timestamp).toISOString())

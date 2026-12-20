@@ -7,7 +7,7 @@
     <label for="{@key}" class="form-label">{avatar.variables.name}</label>
     <select id="{@key}" name="{@key}" class="form-select">
     <!-- BEGIN avatar.variables.values -->
-      <option value="{@key}"<!-- IF avatar.variables.values.default --> selected="selected"<!-- ENDIF avatar.variables.values.default -->>{avatar.variables.values.name}</option>-->
+      <option value="{@key}"<!-- IF avatar.variables.values.default --> selected="selected"<!-- ENDIF avatar.variables.values.default -->>{avatar.variables.values.name}</option>
     <!-- END avatar.variables.values -->
     </select>
   </div>
