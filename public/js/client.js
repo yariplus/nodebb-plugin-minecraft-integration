@@ -675,8 +675,8 @@ $(() => {
       $widget.find('.online-players').text(data.players.length)
 
       if ($widget.attr('data-widget') === 'mi-status') {
-        setListPopover($widget.find('.mi-plugins-button'), listHTML(data.pluginList, 'table-plugin-list', false), 'plugin-list')
-        setListPopover($widget.find('.mi-mods-button'), listHTML(data.modList, 'table-mod-list', true), 'mod-list')
+        setListPopover($widget.find('.mi-plugins-button'), listHTML(data.pluginList, 'table-plugin-list', false), 'mi-plugin-popover')
+        setListPopover($widget.find('.mi-mods-button'), listHTML(data.modList, 'table-mod-list', true), 'mi-mod-popover')
       }
     })
   }
