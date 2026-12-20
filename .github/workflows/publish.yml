@@ -1,6 +1,6 @@
 name: Publish
 
-# Pushing a tag like v1.2.3 stages that version on npm. Nothing is public
+# Pushing a tag like v1.2.3 tests and stages that version on npm. Nothing is public
 # until a maintainer approves it with 2FA, on npmjs.com (Staged Packages) or
 # with `npm stage approve <stage-id>`. npm access comes from trusted publishing
 # (OIDC), so the repository holds no npm token.
@@ -31,9 +31,10 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
-      # npm stage needs npm 11.15 or later.
+      # npm stage needs npm 11.15 or later. The major is pinned so a new
+      # npm can't change how releases are made without a change here.
       - name: Update npm
-        run: npm install -g npm@latest
+        run: npm install -g npm@^11.15.0
 
       - name: Check the tag
         run: |
@@ -47,5 +48,23 @@ jobs:
             exit 1
           fi
 
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Test
+        run: npm test
+
+      - name: Lint
+        run: npm run lint
+
+      # A prerelease (1.2.3-beta.1) goes to the `next` dist-tag, so that only
+      # users who ask for it get it. Anything else is `latest`.
       - name: Stage on npm
-        run: npm stage publish --tag latest
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          case "$version" in
+            *-*) tag=next ;;
+            *) tag=latest ;;
+          esac
+          echo "Staging $version as $tag"
+          npm stage publish --tag "$tag"
