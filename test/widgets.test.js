@@ -52,3 +52,33 @@ test('the MOTD is neither template code in the container nor a translation key',
   // The template's own strings, in the visitor's language.
   assert(widget.html.includes(`<strong>${strings.status}</strong>`))
 })
+
+test('the map address drops the Minecraft port and uses the forum scheme (#226)', () => {
+  const MapWidget = h.load('lib/widgets/map')
+
+  assert.strictEqual(MapWidget.mapHost('mc.example.com:25565'), 'mc.example.com')
+  assert.strictEqual(MapWidget.mapHost('[::1]:25565'), '[::1]')
+  assert.strictEqual(MapWidget.mapHost('mc.example.com'), 'mc.example.com')
+
+  assert.strictEqual(MapWidget.baseUri({ address: 'mc.example.com:25565' }), 'http://mc.example.com:8123/')
+  stubs.nconf.get = k => (k === 'url' ? 'https://forum.example.com' : undefined)
+  assert.strictEqual(MapWidget.baseUri({ address: 'mc.example.com:25565' }), 'https://mc.example.com:8123/')
+  assert.strictEqual(MapWidget.baseUri({ address: 'x', mapuri: 'https://map.example.com' }), 'https://map.example.com/')
+
+  const dynmap = new URL(MapWidget.mapUri({ address: 'x', mapworld: 'world', maptype: 'flat', mapx: '10', mapz: '-5', mapzoom: 'bad' }))
+  assert.strictEqual(dynmap.searchParams.get('worldname'), 'world')
+  assert.strictEqual(dynmap.searchParams.get('mapname'), 'flat')
+  assert.strictEqual(dynmap.searchParams.get('x'), '10')
+  assert.strictEqual(dynmap.searchParams.get('z'), '-5')
+  assert.strictEqual(dynmap.searchParams.get('zoom'), null)
+
+  assert.strictEqual(MapWidget.mapUri({ address: 'x', mapplugin: 'overviewer', mapworld: 'world', maptype: 'day' }), 'https://x:8123/#/0/64/0/-2/world/day')
+})
+
+test('the map widget links to the full map when set to (#226)', async () => {
+  const on = await h.call(Widgets.renderMap, { uid: 0, data: { sid: '0', showlargemap: 'on', mapuri: 'https://map.example.com/' } })
+  assert(on.html.includes('href="https://map.example.com/"'))
+
+  const off = await h.call(Widgets.renderMap, { uid: 0, data: { sid: '0' } })
+  assert(!off.html.includes('mi-map-open'))
+})

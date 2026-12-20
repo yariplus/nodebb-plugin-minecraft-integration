@@ -23,16 +23,7 @@
 				<td>
 					<span style="color:{colorText}">
 
-						<a class="mc-statusicon fa has-tooltip
-
-							<!-- IF isServerOnline -->
-								fa-check-circle text-success
-							<!-- ENDIF isServerOnline -->
-							<!-- IF !isServerOnline -->
-								fa-exclamation-circle text-danger
-							<!-- ENDIF !isServerOnline -->
-
-						" data-bs-placement="top" title="Last ping received {humanPing}"></a>
+						<i class="mc-statusicon fa {{{ if isServerOnline }}}fa-check-circle text-success{{{ else }}}fa-exclamation-circle text-danger{{{ end }}}" aria-hidden="true"></i>
 
 						<strong>
 							<span class="mc-statustext
@@ -55,9 +46,6 @@
 
 						<i class="fa fa-circle-info text-secondary has-tooltip mi-status-source" data-bs-placement="top" title="{{tx("mi:status_from_ping")}}" aria-label="{{tx("mi:status_from_ping")}}" {{{ if !fromPing }}}hidden{{{ end }}}></i>
 
-						<!-- IF isServerRestarting -->
-							<a class="fa fa-question-circle text-info has-tooltip" data-bs-placement="top" title="Pinged server at {serverIP}:{serverPort}"></a>&nbsp;<strong><span class="text-info">Restarting</span></strong>
-						<!-- ENDIF isServerRestarting -->
 					</span>
 				</td>
 			</tr>
@@ -118,9 +106,6 @@
 						{version}
 						<!-- IF hasPlugins -->&nbsp;<a class="fa fa-plug text-info" data-popover="plugin-list" data-mi-list="mi-plugin-list" data-bs-title="{{tx("mi:plugin_list")}}" data-bs-placement="bottom"></a><template class="mi-plugin-list"><ul class="list-unstyled mb-0 table-plugin-list">{{{ each pluginList }}}<li>{pluginList.name}</li>{{{ end }}}</ul></template><!-- ENDIF hasPlugins -->
 						<!-- IF hasMods -->&nbsp;<a class="fa fa-gavel text-danger" data-popover="mod-list" data-mi-list="mi-mod-list" data-bs-title="{{tx("mi:mod_list")}}" data-bs-placement="bottom"></a><template class="mi-mod-list"><ul class="list-unstyled mb-0 table-mod-list">{{{ each modList }}}<li>{modList.name}{{{ if modList.version }}} <span class="text-muted">{modList.version}</span>{{{ end }}}</li>{{{ end }}}</ul></template><!-- ENDIF hasMods -->
-						<!-- IF hasModPack -->&nbsp;<a class="fa fa-gift" data-popover="mod-list" data-bs-title="{{tx("mi:mod_pack_info")}}" data-bs-placement="bottom"></a><!-- ENDIF hasModPack -->
-						<!-- IF hasSponge -->&nbsp;<a class="fa fa-life-ring" data-popover="mod-list" data-bs-title="{{tx("mi:sponge_mods")}}" data-bs-placement="bottom"></a><!-- ENDIF hasSponge -->
-						<!-- IF hasBungeecord -->&nbsp;<a class="fa fa-arrows-alt" data-popover="mod-list" data-bs-title="{{tx("mi:hub_list")}}" data-bs-placement="bottom"></a><!-- ENDIF hasBungeecord -->
 					</span>
 				</td>
 			</tr>
@@ -135,9 +120,9 @@
 		</tbody>
 	</table>
 	<!-- IF mapshow -->
-	<iframe class="mi-iframe" src="{uri}" data-height-ratio="2"></iframe>
+	<iframe class="mi-iframe" src="{uri}" title="{{tx("mi:widget_server_map")}}" data-height-ratio="2"></iframe>
 	<!-- ENDIF mapshow -->
-	<!-- IF mapURI -->
-	<!-- IMPORT partials/modalMap.tpl -->
-	<!-- ENDIF mapURI -->
+	<!-- IF mapshowlarge -->
+	<a class="mi-map-open d-inline-block mt-1" href="{fullMapUri}" target="_blank" rel="noopener noreferrer"><i class="fa fa-up-right-from-square"></i> {{tx("mi:map_open")}}</a>
+	<!-- ENDIF mapshowlarge -->
 </div>

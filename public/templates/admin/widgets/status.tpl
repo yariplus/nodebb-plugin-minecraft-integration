@@ -23,10 +23,6 @@
 	<input class="form-check-input" type="checkbox" name="showAvatars" checked>
 	<label class="form-check-label">Show Player Avatars?</label>
 </div>
-            <div class="form-check mb-3">
-	<input class="form-check-input" type="checkbox" name="showIP" checked>
-	<label class="form-check-label">Show IP after Host? &nbsp; (&nbsp;e.g. "someserver.com (1.2.3.4)"&nbsp;)</label>
-</div>
             <div class="mb-3">
 	<label class="form-label">[[mi:extra_rows]]</label>
 	<textarea class="form-control font-monospace" name="extraRows" rows="3" placeholder="Economy | %vault_eco_balance_formatted%"></textarea>
@@ -80,21 +76,21 @@
 
             <div class="form-check mb-3">
 	<input class="form-check-input" type="checkbox" name="mapshowlarge">
-	<label class="form-check-label">Show link to large map.</label>
+	<label class="form-check-label">Show a link to the full map.</label>
 </div>
 
 			<div class="mb-3">
 				<label class="form-label">Map Plugin</label>
-				<select class="form-select">
+				<select class="form-select" name="mapplugin">
 					<option value="dynmap">Dynmap</option>
 					<option value="overviewer">Overviewer</option>
 				</select>
-				<input type="hidden" class="ajaxSelectSibling" name="mapplugin">
 			</div>
 
             <div class="mb-3">
                 <label class="form-label">Map Address</label>
                 <input type="text" class="form-control" name="mapuri" placeholder="http://localhost:8123/">
+                <p class="form-text">Empty for port 8123 on the server's host. An HTTPS forum can only show a map served over HTTPS.</p>
             </div>
             <div class="mb-3">
                 <label class="form-label">World Name</label>
