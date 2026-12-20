@@ -147,7 +147,7 @@
     width: 120px;
 }
 
-.plugin-list, .mod-list {
+.mi-plugin-popover, .mi-mod-popover {
   max-width: 400px;
     width: 400px;
 
@@ -171,71 +171,12 @@
   }
 }
 
-.plugin-list .popover-header {
+.mi-plugin-popover .popover-header {
   background-color: #5B94DE;
 }
 
-.mod-list .popover-header {
+.mi-mod-popover .popover-header {
   background-color: #D94F79;
-}
-
-[data-popover="plugin-list"], [data-popover="mod-list"] {
-    cursor: pointer;
-}
-
-.has-tooltip {
-    cursor: pointer;
-}
-
-.tooltip-inner {
-    max-width: 360px;
-}
-
-.admin {
-    .panel.panel-default[data-widget="mi-chat"],
-    .panel.panel-default[data-widget="mi-directory"],
-    .panel.panel-default[data-widget="mi-gallery"],
-    .panel.panel-default[data-widget="mi-map"],
-    .panel.panel-default[data-widget="mi-ping-graph"],
-    .panel.panel-default[data-widget="mi-players-graph"],
-    .panel.panel-default[data-widget="mi-players-grid"],
-    .panel.panel-default[data-widget="mi-status"],
-    .panel.panel-default[data-widget="mi-top-graph"],
-    .panel.panel-default[data-widget="mi-top-list"],
-    .panel.panel-default[data-widget="mi-scoreboard-list"],
-    .panel.panel-default[data-widget="mi-tps-graph"] {
-        > .panel-heading {
-            background-color: #00aa00;
-            color: #fff;
-
-      &:hover {
-        background-color: #11bb11;
-      }
-        }
-
-        > .panel-body {
-            border-top-color: #AAA;
-        }
-
-        .mi-accordion {
-            >.panel {
-                >.panel-heading {
-          border-bottom: #DEC 1px solid;
-                    box-shadow: 0px 0px 2px 0px rgba(165, 165, 165, 0.75);
-          background-color: #5555dd;
-          color: white;
-
-          &:hover {
-            background-color: #6666ee;
-          }
-
-          .panel-title {
-            font-size: 11px;
-          }
-                }
-            }
-        }
-    }
 }
 
 .mi-avatar {
@@ -255,13 +196,13 @@
   min-height: 40px;
 
   &[data-widget="mi-status"] {
-    [data-popover="plugin-list"] {
+    .mi-plugins-button, .mi-mods-button, .fa {
       text-decoration: none;
     }
+  }
 
-    .fa {
-      text-decoration: none;
-    }
+  .has-tooltip {
+    cursor: pointer;
   }
 
     .widget-table {
@@ -273,14 +214,7 @@
             width: 90px;
         }
 
-        .td-padded {
-            padding-left: 16px;
-        }
     }
-
-  .avatars {
-    font-size: 0;
-  }
 
   .mi-avatars {
     font-size: 0;
@@ -370,14 +304,13 @@
   }
 }
 
-.prefix {
-  text-align: center;
+// A player's in-game prefix, on the account page and in the ACP.
+.mi-prefix, #minecraft-integration-admin .prefix {
   text-shadow: 0.5px 0.5px 0.25px rgba(0,0,0,0.5);
 }
 
-.h1.prefix, .h4.prefix {
-  display:block;
-  margin-bottom:0;
+#minecraft-integration-admin .prefix {
+  text-align: center;
 }
 
 .mi-highlight {
@@ -418,94 +351,7 @@
   }
 }
 
-.mi-chart {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  left: 0;
-}
-
-[name="player-key"] {
-  border: 1px solid #eee;
-  border-radius: 10px;
-  display: inline-block;
-  margin-bottom: 0;
-  font-weight: normal;
-  text-align: center;
-  vertical-align: middle;
-  background-image: none;
-  white-space: nowrap;
-  padding: 10px 16px;
-  font-size: 14px;
-  line-height: 1.42857143;
-}
-
-.michart-container {
-  display: inline-block;
-    position: relative;
-    width: 100%;
-    padding-bottom: 75%; /* aspect ratio */
-    vertical-align: top;
-    overflow: hidden;
-
-  .michart-content {
-    display: inline-block;
-    position: absolute;
-    top: 0;
-    left: 0;
-
-    .axis {
-      font-size: 26px;
-    }
-
-    .bar {
-      stroke-width: 0;
-      fill: green;
-    }
-
-    .bar:hover {
-      fill: lightgreen;
-    }
-
-    .line {
-      stroke: steelblue;
-      stroke-width: 2;
-      fill: none;
-    }
-
-    .arc path:hover {
-      fill-opacity: 0.8;
-    }
-
-    .axis path,
-    .axis line {
-      fill: none;
-      stroke: grey;
-      stroke-width: 3;
-      shape-rendering: crispEdges;
-    }
-  }
-}
-
-.tooltip.michart {
-  .tooltip-inner {
-    max-width: 300px;
-    color: #757575;
-    background: #fff;
-    border: 1px #727272 solid;
-    border-radius: 10px;
-
-    hr {
-      margin-top: 2px;
-      margin-bottom: 2px;
-      border: 0;
-      border-top: 1px solid #eee;
-    }
-  }
-}
-
-.compact {
+#minecraft-integration-admin .compact {
   width: 0;
   white-space: nowrap;
 }
@@ -520,13 +366,6 @@
 
 #miTablePlayers td, .miTablePlayers td {
   vertical-align: middle;
-}
-
-body.page-user-minecraft {
-  .mi-btn-unlink-player {
-    cursor: pointer;
-    
-  }
 }
 
 .mi-link-page {

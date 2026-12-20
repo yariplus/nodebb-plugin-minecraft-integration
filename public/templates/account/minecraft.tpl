@@ -1,61 +1,53 @@
-<div>
-	<span class="h1">Linked Minecraft Accounts for {username}</span>
-	<hr>
+<!-- IMPORT partials/account/header.tpl -->
 
-	<!-- IF hasPlayers -->
-	<table class="table table-striped">
+<h3 class="fw-semibold fs-5 mb-3">{{tx("mi:account_heading")}}</h3>
+
+{{{ if hasPlayers }}}
+<div class="table-responsive">
+	<table class="table table-striped align-middle">
 		<thead>
 			<tr>
-        <th class="mi-no-wrap"></th>
-				<th class="mi-no-wrap">Player</th>
-        <th class="mi-no-wrap">UUID</th>
-				<th class="mi-no-wrap">Prefix</th>
-				<th class="mi-no-wrap">Play Time</th>
-				<th class="mi-no-wrap">Last Online</th>
-        <!-- IF isSelf -->
-				<th class="mi-full-width">Actions</th>
-        <!-- ENDIF isSelf -->
+				<th class="mi-no-wrap"><span class="visually-hidden">{{tx("mi:primary_player")}}</span></th>
+				<th class="mi-no-wrap">{{tx("mi:account_player")}}</th>
+				<th class="mi-no-wrap">{{tx("mi:account_uuid")}}</th>
+				{{{ if showPrefix }}}<th class="mi-no-wrap">{{tx("mi:account_prefix")}}</th>{{{ end }}}
+				{{{ if showPlaytime }}}<th class="mi-no-wrap">{{tx("mi:account_playtime")}}</th>{{{ end }}}
+				{{{ if showLastOnline }}}<th class="mi-no-wrap">{{tx("mi:account_last_online")}}</th>{{{ end }}}
+				{{{ if isSelf }}}<th class="mi-full-width">{{tx("mi:account_actions")}}</th>{{{ end }}}
 			</tr>
 		</thead>
 		<tbody id="miTablePlayers">
-		<!-- BEGIN players -->
-			<tr data-uuid="{players.id}">
-        <td class="mi-no-wrap"><!-- IF players.isPrimary --><i class="fa fa-star mi-text-primary" title="{{tx("mi:primary_player")}}"></i><span class="visually-hidden">{{tx("mi:primary_player")}}</span><!-- ENDIF players.isPrimary --></td>
-        <td class="mi-no-wrap"><img src="{config.relative_path}/api/minecraft-integration/{{{ if players.name }}}avatar/{players.name}/64{{{ else }}}default-avatar{{{ end }}}" title="{players.name}" data-bs-placement="top" data-bs-toggle="tooltip" rel="tooltip" class="mi-avatar" width="32" height="32" /></td>
-				<td class="mi-no-wrap"><span class="mi-player-id" role="button" tabindex="0" title="[[mi:copy_id]]" data-clipboard-text="{players.id}">{players.id}</span></td>
-        <td class="mi-no-wrap"><span class="prefix">{players.prefix}</span></td>
-				<td class="mi-no-wrap">{players.playtime}</td>
-        <td class="mi-no-wrap">{players.lastonline}</td>
-        <!-- IF isSelf -->
+			{{{ each players }}}
+			<tr data-uuid="{./id}">
+				<td class="mi-no-wrap">{{{ if ./isPrimary }}}<i class="fa fa-star mi-text-primary" title="{{tx("mi:primary_player")}}" aria-hidden="true"></i><span class="visually-hidden">{{tx("mi:primary_player")}}</span>{{{ end }}}</td>
+				<td class="mi-no-wrap">
+					<img src="{config.relative_path}/api/minecraft-integration/{{{ if ./name }}}avatar/{./name}/64{{{ else }}}default-avatar{{{ end }}}" alt="" class="mi-avatar not-responsive me-2" width="32" height="32">
+					<span class="mi-player-name">{./name}</span>
+				</td>
+				<td class="mi-no-wrap"><span class="mi-player-id" role="button" tabindex="0" title="{{tx("mi:copy_id")}}" data-clipboard-text="{./id}">{./id}</span></td>
+				{{{ if showPrefix }}}<td class="mi-no-wrap"><span class="mi-prefix">{{./prefix}}</span></td>{{{ end }}}
+				{{{ if showPlaytime }}}<td class="mi-no-wrap">{./playtime}</td>{{{ end }}}
+				{{{ if showLastOnline }}}<td class="mi-no-wrap">{{{ if ./lastonline }}}<span class="timeago" title="{./lastonline}"></span>{{{ end }}}</td>{{{ end }}}
+				{{{ if isSelf }}}
 				<td>
-          <a href="#" role="button" class="mi-btn-unlink-player">Unlink</a>
-          <!-- IF !players.isPrimary --> | <a href="#" role="button" class="mi-btn-make-player-primary">Make Primary</a><!-- ENDIF !players.isPrimary --></td>
-        <!-- ENDIF isSelf -->
+					<button type="button" class="btn btn-link btn-sm p-0 mi-btn-unlink-player">{{tx("mi:account_unlink")}}</button>
+					{{{ if !./isPrimary }}} | <button type="button" class="btn btn-link btn-sm p-0 mi-btn-make-player-primary">{{tx("mi:account_make_primary")}}</button>{{{ end }}}
+				</td>
+				{{{ end }}}
 			</tr>
-			<!-- END players -->
+			{{{ end }}}
 		</tbody>
 	</table>
-	<!-- ELSE -->
-	<div class="alert alert-warning">
-		No players are linked.
-	</div>
-	<!-- ENDIF hasPlayers -->
-
-	<!-- IF isSelf -->
-	<div class="alert alert-info">
-		To link players, use the command <b>/link</b> on the Minecraft server.
-		<!-- IF hasManyPlayers -->{{tx("mi:primary_player_help")}}<!-- ENDIF hasManyPlayers -->
-	</div>
-	<!-- ENDIF isSelf -->
-
-<!-- IF hide -->
-<!-- IF minecraftProfile.lastonline -->
-Last Online: {minecraftProfile.lastonline}<br />
-<!-- ENDIF minecraftProfile.lastonline -->
-
-<!-- IF minecraftProfile.playtime -->
-Total Playtime: {minecraftProfile.playtime}<br />
-<!-- ENDIF minecraftProfile.playtime -->
-<!-- ENDIF hide -->
-
 </div>
+{{{ else }}}
+<div class="alert alert-warning">{{tx("mi:account_no_players")}}</div>
+{{{ end }}}
+
+{{{ if isSelf }}}
+<div class="alert alert-info">
+	{{tx("mi:account_link_help")}}
+	{{{ if hasManyPlayers }}}{{tx("mi:primary_player_help")}}{{{ end }}}
+</div>
+{{{ end }}}
+
+<!-- IMPORT partials/account/footer.tpl -->

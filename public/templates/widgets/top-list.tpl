@@ -1,16 +1,13 @@
 <div class="mi-container"
 	data-sid="{sid}"
-	data-widget="mi-top-list"
-	data-colors="{useColors}"
-	data-color-start="{colorStart}"
-	data-color-end="{colorEnd}"
-	data-border="{border}">
+	data-widget="mi-top-list">
 
   <!-- BEGIN players -->
   <div class="mi-row">
     <img class="mi-avatar-left mi-avatar not-responsive"
       src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{players.name}/64"
       title="{players.name}"
+      alt="{players.name}"
       data-uuid="{players.id}"
       data-bs-toggle="tooltip"
       data-bs-placement="top"
