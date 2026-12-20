@@ -8,13 +8,15 @@ const counted = []
 stubs['./src/user'] = { notifications: { getUnreadCount: async uid => { counted.push(String(uid)); return String(uid) === '5' ? 3 : 0 } } }
 
 const N = h.load('lib/notifications')
-const { serverRoom: room } = h.load('lib/middleware')
+const { serverRoom } = h.load('lib/middleware')
+// A server's connections joined its room with its API key.
+const room = sid => serverRoom(sid, `key${sid}`)
 
 test.before(async () => {
   db.sortedSetAdd('mi:servers', 0, '0'); db.sortedSetAdd('mi:servers', 1, '1')
   // Each server's connections are in its room; a room nobody joined reaches no one.
-  db.setObject('mi:server:0:config', { name: 'A' })
-  db.setObject('mi:server:1:config', { name: 'B' })
+  db.setObject('mi:server:0:config', { name: 'A', APIKey: 'key0' })
+  db.setObject('mi:server:1:config', { name: 'B', APIKey: 'key1' })
   // A proxy (server 1, which pinged last) and its backend (server 0) both list Notch.
   db.setObject('mi:server:0', { lastPing: 1000 })
   db.setObject('mi:server:1', { lastPing: 2000 })
