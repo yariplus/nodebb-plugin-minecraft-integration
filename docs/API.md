@@ -204,7 +204,7 @@ The latency graph's readings are how long the server took to answer the forum's 
 
 ## Write API
 
-The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. A missing or wrong key is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.
+The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. A missing or wrong key, or the key of a server turned off with **Disable Server**, is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.
 
 ## Placeholders
 
