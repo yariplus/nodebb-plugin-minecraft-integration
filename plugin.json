@@ -16,8 +16,7 @@
     "public/js/acp-widgets.js"
   ],
   "modules": {
-    "../admin/plugins/minecraft-integration.js": "public/js/acp.js",
-    "rainbowvis.js": "public/vendor/rainbowvis.js"
+    "../admin/plugins/minecraft-integration.js": "public/js/acp.js"
   },
   "hooks": [
     { "hook": "static:app.load",                         "method": "load" },
@@ -59,7 +58,6 @@
   ],
   "templates": "public/templates",
   "staticDirs": {
-    "vendor": "public/vendor",
     "js": "public/js"
   },
   "languages": "public/language",

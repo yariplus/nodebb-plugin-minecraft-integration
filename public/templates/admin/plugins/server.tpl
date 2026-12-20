@@ -2,7 +2,7 @@
   <div class="card-header">
     <span class="fw-semibold">
       <i class="fa fa-chevron-down" data-toggle="collapse" data-parent="#server-list" style="cursor: pointer;"></i>
-      <a class="mia-server-label" data-toggle="collapse" data-parent="#server-list">[[mi:name]]</a>
+      <a class="mia-server-label" data-toggle="collapse" data-parent="#server-list">[[mi:server_name]]</a>
     </span>
     <span class="mi-server-state badge ms-2" hidden></span>
     <small class="mi-server-state-detail text-secondary ms-1"></small>
@@ -26,7 +26,7 @@
     </div>
     <div class="row input-row mb-3">
       <div class="col-12 col-sm-7 input-field">
-        <label for="api-key" class="form-label">API Key</label>
+        <label for="api-key" class="form-label">[[mi:api_key]]</label>
         <table class="table">
           <tbody>
             <tr>
@@ -69,6 +69,7 @@
           [[mi:hide_plugins]]
         </label>
       </div>
+      <div class="col-sm-5 help-text" data-help="[[mi:help_hide_plugins]]"></div>
     </div>
     <div class="row input-row mb-3">
       <div class="col-12 col-sm-7 input-field">
@@ -88,7 +89,7 @@
       </div>
       <div class="col-sm-5 help-text" data-help="[[mi:help_server_disable]]"></div>
     </div>
-    <button type="button" class="save btn btn-success">Save</button>
+    <button type="button" class="save btn btn-success">[[global:save]]</button>
   </div>
   </div>
 </div>
