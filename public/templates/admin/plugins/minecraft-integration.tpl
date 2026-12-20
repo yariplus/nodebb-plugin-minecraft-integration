@@ -98,6 +98,13 @@
 						</div>
 
 						<div class="mb-3">
+							<label for="linkableGroups" class="form-label">[[mi:linkable_groups]]</label>
+							<textarea id="linkableGroups" name="linkableGroups" class="form-control" rows="3" spellcheck="false" autocomplete="off"></textarea>
+							<p class="form-text">[[mi:help_linkable_groups]]</p>
+							<p class="form-text mi-refused-groups hidden">[[mi:refused_groups]] <span class="mi-refused-groups-list fw-semibold"></span></p>
+						</div>
+
+						<div class="mb-3">
 							<div class="form-check">
 								<input id="useDefaultColors" name="useDefaultColors" class="form-check-input" type="checkbox">
 								<label for="useDefaultColors" class="form-check-label">[[mi:use_default_colors]]</label>
