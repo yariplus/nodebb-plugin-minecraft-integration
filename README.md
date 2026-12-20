@@ -177,7 +177,7 @@ A Dynmap or Overviewer map, with a start world, map type and position. The map i
 
 ## Avatars
 
-Player avatars are fetched from the source chosen in **Settings** (Mojang, Brony ModPack, Cravatar or Minotar) and stored by the forum. Bedrock players' faces are taken from the skins the server sends. **Default Avatar** sets the picture shown when an avatar can't be fetched.
+Player avatars are fetched from the source chosen in **Settings** (Mojang, Brony ModPack, Cravatar.eu or Minotar) and stored by the forum. Bedrock players' faces are taken from the skins the server sends. **Default Avatar** sets the picture shown when an avatar can't be fetched.
 
 ## API
 
@@ -197,4 +197,4 @@ Other apps can read the data the plugin collects, and Minecraft servers write to
 
 ## License
 
-Minecraft Integration is released under [CC0 1.0 Universal](LICENSE). Some bundled files have their own licenses, listed in [licenses](licenses/README.md).
+Minecraft Integration is released under [CC0 1.0 Universal](LICENSE). It bundles no third-party files; its npm dependencies keep their own licenses (see [licenses](licenses/README.md)).
