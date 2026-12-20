@@ -78,7 +78,7 @@ The NodeBB Integration plugin can also require players to link an account before
 
 Forum groups can follow the server's permission groups. List the groups under **Linked Groups** in the NodeBB Integration plugin's settings.yml. When the server connects, the forum creates a group for each one, or links an existing group with the same name. An existing group that has privileges (moderates a category, has an admin privilege, ...) is never linked, and a linked group given privileges later is unlinked the next time the server connects, so that the server can't decide who has forum powers. When a linked player joins, or their groups change, their forum account is put in the same groups.
 
-By default, groups only go from the server to the forum. A group set to `direction: both` or `to-server` also takes changes made on the forum: when a forum admin adds a linked user to the group, the server adds the player. When the server connects, it also picks up users who joined the forum group while it was offline.
+By default, groups only go from the server to the forum. A group set to `direction: both` or `to-server` also takes changes made on the forum: when a forum admin adds a linked user to the group, the server adds the player. Only changes made by forum admins (anyone with the `admin:groups` privilege) are sent to the server. When the server connects, it also picks up users who joined the forum group while it was offline.
 
 **Server Groups** (`/mc/server/<slug>/ranks`) lists each permission group and its members once the server has sent them with `/nodebb syncgroups`.
 

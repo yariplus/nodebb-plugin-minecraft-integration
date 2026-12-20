@@ -22,10 +22,14 @@ const Groups = {
   isMember: async (uid, name) => groups.has(name) && groups.get(name).members.has(String(uid)),
   getMembers: async name => [...(groups.has(name) ? groups.get(name).members : [])],
   // The forum fires its hooks as it changes a group.
-  join: async (name, uid) => { groups.get(name).members.add(String(uid)); joins.push(['join', name, uid]); if (hooks.join) await hooks.join({ groupNames: [name], uid }) },
-  leave: async (name, uid) => { groups.get(name).members.delete(String(uid)); joins.push(['leave', name, uid]); if (hooks.leave) await hooks.leave({ groupNames: [name], uid }) },
+  join: async (name, uid) => { groups.get(name).members.add(String(uid)); joins.push(['join', name, uid]); if (hooks.join) await hooks.join({ groupNames: [name], uid, caller }) },
+  leave: async (name, uid) => { groups.get(name).members.delete(String(uid)); joins.push(['leave', name, uid]); if (hooks.leave) await hooks.leave({ groupNames: [name], uid, caller }) },
 }
 stubs['./src/groups'] = Groups
+// uid 1 is a forum admin.
+stubs['./src/privileges'] = { admin: { can: async (privilege, uid) => privilege === 'admin:groups' && uid === 1 } }
+// Who makes the changes below, as NodeBB passes it to the hooks.
+let caller = { uid: 1 }
 stubs['./src/slugify'] = name => String(name).toLowerCase()
 
 const LG = h.load('lib/linked-groups')
@@ -122,6 +126,23 @@ test('an admin adding a linked user to a linked group tells the servers that lin
   await Groups.leave('VIP', 5)
   await h.tick(100)
   assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => e.d.member), [false, false])
+})
+
+test('a group change not made by an admin is not sent to the game, and is undone', async () => {
+  for (const who of [{ uid: 6 }, undefined]) {
+    caller = who
+    emitted.length = 0
+    try {
+      // The user joins by themselves, or a group owner adds them.
+      await Groups.join('VIP', 5)
+      await h.tick(100)
+    } finally {
+      caller = { uid: 1 }
+    }
+    assert.strictEqual(emitted.filter(e => e.ev === 'eventSetRank').length, 0)
+    // No player of theirs has the rank, so they are taken out again.
+    assert(!members('VIP').includes('5'))
+  }
 })
 
 test('a user with no linked player is left in the group an admin gave them', async () => {

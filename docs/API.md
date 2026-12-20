@@ -168,13 +168,13 @@ A server that makes players link can let the player play, or stop them, at once.
 
 A Minecraft server can link some of its permission groups (ranks) to forum groups of the same names; the server owner chooses which. For a linked rank, the forum makes a group (private, closed to join requests, with the rank's prefix as its badge), or links the forum group already named so. Groups that give forum powers by name, such as `administrators`, `Global Moderators` and `registered-users`, and privilege groups are never linked. Neither is an existing forum group that holds privileges itself, as a member of a privilege group (it moderates a category, has an `admin:*` privilege, ...); a linked group that is given privileges later is unlinked the next time the server sends `linkedRanks`.
 
-A linked user is in a linked group while one of their players is in that rank on a server that links it, as last reported by `playerRanks` or `/nodebb syncgroups`. When a forum admin puts a linked user in a linked group, or takes them out, the forum sends the socket event `eventSetRank` to every connection of each server that links the rank, once for each of the user's players:
+A linked user is in a linked group while one of their players is in that rank on a server that links it, as last reported by `playerRanks` or `/nodebb syncgroups`. When a forum admin (anyone with the `admin:groups` privilege) puts a linked user in a linked group, or takes them out, the forum sends the socket event `eventSetRank` to every connection of each server that links the rank, once for each of the user's players:
 
 ```json
 { "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "rank": "vip", "member": true }
 ```
 
-`rank` is in lower case; the server matches it without regard to case, and changes only ranks it links. Users with no linked player are left alone. Unlinking a player takes the user out of the groups only that player gave them. A renamed linked group stays linked; a deleted one is made again the next time the server connects.
+`rank` is in lower case; the server matches it without regard to case, and changes only ranks it links. Users with no linked player are left alone. Changes to a linked group made by anyone else, such as a user joining or leaving it themselves or a group owner adding or removing a member, are not sent to the servers; a linked user's groups are put back to what their players' ranks give. Unlinking a player takes the user out of the groups only that player gave them. A renamed linked group stays linked; a deleted one is made again the next time the server connects.
 
 When a player is linked to a user who is already in linked groups, the forum sends the same `eventSetRank`, with `member: true`, for each of those groups to the servers that link its rank, and keeps the user in the group until the server answers. Each server decides whether it takes changes from the forum for that rank. A server that doesn't sends the player's ranks back with `playerRanks`, and the user leaves the group unless another player gives it.
 
