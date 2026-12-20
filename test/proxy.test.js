@@ -157,6 +157,7 @@ test('the player limit of proxies sharing an API key is the sum of theirs', asyn
 test('every connection writing for a server gets what the forum sends it', async () => {
   const M = h.load('lib/middleware')
   const Sockets = h.load('lib/sockets')
+  const room = M.serverRoom
   db.sortedSetAdd('mi:servers', 20, '20'); db.setObject('mi:server:20:config', { name: 'Net', address: 'x', APIKey: 'key20' })
   db.sortedSetAdd('mi:servers', 21, '21'); db.setObject('mi:server:21:config', { name: 'Other', address: 'x', APIKey: 'key21' })
 
@@ -165,16 +166,29 @@ test('every connection writing for a server gets what the forum sends it', async
 
   const a = fakeSocket(); const b = fakeSocket()
   await write(a, 'key20'); await write(b, 'key20')
-  assert.deepStrictEqual([...a.rooms, ...b.rooms], ['mi_server_20', 'mi_server_20'])
+  assert.deepStrictEqual([...a.rooms, ...b.rooms], [room(20), room(20)])
 
   // A connection that writes for another server leaves the first one's room.
   await write(b, 'key21')
-  assert.deepStrictEqual([...b.rooms], ['mi_server_21'])
+  assert.deepStrictEqual([...b.rooms], [room(21)])
 
   h.emitted.length = 0
   Sockets.sendWebChatToServer({ sid: '20', chat: { name: 'web', message: 'hi' } })
   await h.tick()
-  assert.deepStrictEqual(h.emitted.map(e => [e.room, e.ev]), [['mi_server_20', 'eventWebChat']])
+  assert.deepStrictEqual(h.emitted.map(e => [e.room, e.ev]), [[room(20), 'eventWebChat']])
+})
+
+test('a server\'s room can\'t be named by someone without the forum\'s secret', () => {
+  const M = h.load('lib/middleware')
+
+  // Any signed-in user can join a room they can name, so the name is not
+  // only the server id.
+  assert.notStrictEqual(M.serverRoom(20), 'mi_server_20')
+  assert.match(M.serverRoom(20), /^mi_server_20_[0-9a-f]{32}$/)
+  assert.strictEqual(M.serverRoom(20), M.serverRoom('20'))
+  assert.notStrictEqual(M.serverRoom(20), M.serverRoom(21))
+  assert(M.isServerRoom(M.serverRoom(20)))
+  assert(!M.isServerRoom('mi_server_20'))
 })
 
 test('a proxy that stops no longer counts', async () => {

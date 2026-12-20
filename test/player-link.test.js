@@ -20,6 +20,7 @@ require.cache[groupsFile] = { id: groupsFile, filename: groupsFile, loaded: true
 
 const Servers = h.load('lib/controllers/controllers-servers')
 const { link, unlink } = h.load('lib/players')
+const { serverRoom: room } = h.load('lib/middleware')
 
 const A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const linkEvents = () => emitted.filter(e => e.ev === 'eventPlayerLink')
@@ -42,8 +43,8 @@ test('linking tells every server the player is linked', async () => {
   await new Promise((resolve, reject) => link(A, '5', err => (err ? reject(err) : resolve())))
 
   assert.deepStrictEqual(linkEvents().map(e => [e.room, e.d]), [
-    ['mi_server_0', { id: A, linked: true }],
-    ['mi_server_1', { id: A, linked: true }],
+    [room(0), { id: A, linked: true }],
+    [room(1), { id: A, linked: true }],
   ])
 })
 

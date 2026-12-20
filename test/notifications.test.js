@@ -8,6 +8,7 @@ const counted = []
 stubs['./src/user'] = { notifications: { getUnreadCount: async uid => { counted.push(String(uid)); return String(uid) === '5' ? 3 : 0 } } }
 
 const N = h.load('lib/notifications')
+const { serverRoom: room } = h.load('lib/middleware')
 
 test.before(async () => {
   db.sortedSetAdd('mi:servers', 0, '0'); db.sortedSetAdd('mi:servers', 1, '1')
@@ -30,7 +31,7 @@ test('a notification goes to the linked player once, as plain text', async () =>
   await h.tick(300)
 
   const sent = emitted.filter(e => e.ev === 'eventNotification')
-  assert.deepStrictEqual(sent.map(e => e.room), ['mi_server_1'])
+  assert.deepStrictEqual(sent.map(e => e.room), [room(1)])
   assert.deepStrictEqual(sent[0].d, { id: 'aaa', name: 'Notch', message: 'bob replied to "Hi & bye"', url: '/post/3', unread: 3 })
   // Only users with a player online have their unread notifications counted.
   assert.deepStrictEqual(counted, ['5'])

@@ -144,6 +144,7 @@
 	"link_manage_players": "Manage linked players",
 	"link_already_linked": "This player is already linked to this account. Confirming changes nothing.",
 	"link_has_other_players": "This account already has %1 linked player(s). The new one is added to them, and your primary player stays the same.",
+	"link_confirm_warning": "Only confirm if you ran <b>/link</b> on the Minecraft server yourself and got this link there. Never confirm a link someone else sent you: their player would get this account's forum notifications in game, and the ranks of its linked groups.",
 	"link_sign_in": "Log in or register to link this player to your forum account.",
 	"primary_player": "Primary player",
 	"primary_player_help": "The primary player, marked with a star, is the one shown with your posts.",
