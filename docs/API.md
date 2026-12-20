@@ -93,8 +93,8 @@ Player ids are Minecraft UUIDs without dashes. As the forum user routes below, t
 
 | Route | Answer |
 | --- | --- |
-| `/players/name/:name` | In `data`: the player's Mojang profile. 404 if there is no such player. |
-| `/players/uuid/:id` | In `data`: the same, by id. |
+| `/players/name/:name` | In `data`: the player's Mojang profile. 404 if there is no such player, or the name can't be a Minecraft name. A name Mojang doesn't know isn't asked again for a minute. |
+| `/players/uuid/:id` | In `data`: the same, by id, with or without dashes. |
 | `/players/uid/:uid` | In `data`: the players linked to the forum user with that uid. The primary one has `isPrimary: true`. |
 | `/players/seen/:time` | In `data`: the players seen on any server at or after `:time`, a time in milliseconds, most recent first, at most 200: `[{id, name, lastSeen}]`. A player is seen when they join, when they quit, and each minute they are online. `/players/seen/0` gives the 200 seen most recently. Recorded from the version that added this route on. |
 
