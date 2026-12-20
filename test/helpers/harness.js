@@ -132,7 +132,7 @@ module.exports = function () {
       info: (...a) => logs.push(['info', a.join(' ')]),
       verbose () {},
     },
-    nconf: { get: k => (k === 'runJobs' ? false : undefined) },
+    nconf: { get: k => (k === 'runJobs' ? false : k === 'secret' ? 'test-secret' : undefined) },
   }
 
   // The rest of NodeBB's modules come from the devDependencies.

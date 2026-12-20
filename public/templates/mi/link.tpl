@@ -48,6 +48,7 @@
 	</div>
 	{{{ else }}}
 	<p>Link this Minecraft player to the forum account <b>{user.username}</b>? If this is not your account, cancel and log in to the right one first.</p>
+	<div class="alert alert-warning mi-link-warning">{{tx("mi:link_confirm_warning")}}</div>
 
 	{{{ if alreadyLinked }}}<p class="text-muted mi-link-note">{{tx("mi:link_already_linked")}}</p>{{{ end }}}
 	{{{ if hasOtherPlayers }}}<p class="text-muted mi-link-note">{{tx("mi:link_has_other_players", linkedCount)}}</p>{{{ end }}}

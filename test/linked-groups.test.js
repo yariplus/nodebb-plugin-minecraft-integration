@@ -33,6 +33,7 @@ let caller = { uid: 1 }
 stubs['./src/slugify'] = name => String(name).toLowerCase()
 
 const LG = h.load('lib/linked-groups')
+const { serverRoom: room } = h.load('lib/middleware')
 hooks = { join: LG.onGroupJoin, leave: LG.onGroupLeave }
 
 const A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
@@ -116,8 +117,8 @@ test('an admin adding a linked user to a linked group tells the servers that lin
 
   const sent = emitted.filter(e => e.ev === 'eventSetRank')
   assert.deepStrictEqual(sent.map(e => [e.room, e.d.name, e.d.rank, e.d.member]).sort(), [
-    ['mi_server_0', 'Alice', 'vip', true],
-    ['mi_server_0', 'Bob', 'vip', true],
+    [room(0), 'Alice', 'vip', true],
+    [room(0), 'Bob', 'vip', true],
   ])
   // Still in it while the change is on its way.
   assert.deepStrictEqual(members('VIP'), ['5'])
@@ -222,7 +223,7 @@ test('back sync: a newly linked player is offered the linked groups their user i
   await h.tick(100)
 
   assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => [e.room, e.d.id, e.d.rank, e.d.member]), [
-    ['mi_server_1', A, 'donor', true],
+    [room(1), A, 'donor', true],
   ])
   // Kept while the server answers, so the user stays in the group.
   await LG.syncUser(5)
@@ -267,7 +268,7 @@ test('unlinking a player takes back the ranks the forum gave it, and only those'
   // uid 6 still gives Alice donor; Bob had donor himself. Bob was given
   // builder on server 0 when he was linked again (uid 5 is in Builder).
   assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => [e.room, e.d.id, e.d.rank, e.d.member]), [
-    ['mi_server_0', B, 'builder', false],
+    [room(0), B, 'builder', false],
   ])
 
   emitted.length = 0
@@ -275,7 +276,7 @@ test('unlinking a player takes back the ranks the forum gave it, and only those'
   await LG.onUnlink(A, 6)
   await h.tick(100)
   assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => [e.room, e.d.id, e.d.rank, e.d.member]), [
-    ['mi_server_1', A, 'donor', false],
+    [room(1), A, 'donor', false],
   ])
   assert.deepStrictEqual(await read(db.getObject, `mi:yuuid:${A}:granted`), {})
   assert.strictEqual(await read(db.getObjectField, `mi:yuuid:${A}:ranks`, '1'), '[]')

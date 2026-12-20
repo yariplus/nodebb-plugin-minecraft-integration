@@ -10,6 +10,9 @@ const { db, emitted, stubs } = h
 stubs['./src/user'] = {
   getUserField: (uid, field, next) => setImmediate(() => next(null, 'web<u>')),
   getUsersFields: (uids, fields, next) => setImmediate(() => next(null, uids.map(uid => ({ uid, username: 'web<u>', userslug: 'web-u', picture: '' })))),
+  // uid 8 is banned and uid 9 muted.
+  bans: { isBanned: async uid => parseInt(uid, 10) === 8 },
+  checkMuted: async uid => { if (parseInt(uid, 10) === 9) throw new Error('[[error:user-muted-indefinitely]]') },
 }
 
 const C = h.load('lib/controllers/controllers-chat')
@@ -90,4 +93,19 @@ test('keeps the forum config for links on forums in a sub-folder (#225)', async 
   const html = await benchpress.compileRender(template, widget)
   assert(html.includes('href="/forum/user/web-u"'))
   assert(html.includes('src="/forum/api/minecraft-integration/sid/0/avatar/Notch/24"'))
+})
+
+test('banned and muted users can\'t send web chat to the game', async () => {
+  db.setObject('mi:server:3:config', { name: 'C' })
+  emitted.length = 0
+
+  await assert.rejects(h.call(C.web, { socket: { uid: 8 }, sid: 3, message: 'hi' }), /user-banned/)
+  await assert.rejects(h.call(C.web, { socket: { uid: 9 }, sid: 3, message: 'hi' }), /user-muted/)
+
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventWebChat'), [])
+  assert.strictEqual(await db.sortedSetCard('mi:server:3:chat'), 0)
+
+  // Anyone else still can.
+  await h.call(C.web, { socket: { uid: 10 }, sid: 3, message: 'hi' })
+  assert.strictEqual(await db.sortedSetCard('mi:server:3:chat'), 1)
 })
