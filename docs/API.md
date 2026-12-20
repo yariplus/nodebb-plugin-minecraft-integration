@@ -150,7 +150,7 @@ The Minecraft server's `/link` asks for a key with the socket call `plugins.Mine
 
 The player links on `<forum>/m/link/<key>`. `linked` is the usernames of the forum users the player is linked to already, empty if none. `linkAnother` is false when the player is linked and "Allow shared players" is off, so that another user can't link it. Older forums send only `key`.
 
-The answer to a player's join (`eventPlayerJoin`) names the player's forum user, the same as `/users/uuid/:id` gives, or `null` if the player is not linked:
+The answer to a player's join (the write event `join`) names the player's forum user, the same as `/users/uuid/:id` gives, or `null` if the player is not linked:
 
 ```json
 { "user": { "uid": 1, "username": "Notch", "userslug": "notch", "picture": "" } }

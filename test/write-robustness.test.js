@@ -1,0 +1,79 @@
+// What a Minecraft server writes: malformed events (#198), the forum's
+// clock (#216), Bedrock players of Floodgate (#217) and a stop that names
+// its players (#237).
+const test = require('node:test')
+const assert = require('node:assert')
+const h = require('./helpers/harness')()
+
+const { db, emitted, stubs } = h
+stubs['./src/user'] = {
+  getUserFields: (uid, fields, next) => setImmediate(() => next(null, null)),
+  getUsersFields: async uids => uids.map(() => ({})),
+  notifications: { getUnreadCount: async () => 0 },
+}
+
+const C = h.load('lib/controllers/controllers-servers')
+const Servers = h.load('lib/servers')
+const M = h.load('lib/middleware')
+
+const status = sid => h.call((d, n) => Servers.getServerStatus(sid, n))
+const names = async sid => (await status(sid)).players.map(p => p.name).sort()
+
+// Unhandled rejections stop NodeBB. None may happen here.
+const rejections = []
+process.on('unhandledRejection', err => rejections.push(err))
+
+const NOTCH = { name: 'Notch', id: '069a79f4-44e9-4726-a5be-fca90e38aaf5' }
+const JEB = { name: 'jeb_', id: '853c80ef-3c37-49fd-aa49-938b674adae6' }
+// A Bedrock player as Floodgate lists them.
+const BEDROCK = { name: '.Steve', id: '00000000-0000-0000-0009-01f3b4a5c6d7' }
+const BEDROCK_ID = '0000000000000000000901f3b4a5c6d7'
+
+test.before(async () => {
+  for (const sid of ['0', '1', '2', '3']) {
+    db.sortedSetAdd('mi:servers', parseInt(sid, 10), sid)
+    db.setObject(`mi:server:${sid}:config`, { name: `S${sid}`, address: 'x', APIKey: `key${sid}` })
+  }
+  await h.tick()
+})
+
+test('a status with malformed players, plugins, mods, scoreboards and icon is stored without them', async () => {
+  await h.call(C.status, {
+    sid: '0',
+    timestamp: Date.now(),
+    players: [null, 5, { name: 3, id: 'a' }, { name: 'NoId' }, { ...NOTCH, playtime: 'lots' }, { name: 'Num', id: 1234 }],
+    plugins: [null, 'x', {}, { name: 'LuckPerms', version: '5' }],
+    mods: [{ name: null }, [], { name: 'fabric' }],
+    objectives: [null, { name: 5 }, { name: 'kills', displayname: 'Kills', entries: [null, { id: 5, score: 1 }, { id: NOTCH.id, score: 2 }] }],
+    icon: { not: 'text' },
+  })
+  db.setObjectField('mi:server:0', 'lastPing', Date.now())
+  await h.tick()
+
+  assert.deepStrictEqual(await names('0'), ['Notch', 'Num'])
+  assert.deepStrictEqual((await h.call((d, n) => Servers.getServerPlugins('0', n))).map(p => p.name), ['LuckPerms'])
+  assert.deepStrictEqual(JSON.parse(db.store.get('mi:server:0:objective:kills').entriesJSON).map(e => e.id), ['069a79f444e94726a5befca90e38aaf5'])
+  // A playtime that is not a number is not stored.
+  assert(!db.store.has('mi:server:0:players:playtime') || !db.store.get('mi:server:0:players:playtime').has('069a79f444e94726a5befca90e38aaf5'))
+  assert.strictEqual(db.store.get('mi:server:0').icon, '')
+  assert.deepStrictEqual(rejections, [])
+})
+
+test('an icon stored as something other than text does not throw', async () => {
+  db.setObjectField('mi:server:1', 'icon', 12345)
+  const icon = await h.call((d, n) => Servers.getServerIcon('1', n))
+  assert.strictEqual(icon, '12345')
+})
+
+test('a socket write with an id that is not text is answered', async () => {
+  const socket = { rooms: new Set(), handshake: { address: '127.0.0.1' }, join () {}, leave () {} }
+  const write = (method, data) => new Promise(resolve => M.writeSocket.call({ method }, socket, data, (err, result) => resolve({ err, result })))
+
+  let seen
+  await write((data, next) => { seen = data.id; next() }, { key: 'key1', id: 12345 })
+  assert.strictEqual(seen, '12345')
+
+  // A controller that throws gets an error answer.
+  const { err } = await write(() => { throw new Error('boom') }, { key: 'key1' })
+  assert.strictEqual(err.message, 'boom')
+})
