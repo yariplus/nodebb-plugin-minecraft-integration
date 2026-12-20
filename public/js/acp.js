@@ -542,15 +542,20 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
 
       if (state.isServerOnline && !state.disabled) parts.push('[[mi:acp_state_players, ' + state.onlinePlayers + ', ' + state.maxPlayers + ']]')
 
-      translator.translate('[[mi:acp_state_' + kind + ']]').then(function (text) {
+      // translator.translate answers an empty string at once, not as a promise.
+      function translate (text) {
+        return Promise.resolve(text ? translator.translate(text) : '')
+      }
+
+      translate('[[mi:acp_state_' + kind + ']]').then(function (text) {
         $badge.removeClass('text-bg-success text-bg-warning text-bg-danger text-bg-secondary').addClass(classes[kind]).text(text).prop('hidden', false)
       })
 
-      translator.translate(kind === 'connected' ? '' : '[[mi:acp_state_' + kind + '_help]]').then(function (help) {
+      translate(kind === 'connected' ? '' : '[[mi:acp_state_' + kind + '_help]]').then(function (help) {
         $badge.attr('title', help)
       })
 
-      translator.translate(parts.join('')).then(function (text) {
+      translate(parts.join('')).then(function (text) {
         $detail.text(text)
         if (state.timestamp) {
           var $time = $('<span class="timeago"></span>').attr('title', new Date(state.timestamp).toISOString())
