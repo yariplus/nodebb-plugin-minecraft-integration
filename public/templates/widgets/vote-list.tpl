@@ -1,7 +1,6 @@
 <div class="mi-container"
 	data-sid="{sid}"
-	data-widget="mi-vote-list"
-	data-colors="{useColors}">
+	data-widget="mi-vote-list">
 
 	<table class="table widget-table">
 		<tbody>

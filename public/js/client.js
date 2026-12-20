@@ -628,76 +628,69 @@ $(() => {
       return
     }
 
-    require(['moment'], moment => {
-      // Loop widgets with a current players display.
-      // TODO: Don't select widgets that have avatars turned off.
-      $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
+    // Loop widgets with a current players display.
+    // TODO: Don't select widgets that have avatars turned off.
+    $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
+      // Re-wrap
+      $widget = $($widget)
+
+      // Loop avatars and remove players no longer on the server.
+      $widget.find('.mi-avatar').each((ignored, el) => {
         // Re-wrap
-        $widget = $($widget)
+        const $avatar = $(el)
 
-        // Loop avatars and remove players no longer on the server.
-        $widget.find('.mi-avatar').each((ignored, el) => {
-          // Re-wrap
-          const $avatar = $(el)
-
-          // If the player's online, return.
-          for (var i in data.players) {
-            if (data.players[i].id && data.players[i].name) {
-              if ($avatar.attr('data-uuid') === data.players[i].id) return $avatar.show()
-            }
+        // If the player's online, return.
+        for (var i in data.players) {
+          if (data.players[i].id && data.players[i].name) {
+            if ($avatar.attr('data-uuid') === data.players[i].id) return $avatar.show()
           }
+        }
 
-          $avatar.hide()
+        $avatar.hide()
+      })
+
+      // Add players now on the server.
+      data.players.forEach(player => {
+        let found = false
+
+        $widget.find('.mi-avatar').each(function () {
+          const $avatar = $(this)
+
+          if ($avatar.attr('data-uuid') === player.id) {
+            found = $avatar
+            log(`Found ${player.name}`)
+          }
         })
 
-        // Track number of players left to add.
-        const pendingPlayers = data.players.length
+        if (!found) {
+          app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid: data.sid}, $avatar => {
+            $avatar.hide()
+            $avatar.attr('data-uuid', player.id)
 
-        // Add players now on the server.
-        data.players.forEach(player => {
-          let found = false
+            $avatar.appendTo($widget.find('.mi-avatars'))
 
-          $widget.find('.mi-avatar').each(function () {
-            const $avatar = $(this)
+            // Wrap avatar in profile link if user is registered.
+            wrapAvatar($avatar)
 
-            if ($avatar.attr('data-uuid') === player.id) {
-              found = $avatar
-              log(`Found ${player.name}`)
-            }
-          })
-
-          if (!found) {
-            app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid: data.sid}, $avatar => {
-              $avatar.hide()
-              $avatar.attr('data-uuid', player.id)
-
-              $avatar.appendTo($widget.find('.mi-avatars'))
-
-              // Wrap avatar in profile link if user is registered.
-              wrapAvatar($avatar)
-
-              $avatar.on('load', () => {
-                $avatar.show()
-              })
-
-              $avatar.tooltip()
+            $avatar.on('load', () => {
+              $avatar.show()
             })
-          } else {
-            found.show()
-            setAfk(found, player)
-            // Set avatar borders if complete.
-            // if (!--pendingPlayers) setAvatarBorders($widget)
-          }
-        })
 
-        // Set player count text.
-        $widget.find('.online-players').text(data.players.length)
-
-        if ($widget.attr('data-widget') === 'mi-status') {
-          setListPopover($widget.find('a.fa-plug'), listHTML(data.pluginList, 'table-plugin-list', false), 'plugin-list')
-          setListPopover($widget.find('a.fa-gavel'), listHTML(data.modList, 'table-mod-list', true), 'mod-list')
+            $avatar.tooltip()
+          })
+        } else {
+          found.show()
+          setAfk(found, player)
         }
       })
+
+      // Set player count text.
+      $widget.find('.online-players').text(data.players.length)
+
+      if ($widget.attr('data-widget') === 'mi-status') {
+        setListPopover($widget.find('a.fa-plug'), listHTML(data.pluginList, 'table-plugin-list', false), 'plugin-list')
+        setListPopover($widget.find('a.fa-gavel'), listHTML(data.modList, 'table-mod-list', true), 'mod-list')
+      }
     })
   }
 
@@ -774,30 +767,6 @@ $(() => {
     })
   }
 
-  // When avatars change, render new effects.
-  function setAvatarBorders ($widget) {
-    const $avatars = $widget.find('.mi-avatar'), $scores = $widget.find('.score')
-
-    if ($avatars.length === 0) return
-    if ($widget.is(':not([data-colors="on"])')) return
-
-    // TODO: Gradient effects.
-    return
-
-    const rainbow = getRainbow($widget, $avatars.length > 1 ? $avatars.length - 1 : $avatars.length)
-
-    if (!rainbow) return
-
-    $avatars.each((i, el) => {
-      $(el).css('border-style', $widget.attr('data-border') || 'none')
-      $(el).css('border-color', `#${rainbow.colourAt(i)}`)
-    })
-
-    $scores.each((i, el) => {
-      $(el).css('color', `#${rainbow.colourAt(i)}`)
-    })
-  }
-
   // Wrap avatar in profile link if user is registered.
   function wrapAvatar ($avatar) {
     if (!$avatar.parent().is('a')) {
@@ -845,19 +814,4 @@ $(() => {
     $(this).toggleClass('mi-highlight', on)
     $(this).siblings('.mi-serveraddress').toggleClass('mi-highlight', on)
   })
-
-  function getRainbow ($widget, range, cb) {
-    require(['rainbowvis'], Rainbow => {
-      const rainbow = new Rainbow()
-      let colorStart = $widget.attr('data-color-start') || 'white', colorEnd = $widget.attr('data-color-end') || 'white'
-
-      colorStart = colorStart.slice(0, 1) === '#' ? colorStart.slice(1) : colorStart
-      colorEnd = colorEnd.slice(0, 1) === '#' ? colorEnd.slice(1) : colorStart
-
-      rainbow.setNumberRange(0, range)
-      rainbow.setSpectrum(colorStart, colorEnd)
-
-      cb(rainbow)
-    })
-  }
 })

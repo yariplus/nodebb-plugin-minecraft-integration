@@ -1,10 +1,6 @@
 <div class="mi-container"
 	data-sid="{sid}"
-	data-widget="mi-scoreboard-list"
-	data-colors="{useColors}"
-	data-color-start="{colorStart}"
-	data-color-end="{colorEnd}"
-	data-border="{border}">
+	data-widget="mi-scoreboard-list">
 
   <!-- BEGIN players -->
   <div class="mi-row">
