@@ -102,3 +102,45 @@ test('charts are cached until a new reading comes', async () => {
   assert.deepStrictEqual(newer.points.map(p => p[3]), [1, 2])
   db.getObjectsFields = getObjectsFields
 })
+
+test('scoreboards keep only the latest entries, with checked names', async () => {
+  const now = Date.now()
+  await call(Servers.setScoreboard, '7', [
+    { name: 'kills', displayname: 'Kills', entries: [{ id: '069a79f4-44e9-4726-a5be-fca90e38aaf5', name: 'Notch', score: 3 }, null, { id: 'x', name: 'jeb_', score: 9 }] },
+    { name: 'bad name', entries: [] },
+    { name: 'a:b', entries: [] },
+    { name: 'x'.repeat(65), entries: [] },
+    null,
+    { name: { toString: () => 'obj' }, entries: [] },
+  ], now)
+
+  assert.deepStrictEqual(keysOf('mi:server:7:').sort(), ['mi:server:7:objective:kills', 'mi:server:7:objectives'])
+  assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:server:7:objectives', 0, -1), ['kills'])
+
+  const entries = await call(Servers.getScoreboards, '7', 'kills', 10)
+  assert.deepStrictEqual(entries.map(e => [e.name, e.id]), [['jeb_', 'x'], ['Notch', '069a79f444e94726a5befca90e38aaf5']])
+
+  await assert.rejects(call(Servers.getScoreboards, '7', 'a:b', 10))
+
+  // An objective no longer sent is unlisted after the ping expiry.
+  db.sortedSetAdd('mi:server:7:objectives', now - 400 * 24 * HOUR, 'gone')
+  await call(Servers.setScoreboard, '7', [], now)
+  assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:server:7:objectives', 0, -1), ['kills'])
+})
+
+test('stale pings and scoreboard snapshots are removed once', async () => {
+  const now = Date.now()
+  db.setObject(`mi:server:12:ping:${now - 30 * HOUR}`, { tps: 20 })
+  db.setObject(`mi:server:12:ping:${now - HOUR}`, { tps: 20 })
+  db.sortedSetAdd('mi:server:12:objective:kills:timestamps', now, now)
+  db.sortedSetAdd(`mi:server:12:objective:kills:timestamp:${now}`, 1, 'x')
+  db.setObject('mi:server:12:objective:kills', { entriesJSON: '[]' })
+
+  assert.strictEqual(await call(Servers.removeStaleData), 3)
+  assert(!has(`mi:server:12:ping:${now - 30 * HOUR}`) && has(`mi:server:12:ping:${now - HOUR}`))
+  assert.deepStrictEqual(keysOf('mi:server:12:objective'), ['mi:server:12:objective:kills'])
+
+  // Not again.
+  db.setObject(`mi:server:12:ping:${now - 30 * HOUR}`, { tps: 20 })
+  assert.strictEqual(await call(Servers.removeStaleData), 0)
+})

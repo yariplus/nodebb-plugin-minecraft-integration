@@ -50,6 +50,8 @@ For a proxy, `isProxy` is true and `servers` lists the servers behind it as `[{n
 
 The proxies of one network can share a server's API key. Each then sends an `instance` id with its status and joins, and the status shows the players and servers of every instance that sent a status in the last two minutes, each player once. `maxPlayers` is the sum of theirs and the plugins and mods are those of all of them. The MOTD, icon, version, TPS, game type and map are those of one instance, the first by id, so that they don't change with whichever reported last. An instance that shuts down sends the write event `stop` with its `instance`, and stops counting at once. Without an `instance`, a status replaces the one before.
 
+Of each scoreboard objective in `objectives`, only the entries last sent are kept. An objective's `name` may be up to 64 characters without spaces or colons; others are ignored. An objective not sent for a year is forgotten.
+
 A server behind a proxy that shares the proxy's API key sends, each minute, the write event `backendStatus` (or `POST /api/minecraft-integration/sid/backend-status`) with what the proxy can't know:
 
 ```json

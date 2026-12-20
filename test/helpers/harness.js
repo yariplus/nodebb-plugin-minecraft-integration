@@ -32,6 +32,11 @@ module.exports = function () {
     delete: (k, n) => { store.delete(k); done(n) },
     deleteAll: (ks, n) => { ks.forEach(k => store.delete(k)); done(n) },
     expire: (k, t, n) => done(n),
+    // The keys that match a glob with * in it, as NodeBB's scan.
+    scan: (params, n) => {
+      const pattern = new RegExp('^' + params.match.split('*').map(part => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$')
+      done(n, [...store.keys()].filter(k => pattern.test(k) && !(store.get(k) instanceof Map && !store.get(k).size)))
+    },
 
     getObject: (k, n) => done(n, store.has(k) ? { ...store.get(k) } : null),
     getObjects: (ks, n) => done(n, ks.map(k => store.has(k) ? { ...store.get(k) } : null)),
@@ -52,7 +57,7 @@ module.exports = function () {
       if (Array.isArray(v)) v.forEach((x, i) => z.set(String(x), s[i])); else z.set(String(v), s)
       done(n)
     },
-    sortedSetRemove: (k, v, n) => { zset(k).delete(String(v)); done(n) },
+    sortedSetRemove: (k, v, n) => { [].concat(v).forEach(x => zset(k).delete(String(x))); done(n) },
     sortedSetsRemove: (ks, v, n) => { ks.forEach(k => zset(k).delete(String(v))); done(n) },
     sortedSetsRemoveRangeByScore: (ks, min, max, n) => {
       ks.forEach(k => sortedEntries(k).filter(inRange(min, max)).forEach(e => zset(k).delete(e[0])))

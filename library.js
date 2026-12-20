@@ -9,6 +9,8 @@ const Admin = require('./lib/admin')
 const Config = require('./lib/config')
 const { getKey } = require('./lib/utils')
 const Updater = require('./lib/updater')
+const Servers = require('./lib/servers')
+const Logger = require('./lib/logger')
 const Routes = require('./lib/routes')
 
 const fs = require('fs')
@@ -56,6 +58,8 @@ function load (params, next) {
 
     setTimeout(Config.logSettings, 5000)
     setTimeout(Updater.updateServers, 10000)
+    // Once, in the background: data that older versions left behind.
+    setTimeout(() => Servers.removeStaleData(err => err && Logger.error('Stale data could not be removed:', err)), 60000)
 
     next()
   })
