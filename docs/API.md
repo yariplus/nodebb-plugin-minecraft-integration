@@ -124,13 +124,13 @@ These show which forum account belongs to which player, so they need the forum's
 | `/head/:name` | The player's head as a cube, seen from the front right. |
 | `/helmhead/:name` | The same with the hat layer. |
 | `/helmavatar/:name/:size`, `/head/:name/:size`, `/helmhead/:name/:size` | The same, `:size` pixels wide: 16, 24, 32, 48, 64, 128 or 256. Another size gets the next one of these up, or 256 if larger. Without it, the size set in the plugin's settings. |
-| `/avatars` | The stored avatars: `[{name, source, base64}]`. `source` is the avatar source it was fetched from. |
+| `/avatars` | The stored avatars, by name, 50 to a page: `[{name, source, base64}]`. `source` is the avatar source it was fetched from. `?page=2` gives the next page. |
 | `/pocketavatar/:name` | `{base, modified}`: the face drawn from the skin a pocket (Bedrock) server sent for the player, as base64 of a PNG. The default avatar, with `modified` null, if it sent none. |
 | `/pocketavatar/:name/:size` | The same as a PNG image. `:size` is ignored. The default avatar, with `Cache-Control: no-store`, if the server sent no skin. |
 
 The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.
 
-Avatars and skins are stored by the forum, and these routes only read what is stored. The forum's pages and widgets start fetching the avatars of the players they list, from the avatar source they show them from, without waiting for them. An avatar or skin that is not stored yet is answered with the default avatar and `Cache-Control: no-store`, and fetched in the background. Once a stored one is older than the avatar expiry (the `avatarExpiry` setting, in minutes, 60 if unset), it is fetched again in the background, and the stored one is answered until the new one replaces it. A player whose skin cannot be fetched keeps their stored avatar. Avatars and skins that nothing has asked for in 30 days are removed.
+Avatars and skins are stored by the forum, and these routes only read what is stored. The forum's pages and widgets start fetching the avatars of the players they list, from the avatar source they show them from, without waiting for them. An avatar or skin that is not stored yet is answered with the default avatar and `Cache-Control: no-store`, and fetched in the background. Once a stored one is older than the avatar expiry (the `avatarExpiry` setting, in minutes, 60 if unset), it is fetched again in the background, and the stored one is answered until the new one replaces it. A player whose skin cannot be fetched keeps their stored avatar. Avatars and skins that nothing has asked for in 30 days are removed. The forum fetches the avatars and skins of players it doesn't know (ones no server has reported and no one has linked) only a few times a minute, so a name asked for by these routes alone may keep the default avatar for a while.
 
 ## Notifications sent to the game
 

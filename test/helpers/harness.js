@@ -32,6 +32,7 @@ module.exports = function () {
     delete: (k, n) => { store.delete(k); done(n) },
     deleteAll: (ks, n) => { ks.forEach(k => store.delete(k)); done(n) },
     expire: (k, t, n) => done(n),
+    exists: (k, n) => done(n, Array.isArray(k) ? k.map(x => store.has(x)) : store.has(k)),
 
     getObject: (k, n) => done(n, store.has(k) ? { ...store.get(k) } : null),
     getObjects: (ks, n) => done(n, ks.map(k => store.has(k) ? { ...store.get(k) } : null)),
