@@ -142,6 +142,57 @@ test('chat keeps the newest messages that are read', async () => {
   assert.strictEqual(chats[chats.length - 1].message, `m${Chat.MAX_CHATS + 4}`)
 })
 
+test('slugs: one per server, the old one released, none for an empty one', async () => {
+  await call(Servers.setSlug, '1', 'first')
+  await call(Servers.setSlug, '1', 'second')
+  assert.strictEqual(await call(Servers.getSidFromSlug, 'first'), null)
+  assert.strictEqual(await call(Servers.getSlug, '1'), 'second')
+
+  await call(Servers.setSlug, '1', '')
+  assert.strictEqual(await call(Servers.getSlug, '1'), '')
+  assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:servers:slugs', 0, -1), [])
+
+  // Server 0's slug is taken too.
+  await call(Servers.setSlug, '0', 'zero')
+  await assert.rejects(call(Servers.isValidSlug, '1', 'zero'), /already used/)
+  await call(Servers.isValidSlug, '0', 'zero')
+  await call(Servers.isValidSlug, '1', '')
+  await assert.rejects(call(Servers.isValidSlug, '1', 'abc'), /at least 4/)
+})
+
+test('deleting a server removes everything it stored, and nothing of others', async () => {
+  const sid = 11
+  const now = Date.now()
+  db.sortedSetAdd('mi:servers', 1, '11')
+  db.sortedSetAdd('mi:servers', 2, '1')
+  db.setObject(`mi:server:${sid}:config`, { name: 'S', APIKey: 'k' })
+  db.setObject(`mi:server:1:config`, { name: 'Other' })
+  db.setObject(`mi:server:110:config`, { name: 'Other' })
+  await call(Servers.setSlug, sid, 'eleven')
+  await call(Servers.setSlug, 1, 'one!')
+  await call(Servers.setServerStatus, String(sid), { players: '[]', tps: 20 }, now)
+  await call(Servers.setServerPlayers, String(sid), [{ name: 'a', id: '1', playtime: 5 }], now)
+  await call(Servers.setScoreboard, String(sid), [{ name: 'kills', entries: [] }], now)
+  await call(Chat.createChat, String(sid), { type: 'broadcast', message: 'hi' })
+  db.sortedSetAdd(`mi:server:${sid}:ranks`, 1, 'vip')
+  db.sortedSetAdd(`mi:server:${sid}:rank:vip:members`, 0, '1:a')
+  db.sortedSetAdd(`mi:server:${sid}:linked-ranks`, 0, 'vip')
+  db.sortedSetAdd(`mi:server:${sid}:votes`, now, '2026-01-01')
+  db.setObject(`mi:server:${sid}:votes:2026-01-01`, { x: 1 })
+  db.sortedSetAdd(`mi:server:${sid}:latencies`, now, `${now}:5`)
+
+  assert(keysOf(`mi:server:${sid}:`).length > 10)
+
+  await h.call(Servers.deleteServer, { sid: String(sid) })
+
+  assert.deepStrictEqual(keysOf(`mi:server:${sid}:`), [])
+  assert(!has(`mi:server:${sid}`))
+  assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:servers', 0, -1), ['1'])
+  assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:servers:slugs', 0, -1), ['zero', 'one!'])
+  assert.strictEqual(await call(Servers.getSidFromSlug, 'eleven'), null)
+  assert(has('mi:server:1:config') && has('mi:server:110:config'))
+})
+
 test('stale pings and scoreboard snapshots are removed once', async () => {
   const now = Date.now()
   db.setObject(`mi:server:12:ping:${now - 30 * HOUR}`, { tps: 20 })

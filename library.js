@@ -40,29 +40,45 @@ function load (params, next) {
   Config.init()
   Widgets.init(app)
 
-  // Add a default server.
-  db.getObject('mi:server:0:config', (err, config) => {
+  // Add a default server to a forum that has none. One that was deleted is
+  // not added again while other servers exist.
+  db.sortedSetCard('mi:servers', (err, count) => {
     if (err) return next(err)
 
-    config = config || {}
-    config.name = config.name || 'A Minecraft Server'
-    // The default used to be the forum's whole url with a port added, such as
-    // "http://localhost:4567:25565". Replace that too.
-    const badDefault = `${nconf.get('url')}:25565`
-    if (!config.address || config.address === badDefault) config.address = defaultAddress()
-    config.APIKey = config.APIKey || getKey()
-    config.hidePlugins = config.hidePlugins || '0'
+    db.getObject('mi:server:0:config', (err, config) => {
+      if (err) return next(err)
 
-    db.setObject('mi:server:0:config', config)
-    db.sortedSetAdd('mi:servers', Date.now(), '0')
+      const seed = !count
+      if (!seed && !config) return started(next)
 
-    setTimeout(Config.logSettings, 5000)
-    setTimeout(Updater.updateServers, 10000)
-    // Once, in the background: data that older versions left behind.
-    setTimeout(() => Servers.removeStaleData(err => err && Logger.error('Stale data could not be removed:', err)), 60000)
+      const stored = { ...(config || {}) }
+      config = config || {}
+      config.name = config.name || 'A Minecraft Server'
+      // The default used to be the forum's whole url with a port added, such as
+      // "http://localhost:4567:25565". Replace that too.
+      const badDefault = `${nconf.get('url')}:25565`
+      if (!config.address || config.address === badDefault) config.address = defaultAddress()
+      config.APIKey = config.APIKey || getKey()
+      config.hidePlugins = config.hidePlugins || '0'
 
-    next()
+      const changed = Object.keys(config).some(key => config[key] !== stored[key])
+
+      const tasks = []
+      if (changed) tasks.push(db.setObject('mi:server:0:config', config))
+      if (seed) tasks.push(db.sortedSetAdd('mi:servers', Date.now(), '0'))
+
+      Promise.all(tasks).then(() => started(next), next)
+    })
   })
+}
+
+function started (next) {
+  setTimeout(Config.logSettings, 5000)
+  setTimeout(Updater.updateServers, 10000)
+  // Once, in the background: data that older versions left behind.
+  setTimeout(() => Servers.removeStaleData(err => err && Logger.error('Stale data could not be removed:', err)), 60000)
+
+  next()
 }
 
 // Modify Templates
