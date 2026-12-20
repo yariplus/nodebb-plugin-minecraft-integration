@@ -55,3 +55,11 @@ test('broadcasts can be hidden', async () => {
   const widget = await h.call(W.render, { sid: 0, uid: 0, hideBroadcasts: 'on' })
   assert(!widget.chats.some(c => c.isBroadcast))
 })
+
+test('keeps the forum config for links on forums in a sub-folder (#225)', async () => {
+  const widget = await h.call(W.render, { sid: 0, uid: 0, config: { relative_path: '/forum' } })
+  const template = fs.readFileSync(path.join(h.dir, 'public/templates/partials/mi-chat-messages.tpl'), 'utf8')
+  const html = await benchpress.compileRender(template, widget)
+  assert(html.includes('href="/forum/user/web-u"'))
+  assert(html.includes('src="/forum/api/minecraft-integration/sid/0/avatar/Notch/24"'))
+})

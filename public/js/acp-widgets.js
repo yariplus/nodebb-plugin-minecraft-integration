@@ -54,7 +54,7 @@
         }
 
         if ($panel.data('motd') === void 0) {
-          $.get('/api/minecraft-integration/sid/' + $panel.find('[name="sid"]').val() + '?v=' + config['cache-buster'], function (server) {
+          $.get(config.relative_path + '/api/minecraft-integration/sid/' + $panel.find('[name="sid"]').val() + '?v=' + config['cache-buster'], function (server) {
             if (server && server.motd && server.name) {
               $panel.data('motd', server.motd)
               $panel.data('name', server.name)
@@ -79,7 +79,7 @@
           $server = $body.find('[name="sid"]'),
           sid = $server.val($server.val() || '0').val()
 
-        $.get('/api/minecraft-integration/server/' + sid + '?v=' + config['cache-buster'], function (server) {
+        $.get(config.relative_path + '/api/minecraft-integration/server/' + sid + '?v=' + config['cache-buster'], function (server) {
           if (server && server.motd && server.name) {
             $panel.data('motd', server.motd)
             $panel.data('name', server.name)

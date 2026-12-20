@@ -772,7 +772,7 @@ $(() => {
     if (!$avatar.parent().is('a')) {
       socket.emit('plugins.MinecraftIntegration.getUser', {id: $avatar.attr('data-uuid')}, (err, userData) => {
         if (!err && userData && userData.userslug) {
-          $avatar.wrap(`<a href="/user/${userData.userslug}"></a>`)
+          $avatar.wrap(`<a href="${config.relative_path}/user/${encodeURIComponent(userData.userslug)}"></a>`)
         } else {
           $avatar.wrap('<a></a>')
         }
