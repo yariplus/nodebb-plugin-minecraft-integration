@@ -490,11 +490,14 @@ $(() => {
     // Store the widgets on this page. Those of the page before are gone.
     for (const sid in servers) delete servers[sid]
 
-    $('.mi-container').each(function () {
+    // Only the widgets this script knows: a widget with no data yet is a
+    // bare .mi-container without data-widget or data-sid.
+    $('.mi-container[data-widget][data-sid]').each(function () {
       const $this = $(this)
-      const $parent = $this.parent()
       const wid = $this.attr('data-widget')
       const sid = $this.attr('data-sid')
+
+      if (!Object.prototype.hasOwnProperty.call(prepareWidget, wid)) return
 
       servers[sid] = servers[sid] || {}
       servers[sid][wid] = {
@@ -509,7 +512,13 @@ $(() => {
     for (const sid in servers) {
       for (const wid in servers[sid]) {
         log(`Preparing ${wid} for server ${sid}`)
-        prepareWidget[wid](servers[sid][wid])
+        // A widget that fails must not stop the others, nor the handlers
+        // other plugins and the theme bound after this one.
+        try {
+          prepareWidget[wid](servers[sid][wid])
+        } catch (e) {
+          console.error(`[Minecraft Integration] Could not prepare ${wid} for server ${sid}`, e)
+        }
       }
     }
 
