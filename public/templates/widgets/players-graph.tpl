@@ -1,8 +1,8 @@
 <div class="mi-container mi-chart-wrapper" data-widget="mi-players-graph" data-sid="{sid}" data-range="{range}" data-unit="{unit}" data-points="{points}"{{{ if chartColor }}} style="color: {chartColor};"{{{ end }}}>
 	{{{ if ranges.length }}}
-	<div class="mi-chart-ranges btn-group btn-group-sm" role="group" aria-label="[[mi:graph_range]]">
+	<div class="mi-chart-ranges btn-group btn-group-sm" role="group" aria-label="{{tx("mi:graph_range")}}">
 		{{{ each ranges }}}
-		<button type="button" class="btn btn-outline-secondary{{{ if ./selected }}} active{{{ end }}}" data-range="{./minutes}" aria-pressed="{{{ if ./selected }}}true{{{ else }}}false{{{ end }}}">{{{ if ./hours }}}[[mi:graph_range_short_hours, {./hours}]]{{{ else }}}[[mi:graph_range_short_minutes, {./minutes}]]{{{ end }}}</button>
+		<button type="button" class="btn btn-outline-secondary{{{ if ./selected }}} active{{{ end }}}" data-range="{./minutes}" aria-pressed="{{{ if ./selected }}}true{{{ else }}}false{{{ end }}}">{{{ if ./hours }}}{{tx("mi:graph_range_short_hours", ./hours)}}{{{ else }}}{{tx("mi:graph_range_short_minutes", ./minutes)}}{{{ end }}}</button>
 		{{{ end }}}
 	</div>
 	{{{ end }}}

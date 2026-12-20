@@ -333,7 +333,7 @@ $(() => {
     widget.el.find('.has-tooltip').tooltip()
 
     // The lists the widget was rendered with, until a status update arrives.
-    widget.el.find('a[data-popover][data-mi-list]').each((i, icon) => {
+    widget.el.find('[data-popover][data-mi-list]').each((i, icon) => {
       const $icon = $(icon)
       const list = widget.el.find(`template.${$icon.attr('data-mi-list')}`)[0]
       if (list && list.content.querySelector('li')) setListPopover($icon, list.innerHTML.trim(), $icon.attr('data-popover'))
@@ -445,32 +445,19 @@ $(() => {
 
         const id = playerId(this)
 
-        bootbox.confirm({
-          message: `Are you sure you want to unlink player ${id}?`,
-          buttons: {
-            confirm: {
-              label: 'Yes',
-              className: 'btn-success'
-            },
-            cancel: {
-              label: 'No',
-              className: 'btn-danger'
-            }
-          },
-          callback (result) {
-            if (result) {
-              socket.emit('plugins.MinecraftIntegration.unlink', {id}, err => {
-                if (err) {
-                  alertError(err.message)
-                  return log(err.message)
-                }
+        require(['modals'], modals => modals.confirm(`[[mi:account_unlink_confirm, ${id}]]`, result => {
+          if (!result) return
 
-                alertSuccess(`Successfully Unlinked ${id}`)
-                ajaxify.refresh()
-              })
+          socket.emit('plugins.MinecraftIntegration.unlink', {id}, err => {
+            if (err) {
+              alertError(err.message)
+              return log(err.message)
             }
-          },
-        })
+
+            alertSuccess(`[[mi:account_unlinked, ${id}]]`)
+            ajaxify.refresh()
+          })
+        }))
       })
 
       $table.on('click', '.mi-btn-make-player-primary', function (e) {
@@ -490,11 +477,14 @@ $(() => {
     // Store the widgets on this page. Those of the page before are gone.
     for (const sid in servers) delete servers[sid]
 
-    $('.mi-container').each(function () {
+    // Only the widgets this script knows: a widget with no data yet is a
+    // bare .mi-container without data-widget or data-sid.
+    $('.mi-container[data-widget][data-sid]').each(function () {
       const $this = $(this)
-      const $parent = $this.parent()
       const wid = $this.attr('data-widget')
       const sid = $this.attr('data-sid')
+
+      if (!Object.prototype.hasOwnProperty.call(prepareWidget, wid)) return
 
       servers[sid] = servers[sid] || {}
       servers[sid][wid] = {
@@ -509,7 +499,13 @@ $(() => {
     for (const sid in servers) {
       for (const wid in servers[sid]) {
         log(`Preparing ${wid} for server ${sid}`)
-        prepareWidget[wid](servers[sid][wid])
+        // A widget that fails must not stop the others, nor the handlers
+        // other plugins and the theme bound after this one.
+        try {
+          prepareWidget[wid](servers[sid][wid])
+        } catch (e) {
+          console.error(`[Minecraft Integration] Could not prepare ${wid} for server ${sid}`, e)
+        }
       }
     }
 
@@ -619,76 +615,69 @@ $(() => {
       return
     }
 
-    require(['moment'], moment => {
-      // Loop widgets with a current players display.
-      // TODO: Don't select widgets that have avatars turned off.
-      $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
+    // Loop widgets with a current players display.
+    // TODO: Don't select widgets that have avatars turned off.
+    $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
+      // Re-wrap
+      $widget = $($widget)
+
+      // Loop avatars and remove players no longer on the server.
+      $widget.find('.mi-avatar').each((ignored, el) => {
         // Re-wrap
-        $widget = $($widget)
+        const $avatar = $(el)
 
-        // Loop avatars and remove players no longer on the server.
-        $widget.find('.mi-avatar').each((ignored, el) => {
-          // Re-wrap
-          const $avatar = $(el)
-
-          // If the player's online, return.
-          for (var i in data.players) {
-            if (data.players[i].id && data.players[i].name) {
-              if ($avatar.attr('data-uuid') === data.players[i].id) return $avatar.show()
-            }
+        // If the player's online, return.
+        for (var i in data.players) {
+          if (data.players[i].id && data.players[i].name) {
+            if ($avatar.attr('data-uuid') === data.players[i].id) return $avatar.show()
           }
+        }
 
-          $avatar.hide()
+        $avatar.hide()
+      })
+
+      // Add players now on the server.
+      data.players.forEach(player => {
+        let found = false
+
+        $widget.find('.mi-avatar').each(function () {
+          const $avatar = $(this)
+
+          if ($avatar.attr('data-uuid') === player.id) {
+            found = $avatar
+            log(`Found ${player.name}`)
+          }
         })
 
-        // Track number of players left to add.
-        const pendingPlayers = data.players.length
+        if (!found) {
+          app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid: data.sid}, $avatar => {
+            $avatar.hide()
+            $avatar.attr('data-uuid', player.id)
 
-        // Add players now on the server.
-        data.players.forEach(player => {
-          let found = false
+            $avatar.appendTo($widget.find('.mi-avatars'))
 
-          $widget.find('.mi-avatar').each(function () {
-            const $avatar = $(this)
+            // Wrap avatar in profile link if user is registered.
+            wrapAvatar($avatar)
 
-            if ($avatar.attr('data-uuid') === player.id) {
-              found = $avatar
-              log(`Found ${player.name}`)
-            }
-          })
-
-          if (!found) {
-            app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid: data.sid}, $avatar => {
-              $avatar.hide()
-              $avatar.attr('data-uuid', player.id)
-
-              $avatar.appendTo($widget.find('.mi-avatars'))
-
-              // Wrap avatar in profile link if user is registered.
-              wrapAvatar($avatar)
-
-              $avatar.on('load', () => {
-                $avatar.show()
-              })
-
-              $avatar.tooltip()
+            $avatar.on('load', () => {
+              $avatar.show()
             })
-          } else {
-            found.show()
-            setAfk(found, player)
-            // Set avatar borders if complete.
-            // if (!--pendingPlayers) setAvatarBorders($widget)
-          }
-        })
 
-        // Set player count text.
-        $widget.find('.online-players').text(data.players.length)
-
-        if ($widget.attr('data-widget') === 'mi-status') {
-          setListPopover($widget.find('a.fa-plug'), listHTML(data.pluginList, 'table-plugin-list', false), 'plugin-list')
-          setListPopover($widget.find('a.fa-gavel'), listHTML(data.modList, 'table-mod-list', true), 'mod-list')
+            $avatar.tooltip()
+          })
+        } else {
+          found.show()
+          setAfk(found, player)
         }
       })
+
+      // Set player count text.
+      $widget.find('.online-players').text(data.players.length)
+
+      if ($widget.attr('data-widget') === 'mi-status') {
+        setListPopover($widget.find('.mi-plugins-button'), listHTML(data.pluginList, 'table-plugin-list', false), 'mi-plugin-popover')
+        setListPopover($widget.find('.mi-mods-button'), listHTML(data.modList, 'table-mod-list', true), 'mi-mod-popover')
+      }
     })
   }
 
@@ -765,36 +754,12 @@ $(() => {
     })
   }
 
-  // When avatars change, render new effects.
-  function setAvatarBorders ($widget) {
-    const $avatars = $widget.find('.mi-avatar'), $scores = $widget.find('.score')
-
-    if ($avatars.length === 0) return
-    if ($widget.is(':not([data-colors="on"])')) return
-
-    // TODO: Gradient effects.
-    return
-
-    const rainbow = getRainbow($widget, $avatars.length > 1 ? $avatars.length - 1 : $avatars.length)
-
-    if (!rainbow) return
-
-    $avatars.each((i, el) => {
-      $(el).css('border-style', $widget.attr('data-border') || 'none')
-      $(el).css('border-color', `#${rainbow.colourAt(i)}`)
-    })
-
-    $scores.each((i, el) => {
-      $(el).css('color', `#${rainbow.colourAt(i)}`)
-    })
-  }
-
   // Wrap avatar in profile link if user is registered.
   function wrapAvatar ($avatar) {
     if (!$avatar.parent().is('a')) {
       socket.emit('plugins.MinecraftIntegration.getUser', {id: $avatar.attr('data-uuid')}, (err, userData) => {
         if (!err && userData && userData.userslug) {
-          $avatar.wrap(`<a href="/user/${userData.userslug}"></a>`)
+          $avatar.wrap(`<a href="${config.relative_path}/user/${encodeURIComponent(userData.userslug)}"></a>`)
         } else {
           $avatar.wrap('<a></a>')
         }
@@ -836,19 +801,4 @@ $(() => {
     $(this).toggleClass('mi-highlight', on)
     $(this).siblings('.mi-serveraddress').toggleClass('mi-highlight', on)
   })
-
-  function getRainbow ($widget, range, cb) {
-    require(['rainbowvis'], Rainbow => {
-      const rainbow = new Rainbow()
-      let colorStart = $widget.attr('data-color-start') || 'white', colorEnd = $widget.attr('data-color-end') || 'white'
-
-      colorStart = colorStart.slice(0, 1) === '#' ? colorStart.slice(1) : colorStart
-      colorEnd = colorEnd.slice(0, 1) === '#' ? colorEnd.slice(1) : colorStart
-
-      rainbow.setNumberRange(0, range)
-      rainbow.setSpectrum(colorStart, colorEnd)
-
-      cb(rainbow)
-    })
-  }
 })

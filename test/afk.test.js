@@ -32,6 +32,8 @@ test('players the server reports as away are marked afk', async () => {
   assert.deepStrictEqual(afk, { Notch: true, jeb_: false })
 
   // The avatars of away players are dimmed, and their tooltips say so.
+  // NodeBB's tx() translates; here it shows which key it was given.
+  benchpress.registerHelper('tx', key => `[[${key}]]`)
   const partial = fs.readFileSync(path.join(h.dir, 'public/templates/partials/playerAvatars.tpl'), 'utf8')
   const html = await benchpress.compileRender(partial, { players: st.players, sid: '30' })
   assert.match(html, /title="Notch \(\[\[mi:afk\]\]\)"[^>]*class="mi-avatar not-responsive mi-afk"/)
