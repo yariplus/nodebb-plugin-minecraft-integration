@@ -89,3 +89,9 @@ test('players and TPS graphs read the per-minute pings', async () => {
   assert(tps.points.every(p => p[3] === 20))
   assert.strictEqual(tps.unit, 'TPS')
 })
+
+test('a redrawn graph has its table headers translated', async () => {
+  const chart = await h.call(getGraph, { sid: '0', widget: 'mi-ping-graph', range: '60' })
+  assert(chart.table.includes('<th scope="col">Time</th>'))
+  assert(!chart.table.includes('[['))
+})
