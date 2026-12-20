@@ -18,6 +18,7 @@ const Groups = {
   getGroupNameByGroupSlug: async slug => [...groups.keys()].find(name => name.toLowerCase() === slug) || null,
   create: async data => { groups.set(data.name, { data: { ...data }, members: new Set() }) },
   update: async (name, values) => { Object.assign(groups.get(name).data, values) },
+  isMemberOfGroups: async (member, names) => names.map(name => groups.has(name) && groups.get(name).members.has(String(member))),
   isMember: async (uid, name) => groups.has(name) && groups.get(name).members.has(String(uid)),
   getMembers: async name => [...(groups.has(name) ? groups.get(name).members : [])],
   // The forum fires its hooks as it changes a group.
@@ -45,6 +46,11 @@ test.before(async () => {
   db.setObject(`yuuid:${A}`, { name: 'Alice' }); db.setObject(`yuuid:${B}`, { name: 'Bob' })
   // An existing forum group, and one that gives forum powers.
   groups.set('Builder', { data: { description: 'Builds', private: 0 }, members: new Set(['6']) })
+  // A group an admin made that moderates a category.
+  groups.set('Moderators', { data: { description: 'Mods', private: 0 }, members: new Set(['7']) })
+  groups.set('Helpers', { data: { private: 0 }, members: new Set() })
+  groups.set('cid:1:privileges:groups:moderate', { data: {}, members: new Set(['Moderators']) })
+  db.sortedSetAdd('groups:createtime', 1, 'cid:1:privileges:groups:moderate')
   await h.tick()
 })
 
@@ -65,6 +71,21 @@ test('linked ranks make groups, link existing ones, and never forum-power groups
   assert.strictEqual(groups.get('Builder').data.description, 'Builds')
   assert.strictEqual(groups.get('Builder').data.disableJoinRequests, 1)
   assert(!groups.has('administrators'))
+  assert.deepStrictEqual(await read(db.getSortedSetRange, 'mi:server:0:linked-ranks', 0, -1), ['vip', 'builder'])
+})
+
+test('a forum group with privileges is never linked, and is unlinked once it gets them', async () => {
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: [{ name: 'VIP' }, { name: 'builder' }, { name: 'moderators' }, { name: 'helpers' }] })
+
+  assert.strictEqual(groups.get('Moderators').data.private, 0)
+  assert.deepStrictEqual(members('Moderators'), ['7'])
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'moderators'), undefined)
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'helpers'), 'Helpers')
+
+  // An admin gives the linked group a privilege.
+  groups.get('cid:1:privileges:groups:moderate').members.add('Helpers')
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: [{ name: 'VIP' }, { name: 'builder' }, { name: 'helpers' }] })
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'helpers'), undefined)
   assert.deepStrictEqual(await read(db.getSortedSetRange, 'mi:server:0:linked-ranks', 0, -1), ['vip', 'builder'])
 })
 

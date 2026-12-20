@@ -166,7 +166,7 @@ A server that makes players link can let the player play, or stop them, at once.
 
 ## Linked groups
 
-A Minecraft server can link some of its permission groups (ranks) to forum groups of the same names; the server owner chooses which. For a linked rank, the forum makes a group (private, closed to join requests, with the rank's prefix as its badge), or links the forum group already named so. Groups that give forum powers by name, such as `administrators`, `Global Moderators` and `registered-users`, and privilege groups are never linked.
+A Minecraft server can link some of its permission groups (ranks) to forum groups of the same names; the server owner chooses which. For a linked rank, the forum makes a group (private, closed to join requests, with the rank's prefix as its badge), or links the forum group already named so. Groups that give forum powers by name, such as `administrators`, `Global Moderators` and `registered-users`, and privilege groups are never linked. Neither is an existing forum group that holds privileges itself, as a member of a privilege group (it moderates a category, has an `admin:*` privilege, ...); a linked group that is given privileges later is unlinked the next time the server sends `linkedRanks`.
 
 A linked user is in a linked group while one of their players is in that rank on a server that links it, as last reported by `playerRanks` or `/nodebb syncgroups`. When a forum admin puts a linked user in a linked group, or takes them out, the forum sends the socket event `eventSetRank` to every connection of each server that links the rank, once for each of the user's players:
 
