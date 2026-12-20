@@ -27,7 +27,7 @@ A server is named by its id (`sid/0`) or by its slug (`server/survival`). Every 
 | `/sid/:sid/chat/:chats` | The same, limited to the last `:chats` messages. |
 | `/sid/:sid/ranks` | In `data`: the server's permission groups with their members: `[{name, members: [{id, name}], memberCount}]`. Empty until the server has sent them with `/nodebb syncgroups`. Without `/api` in front, this address is a page that lists them. |
 
-One ping is stored per minute.
+One ping is stored per minute, and kept for a day.
 
 ### Status
 
@@ -76,8 +76,10 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 ### Ping
 
 ```json
-{ "timestamp": 1797115920000, "humanTime": "5:52 PM", "tps": 20, "players": [{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch" }] }
+{ "timestamp": 1797115920000, "humanTime": "5:52 PM", "tps": 20, "count": 1, "players": [{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch" }] }
 ```
+
+`count` is how many players were online. For a status from a Server List Ping, `players` is only the sample the server listed. Pings stored before `count` was kept have none.
 
 ### Chat message
 

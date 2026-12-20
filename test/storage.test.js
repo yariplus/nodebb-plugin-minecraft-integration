@@ -1,0 +1,104 @@
+// What the plugin stores, and how long: pings (#199), scoreboards (#200),
+// chat (#201), deleting a server and its slugs (#202), and the graphs'
+// readings (#219).
+const test = require('node:test')
+const assert = require('node:assert')
+const h = require('./helpers/harness')()
+
+const { db, stubs } = h
+stubs['./src/user'] = {
+  getUsersFields: (uids, fields, next) => setImmediate(() => next(null, [])),
+}
+
+const Servers = h.load('lib/servers')
+const Chat = h.load('lib/chat')
+const { GRAPH: PLAYERS } = h.load('lib/widgets/players-graph')
+const { GRAPH: TPS } = h.load('lib/widgets/tps-graph')
+const { drawLineGraph, clearCache } = h.load('lib/widgets/line-graph')
+
+const call = (fn, ...args) => new Promise((resolve, reject) => fn(...args, (err, v) => (err ? reject(err) : resolve(v))))
+const has = key => db.store.has(key) && !(db.store.get(key) instanceof Map && !db.store.get(key).size)
+const keysOf = prefix => [...db.store.keys()].filter(key => key.startsWith(prefix) && has(key))
+
+const MINUTE = 60 * 1000
+const HOUR = 60 * MINUTE
+
+test('pings are kept for a day, and pruned ones lose their hashes', async () => {
+  const now = Math.floor(Date.now() / MINUTE) * MINUTE
+  const stamps = [now - 30 * HOUR, now - 25 * HOUR, now - 23 * HOUR, now - 10 * HOUR, now - MINUTE]
+
+  for (const stamp of stamps) {
+    db.sortedSetAdd('mi:server:3:pings', stamp, stamp)
+    db.setObject(`mi:server:3:ping:${stamp}`, { tps: 20, count: 1 })
+  }
+
+  await call(Servers.setServerStatus, '3', { players: '[]', tps: 20 }, now)
+
+  const kept = await call(db.getSortedSetRange, 'mi:server:3:pings', 0, -1)
+  assert.deepStrictEqual(kept.map(Number), [now - 23 * HOUR, now - 10 * HOUR, now - MINUTE, now])
+  assert(!has(`mi:server:3:ping:${now - 30 * HOUR}`) && !has(`mi:server:3:ping:${now - 25 * HOUR}`))
+  // Ten hours back is more than the 8.8 hours the seconds-for-milliseconds bug kept.
+  assert(has(`mi:server:3:ping:${now - 10 * HOUR}`))
+})
+
+test('each ping stores its player count, from the list or a Server List Ping', async () => {
+  const now = Math.floor(Date.now() / MINUTE) * MINUTE
+
+  await call(Servers.setServerStatus, '4', { players: JSON.stringify([{ name: 'a', id: '1' }, { name: 'b', id: '2' }]), tps: 19.5 }, now - MINUTE)
+  await call(Servers.setServerStatus, '4', { players: JSON.stringify([{ name: 'a', id: '1' }]), onlinePlayers: 40, source: 'ping', tps: 0 }, now)
+
+  assert.strictEqual(db.store.get(`mi:server:4:ping:${now - MINUTE}`).count, 2)
+  assert.strictEqual(db.store.get(`mi:server:4:ping:${now}`).count, 40)
+})
+
+test('the graphs read only the count and TPS, and count older pings from their players', async () => {
+  const now = Math.floor(Date.now() / MINUTE) * MINUTE
+
+  // Stored before the count was: counted from the players.
+  db.sortedSetAdd('mi:server:5:pings', now - 2 * MINUTE, now - 2 * MINUTE)
+  db.setObject(`mi:server:5:ping:${now - 2 * MINUTE}`, { tps: '18', players: JSON.stringify([{ id: '1' }, { id: '2' }, { id: '3' }]) })
+  db.sortedSetAdd('mi:server:5:pings', now - MINUTE, now - MINUTE)
+  db.setObject(`mi:server:5:ping:${now - MINUTE}`, { tps: '500', count: '7', players: 'not read' })
+  // Expired: its stamp is still listed.
+  db.sortedSetAdd('mi:server:5:pings', now, now)
+  // Out of the range.
+  db.sortedSetAdd('mi:server:5:pings', now - 2 * HOUR, now - 2 * HOUR)
+  db.setObject(`mi:server:5:ping:${now - 2 * HOUR}`, { tps: '20', count: '1' })
+
+  const fields = []
+  const getObjectsFields = db.getObjectsFields
+  db.getObjectsFields = (keys, f, n) => { fields.push(f); return getObjectsFields(keys, f, n) }
+  const readings = await call(Servers.getServerPingReadings, '5', now - HOUR)
+  db.getObjectsFields = getObjectsFields
+
+  assert.deepStrictEqual(readings.map(r => [r.timestamp, r.count, r.tps]), [[now - 2 * MINUTE, 3, 18], [now - MINUTE, 7, 0]])
+  // The players are read only for the ping without a count.
+  assert.deepStrictEqual(fields, [['tps', 'count'], ['players']])
+})
+
+test('charts are cached until a new reading comes', async () => {
+  clearCache()
+  const now = Math.floor(Date.now() / MINUTE) * MINUTE
+
+  await call(Servers.setServerStatus, '6', { players: JSON.stringify([{ name: 'a', id: '1' }]), tps: 20 }, now - MINUTE)
+
+  let reads = 0
+  const getObjectsFields = db.getObjectsFields
+  db.getObjectsFields = (...args) => { reads++; return getObjectsFields(...args) }
+
+  const first = await call(drawLineGraph, 6, 60, PLAYERS)
+  const again = await call(drawLineGraph, 6, 60, PLAYERS)
+  assert.strictEqual(reads, 1)
+  assert.deepStrictEqual(again, first)
+
+  // Another graph or range is drawn on its own.
+  await call(drawLineGraph, 6, 60, TPS)
+  await call(drawLineGraph, 6, 30, PLAYERS)
+  assert.strictEqual(reads, 3)
+
+  await call(Servers.setServerStatus, '6', { players: JSON.stringify([{ name: 'a', id: '1' }, { name: 'b', id: '2' }]), tps: 20 }, now)
+  const newer = await call(drawLineGraph, 6, 60, PLAYERS)
+  assert.strictEqual(reads, 4)
+  assert.deepStrictEqual(newer.points.map(p => p[3]), [1, 2])
+  db.getObjectsFields = getObjectsFields
+})
