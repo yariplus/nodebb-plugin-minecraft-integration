@@ -4,8 +4,8 @@
   </div>
   <!-- IF user.hasplayers -->
   <div class="input-group input-group-sm">
-    <input type="text" class="form-control" placeholder="[[mi:chat_placeholder]]" aria-label="[[mi:chat_placeholder]]" maxlength="256">
-    <button class="btn btn-success" type="button">[[mi:send]]</button>
+    <input type="text" class="form-control" placeholder="{{tx("mi:chat_placeholder")}}" aria-label="{{tx("mi:chat_placeholder")}}" maxlength="256">
+    <button class="btn btn-success" type="button">{{tx("mi:send")}}</button>
   </div>
   <!-- ENDIF user.hasplayers -->
 </div>
