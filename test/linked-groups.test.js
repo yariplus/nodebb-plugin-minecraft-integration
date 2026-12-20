@@ -161,6 +161,18 @@ test('syncing every member catches up players who are offline', async () => {
   assert(!members('VIP').includes('5'))
 })
 
+test('a rank with too many members to keep them all only adds players', async () => {
+  await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: ['vip'] })
+  assert(members('VIP').includes('5'))
+
+  // Alice is not among the members kept.
+  await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, truncated: true, members: [] }])
+  assert(members('VIP').includes('5'))
+
+  await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, members: [] }])
+  assert(!members('VIP').includes('5'))
+})
+
 test('unlinking every player takes the user out of linked groups', async () => {
   await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: ['Builder'] })
   assert(members('Builder').includes('5'))
