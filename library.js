@@ -31,8 +31,6 @@ function defaultAddress () {
 function load (params, next) {
   const { app, middleware, router } = params
 
-  app.set('json spaces', 4)
-
   Routes(app, middleware, router)
   Admin.init()
   Config.init()
@@ -55,7 +53,8 @@ function load (params, next) {
     db.sortedSetAdd('mi:servers', Date.now(), '0')
 
     setTimeout(Config.logSettings, 5000)
-    setTimeout(Updater.updateServers, 10000)
+    // Only the process that runs the forum's jobs updates the servers.
+    if (nconf.get('runJobs')) setTimeout(Updater.updateServers, 10000)
 
     next()
   })
