@@ -9,7 +9,7 @@ const { player } = h.load('lib/controllers/controllers-players')
 
 const fetched = []
 global.fetch = async url => {
-  fetched.push(url)
+  fetched.push(String(url))
   return { status: 404, text: async () => '', arrayBuffer: async () => new ArrayBuffer(0), headers: { get: () => null }, body: null }
 }
 
