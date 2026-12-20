@@ -87,6 +87,8 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 { "date": 1796966597294, "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "message": "hello" }
 ```
 
+`date` is the time in milliseconds the server sent with the message, or the time the forum received it when the server sent none or one more than a day from the forum's clock.
+
 ## Players
 
 Player ids are Minecraft UUIDs without dashes. A Bedrock player who joins through Geyser and Floodgate has the id Floodgate gives them, which starts with sixteen zeros, and a name that usually starts with `.`; the forum takes their joins and quits without looking them up at Mojang.
