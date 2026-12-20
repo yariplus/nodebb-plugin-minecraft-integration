@@ -117,6 +117,16 @@ module.exports = function () {
       server: { emit: (ev, d) => emitted.push({ room: '*', ev, d }) },
     },
     './src/socket.io/plugins': {},
+    // Every signed-in user has every global privilege, unless a test changes
+    // privileges.denied (a set of uids) or replaces this stub.
+    './src/privileges': {
+      denied: new Set(),
+      given: [],
+      global: {
+        can: async (privilege, uid) => !stubs['./src/privileges'].denied.has(parseInt(uid, 10)),
+        give: async (privileges, group) => { stubs['./src/privileges'].given.push({ privileges, group }) },
+      },
+    },
     './src/settings': function () { this.get = () => undefined; this.sync = f => f && f() },
     './src/translator': {
       translate: (text, lang, next) => {

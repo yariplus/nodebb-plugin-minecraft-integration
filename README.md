@@ -161,7 +161,7 @@ The top players for a scoreboard objective the server sends.
 
 ### Chat
 
-The in-game chat, with server broadcasts. Signed-in users can send messages to the game from the forum. **Web Chat Delay** in the **Settings** tab limits how often they can send. The forum keeps the newest 200 messages of each server.
+The in-game chat, with server broadcasts. Users with a linked player and the **Send Minecraft web chat** privilege can send messages to the game from the forum. The privilege is in the ACP under **Manage > Privileges**, with the other global privileges. When the plugin first starts it is given to verified users (users with a confirmed email) and global moderators; administrators always have it. Banned and muted users can't send web chat. **Web Chat Delay** in the **Settings** tab limits how often they can send. The forum keeps the newest 200 messages of each server.
 
 ![Chat widget](screenshots/widget-chat.png)
 
