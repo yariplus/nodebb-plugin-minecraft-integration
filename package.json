@@ -22,7 +22,7 @@
     "url": "https://github.com/yariplus/nodebb-plugin-minecraft-integration/issues"
   },
   "scripts": {
-    "lint": "eslint library.js lib test",
+    "lint": "eslint library.js lib test public/js",
     "test": "node --test \"test/*.test.js\""
   },
   "readme": "",

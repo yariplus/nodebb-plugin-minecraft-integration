@@ -216,7 +216,7 @@ The latency graph's readings are how long the server took to answer the forum's 
 
 ## Write API
 
-The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. They don't take a forum session, a NodeBB API token or a CSRF token, only the key, and are turned away for a banned IP but not in maintenance mode. A missing or wrong key is answered with status 401, a write that fails with status 400, and a database error while checking the key with status 500, all as `{error}`. A key just set in the ACP may take up to five seconds to work. A write always goes to the server the key belongs to.
+The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. They don't take a forum session, a NodeBB API token or a CSRF token, only the key, and are turned away for a banned IP but not in maintenance mode. A missing or wrong key, or the key of a server turned off with **Disable Server**, is answered with status 401, a write that fails with status 400, and a database error while checking the key with status 500, all as `{error}`. A key just set in the ACP may take up to five seconds to work. A write always goes to the server the key belongs to.
 
 ## Placeholders
 
