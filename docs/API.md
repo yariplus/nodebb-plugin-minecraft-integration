@@ -50,6 +50,8 @@ For a proxy, `isProxy` is true and `servers` lists the servers behind it as `[{n
 
 The proxies of one network can share a server's API key. Each then sends an `instance` id with its status and joins, and the status shows the players and servers of every instance that sent a status in the last two minutes, each player once. `maxPlayers` is the sum of theirs and the plugins and mods are those of all of them. The MOTD, icon, version, TPS, game type and map are those of one instance, the first by id, so that they don't change with whichever reported last. An instance that shuts down sends the write event `stop` with its `instance`, and stops counting at once. Without an `instance`, a status replaces the one before.
 
+A server that shuts down can name the players who were online in its `stop`, as `players`, a list of up to 1000 player ids (with or without dashes) or `{id, name}`, instead of sending a `quit` for each: they are taken off the server's players at once, and the forum's pages are told they quit. A standalone server can send `stop` with `players` and no `instance`.
+
 A server behind a proxy that shares the proxy's API key sends, each minute, the write event `backendStatus` (or `POST /api/minecraft-integration/sid/backend-status`) with what the proxy can't know:
 
 ```json

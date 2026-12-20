@@ -111,3 +111,25 @@ test('a Bedrock player of Floodgate joins and quits without a Mojang profile', a
   await assert.rejects(h.call(C.join, { sid: '2', id: '069a79f444e94726a5befca90e38aaf5', name: 'Notch', displayName: 'Notch' }))
   await assert.rejects(h.call(C.join, { sid: '2', id: 5, name: 'Notch', displayName: 'Notch' }), /join\(\)/)
 })
+
+test('a stop can name the players who quit with the server', async () => {
+  await h.call(C.status, { sid: '3', timestamp: Date.now(), players: [{ ...NOTCH }, { ...JEB }, { ...BEDROCK }], plugins: [], mods: [] })
+  await h.call(C.ping, { sid: '3' })
+  assert.deepStrictEqual(await names('3'), ['.Steve', 'Notch', 'jeb_'])
+
+  emitted.length = 0
+  // Ids with or without dashes, or {id, name}.
+  await h.call(C.stop, { sid: '3', players: [NOTCH.id, { id: BEDROCK_ID, name: '.Steve' }, null, 7] })
+  assert.deepStrictEqual(await names('3'), ['jeb_'])
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'mi.PlayerQuit').map(e => e.d.player.name).sort(), ['.Steve', 'Notch'])
+  assert(emitted.some(e => e.ev === 'mi.status'))
+
+  // With an instance, as a proxy of a network sends it.
+  await h.call(C.status, { sid: '3', instance: 'proxy-a', timestamp: Date.now(), players: [{ ...JEB }], plugins: [], mods: [], servers: [] })
+  await h.call(C.stop, { sid: '3', instance: 'proxy-a', players: [JEB.id] })
+  assert.deepStrictEqual(await names('3'), [])
+
+  await assert.rejects(h.call(C.stop, { sid: '3' }))
+  await assert.rejects(h.call(C.stop, { sid: '3', players: new Array(1001).fill(NOTCH.id) }))
+  assert.deepStrictEqual(rejections, [])
+})
