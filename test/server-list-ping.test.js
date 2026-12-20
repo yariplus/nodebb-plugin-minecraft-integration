@@ -109,3 +109,84 @@ test('a connected server is pinged for latency only', async () => {
 function zsetSize (key) {
   return db.store.has(key) ? db.store.get(key).size : 0
 }
+
+// #197: replies that are not a server's. Each server sends its bytes once
+// the client has sent the handshake and status request.
+const net = require('net')
+
+function rawServer (reply) {
+  const sockets = new Set()
+  const srv = net.createServer(socket => {
+    sockets.add(socket)
+    socket.on('error', () => {})
+    socket.once('data', () => reply(socket))
+  })
+  return new Promise(resolve => srv.listen(0, '127.0.0.1', () => resolve({
+    address: `127.0.0.1:${srv.address().port}`,
+    close: () => new Promise(resolve => { sockets.forEach(s => s.destroy()); srv.close(resolve) }),
+  })))
+}
+
+const statusPacket = json => {
+  const text = Buffer.from(json, 'utf8')
+  const body = Buffer.concat([SLP.writeVarInt(0x00), SLP.writeVarInt(text.length), text])
+  return Buffer.concat([SLP.writeVarInt(body.length), body])
+}
+
+const STATUS = JSON.stringify({ version: { name: 'Raw' }, players: { max: 1, online: 0 }, description: 'raw' })
+
+const pingRaw = async (reply, within = 3000) => {
+  const srv = await rawServer(reply)
+  const started = Date.now()
+  try {
+    const result = await ping(srv.address)
+    assert(Date.now() - started < within, `took ${Date.now() - started} ms`)
+    return result
+  } finally {
+    await srv.close()
+  }
+}
+
+test('a packet size that decodes as negative ends the ping instead of hanging', async () => {
+  const { err, response } = await pingRaw(socket => socket.write(Buffer.concat([statusPacket(STATUS), Buffer.from([0xfb, 0xff, 0xff, 0xff, 0x0f, 0x05])])))
+  assert.ifError(err)
+  assert.strictEqual(response.version.name, 'Raw')
+})
+
+test('a VarInt too long, a size of zero or one too large fails at once', async () => {
+  assert.throws(() => SLP.readVarInt(Buffer.from([0xff, 0xff, 0xff, 0xff, 0x7f]), 0))
+  assert((await pingRaw(socket => socket.write(Buffer.from([0x00, 0x00])))).err)
+  assert((await pingRaw(socket => socket.write(SLP.writeVarInt(64 * 1024 * 1024)))).err)
+})
+
+test('a reply that never ends is cut off', async () => {
+  // A size within the limit, then more bytes than it, without end.
+  const { err } = await pingRaw(socket => {
+    socket.write(SLP.writeVarInt(1000000))
+    const junk = Buffer.alloc(64 * 1024, 0x41)
+    const send = () => { if (!socket.destroyed && socket.write(junk)) setImmediate(send) }
+    socket.on('drain', send)
+    send()
+  })
+  assert(err)
+})
+
+test('a status that is not an object is an error', async () => {
+  assert((await pingRaw(socket => socket.write(statusPacket('null')))).err)
+  assert((await pingRaw(socket => socket.write(statusPacket('[1]')))).err)
+})
+
+test('a deeply nested description is read to a limit, without throwing', async () => {
+  const depth = 20000
+  const description = '{"text":"a","extra":['.repeat(depth) + '"x"' + ']}'.repeat(depth)
+  const { err, response } = await pingRaw(socket => socket.write(statusPacket(`{"version":{"name":"Deep"},"description":${description}}`)))
+  assert.ifError(err)
+
+  const parsed = SLP.toStatus(response)
+  assert.strictEqual(parsed.version, 'Deep')
+  assert(parsed.motd.startsWith('a') && parsed.motd.length < 1000)
+
+  // Odd responses give an empty status, not an error.
+  assert.strictEqual(SLP.toStatus(null).motd, '')
+  assert.strictEqual(SLP.toStatus({ players: 'x', description: { color: '__proto__', text: 'hi' } }).motd, 'hi')
+})

@@ -14,6 +14,7 @@ stubs['./src/user'] = {
 
 const C = h.load('lib/controllers/controllers-chat')
 const W = h.load('lib/widgets/chat')
+const { getChats } = h.load('lib/chat')
 
 test('stores player, broadcast and web chat, and formats it safely', async () => {
   // Messages stored before chat had types: one from the web, one from a player.
@@ -54,4 +55,31 @@ test('stores player, broadcast and web chat, and formats it safely', async () =>
 test('broadcasts can be hidden', async () => {
   const widget = await h.call(W.render, { sid: 0, uid: 0, hideBroadcasts: 'on' })
   assert(!widget.chats.some(c => c.isBroadcast))
+})
+
+// #196: a date out of range is replaced when it comes, and one stored before
+// that check is shown without a time.
+test('a chat with a date out of range is stored with the forum\'s time', async () => {
+  const before = Date.now()
+  await h.call(C.playerChat, { sid: 1, id: '069a', name: 'Notch', message: 'far future', date: 99999999999999999 })
+  await h.call(C.playerChat, { sid: 1, id: '069a', name: 'Notch', message: 'nanoseconds', date: before * 1e6 })
+  await h.call(C.playerChat, { sid: 1, id: '069a', name: 'Notch', message: 'not a number', date: 'soon' })
+  await h.call(C.playerChat, { sid: 1, id: '069a', name: 'Notch', message: 'a little off', date: before - 60000 })
+
+  const { chats } = await h.call((d, n) => getChats(1, 10, n))
+  const dates = Object.fromEntries(chats.map(c => [c.message, c.date]))
+  for (const message of ['far future', 'nanoseconds', 'not a number']) assert(dates[message] >= before && dates[message] <= Date.now(), message)
+  assert.strictEqual(dates['a little off'], before - 60000)
+})
+
+test('a stored chat with a date out of range does not stop the chat', async () => {
+  db.setObject('mi:server:2:chat:n1', { type: 'player', id: '069a', name: 'Notch', message: 'bad date', date: '99999999999999999' })
+  db.sortedSetAdd('mi:server:2:chat', 1, 'n1')
+  await h.tick()
+
+  const { chats } = await h.call((d, n) => getChats(2, 10, n))
+  assert.strictEqual(chats[0].time, '')
+
+  const widget = await h.call(W.render, { sid: 2, uid: 0 })
+  assert.strictEqual(widget.chats.length, 1)
 })

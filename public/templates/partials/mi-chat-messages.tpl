@@ -9,7 +9,7 @@
   {{{ end }}}
   <div class="mi-chat-body flex-grow-1 text-break">
     {{{ if ./name }}}<strong class="mi-chat-name">{{{ if ./isWeb }}}{{{ if ./user }}}<a href="{config.relative_path}/user/{./user.userslug}">{./name}</a>{{{ else }}}{./name}{{{ end }}}{{{ else }}}{./name}{{{ end }}}</strong>{{{ if ./isWeb }}} <i class="fa fa-globe text-secondary" title="[[mi:chat_from_web]]"></i>{{{ end }}}{{{ end }}}
-    {{{ if showTimes }}}<span class="mi-chat-time text-secondary small timeago" title="{./time}"></span>{{{ end }}}
+    {{{ if showTimes }}}{{{ if ./time }}}<span class="mi-chat-time text-secondary small timeago" title="{./time}"></span>{{{ end }}}{{{ end }}}
     <div class="mi-chat-text">{{./html}}</div>
   </div>
 </div>

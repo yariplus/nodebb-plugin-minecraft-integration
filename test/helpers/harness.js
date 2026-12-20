@@ -52,7 +52,7 @@ module.exports = function () {
       if (Array.isArray(v)) v.forEach((x, i) => z.set(String(x), s[i])); else z.set(String(v), s)
       done(n)
     },
-    sortedSetRemove: (k, v, n) => { zset(k).delete(String(v)); done(n) },
+    sortedSetRemove: (k, v, n) => { (Array.isArray(v) ? v : [v]).forEach(x => zset(k).delete(String(x))); done(n) },
     sortedSetsRemove: (ks, v, n) => { ks.forEach(k => zset(k).delete(String(v))); done(n) },
     sortedSetsRemoveRangeByScore: (ks, min, max, n) => {
       ks.forEach(k => sortedEntries(k).filter(inRange(min, max)).forEach(e => zset(k).delete(e[0])))
