@@ -1,4 +1,4 @@
-/* globals app, ajaxify, config, requirejs, socket, $ */
+/* globals app, config, socket, bootbox, $ */
 
 define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function (translator, alerts) {
   var miACP = {}
@@ -276,6 +276,7 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
 
     function regenKey ($input, noSelect) {
       socket.emit('plugins.MinecraftIntegration.getKey', { }, function (err, data) {
+        if (err || !data || !data.key) return alerts.error(err || 'Could not make a new key.')
         $input.val(data.key)
         if (noSelect) return
         $input.select()
@@ -380,8 +381,6 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
             socket.emit('admin.settings.resetMinecraftIntegration')
           }
         })
-      }).on('click', '.mia-toggle-activation', function (e) {
-        toggleServer($(e.target).closest('tr').data('server-num'))
       })
 
       // Avatars

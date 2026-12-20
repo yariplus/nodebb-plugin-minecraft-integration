@@ -22,6 +22,15 @@ module.exports = function () {
   const zset = k => { if (!store.has(k)) store.set(k, new Map()); return store.get(k) }
   const sortedEntries = k => [...zset(k).entries()].sort((x, y) => x[1] - y[1])
   const inRange = (min, max) => e => (min === '-inf' || e[1] >= min) && (max === '+inf' || e[1] <= max)
+  // As NodeBB's ranges: start and stop are indexes, both included, and a
+  // negative one counts from the end. ByScore ranges take a start and a
+  // count, -1 for all.
+  const range = (list, start, stop) => {
+    const from = start < 0 ? Math.max(list.length + start, 0) : start
+    const to = stop < 0 ? list.length + stop : stop
+    return list.slice(from, to + 1)
+  }
+  const page = (list, start, count) => list.slice(start, count < 0 ? undefined : start + count)
   const done = (next, v) => setImmediate(() => next && (v === undefined ? next(null) : next(null, v)))
 
   // The callback forms of the database calls the plugin makes.
@@ -62,10 +71,10 @@ module.exports = function () {
     sortedSetScores: (k, vs, n) => done(n, vs.map(v => zset(k).has(String(v)) ? zset(k).get(String(v)) : null)),
     sortedSetCard: (k, n) => done(n, zset(k).size),
     isSortedSetMember: (k, v, n) => done(n, zset(k).has(String(v))),
-    getSortedSetRange: (k, a, b, n) => done(n, sortedEntries(k).map(e => e[0])),
-    getSortedSetRevRange: (k, a, b, n) => done(n, sortedEntries(k).reverse().map(e => e[0]).slice(a, b < 0 ? undefined : b + 1)),
-    getSortedSetRangeByScore: (k, a, b, min, max, n) => done(n, sortedEntries(k).filter(inRange(min, max)).map(e => e[0])),
-    getSortedSetRevRangeByScore: (k, a, b, max, min, n) => done(n, sortedEntries(k).filter(inRange(min, max)).reverse().map(e => e[0])),
+    getSortedSetRange: (k, a, b, n) => done(n, range(sortedEntries(k).map(e => e[0]), a, b)),
+    getSortedSetRevRange: (k, a, b, n) => done(n, range(sortedEntries(k).reverse().map(e => e[0]), a, b)),
+    getSortedSetRangeByScore: (k, a, b, min, max, n) => done(n, page(sortedEntries(k).filter(inRange(min, max)).map(e => e[0]), a, b)),
+    getSortedSetRevRangeByScore: (k, a, b, max, min, n) => done(n, page(sortedEntries(k).filter(inRange(min, max)).reverse().map(e => e[0]), a, b)),
 
     setAdd: (k, v, n) => { if (!store.has(k)) store.set(k, new Set()); store.get(k).add(String(v)); done(n) },
     isSetMember: (k, v, n) => done(n, store.has(k) && store.get(k).has(String(v))),
