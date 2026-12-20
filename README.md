@@ -111,7 +111,7 @@ They also work in posts: `%mi:name%` shows a value from server 0, and `%mi:1:nam
 
 Every widget has a server picker, an option to show the widget even when there's no data yet, and a preview in the widget editor. Text colours can be set per widget, or for every widget at once in the **Settings** tab.
 
-The graphs are drawn on the forum as SVG, so they appear with the page. They animate in when first shown, unless the reader has turned on reduced motion. Line graphs update every minute, show a reading's time and value on hover or with the arrow keys, and can have buttons to change the time shown (**Let readers change the time shown**).
+The graphs are drawn on the forum as SVG, so they appear with the page. They animate in when first shown, unless the visitor has turned on reduced motion. Line graphs update every minute, show a reading's time and value on hover or with the arrow keys, and can have buttons to change the time shown (**Let visitors change the time range**).
 
 ### Server Status
 

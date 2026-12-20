@@ -443,7 +443,7 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       $tabUsers.on('click', '.mi-btn-delete-user', function (e) {
         var $this = $(this).closest('tr')
 
-        bootbox.confirm('Unlink all of this user\'s players? The forum account stays.', function (result) {
+        bootbox.confirm('Unlink all of this user\'s players? Their forum account won\'t be deleted.', function (result) {
           if (!result) return
 
           socket.emit('admin.MinecraftIntegration.deleteUser', {uid: $this.attr('data-uid')}, function (err) {
