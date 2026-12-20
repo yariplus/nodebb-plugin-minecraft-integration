@@ -33,7 +33,9 @@ let caller = { uid: 1 }
 stubs['./src/slugify'] = name => String(name).toLowerCase()
 
 const LG = h.load('lib/linked-groups')
-const { serverRoom: room } = h.load('lib/middleware')
+const { serverRoom } = h.load('lib/middleware')
+// A server's connections joined its room with its API key.
+const room = sid => serverRoom(sid, `key${sid}`)
 hooks = { join: LG.onGroupJoin, leave: LG.onGroupLeave }
 
 const A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
@@ -43,6 +45,7 @@ const members = name => [...(groups.get(name) || { members: [] }).members]
 
 test.before(async () => {
   db.sortedSetAdd('mi:servers', 0, '0'); db.sortedSetAdd('mi:servers', 1, '1')
+  db.setObject('mi:server:0:config', { name: 'A', APIKey: 'key0' }); db.setObject('mi:server:1:config', { name: 'B', APIKey: 'key1' })
   // uid 5 has players A and B; uid 6 has none.
   db.sortedSetAdd('uid:5:yuuids', 1, A); db.sortedSetAdd('uid:5:yuuids', 2, B)
   db.sortedSetAdd(`yuuid:${A}:uids`, 1, '5'); db.sortedSetAdd(`yuuid:${B}:uids`, 1, '5')

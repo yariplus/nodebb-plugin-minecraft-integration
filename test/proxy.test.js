@@ -166,16 +166,16 @@ test('every connection writing for a server gets what the forum sends it', async
 
   const a = fakeSocket(); const b = fakeSocket()
   await write(a, 'key20'); await write(b, 'key20')
-  assert.deepStrictEqual([...a.rooms, ...b.rooms], [room(20), room(20)])
+  assert.deepStrictEqual([...a.rooms, ...b.rooms], [room(20, 'key20'), room(20, 'key20')])
 
   // A connection that writes for another server leaves the first one's room.
   await write(b, 'key21')
-  assert.deepStrictEqual([...b.rooms], [room(21)])
+  assert.deepStrictEqual([...b.rooms], [room(21, 'key21')])
 
   h.emitted.length = 0
   Sockets.sendWebChatToServer({ sid: '20', chat: { name: 'web', message: 'hi' } })
   await h.tick()
-  assert.deepStrictEqual(h.emitted.map(e => [e.room, e.ev]), [[room(20), 'eventWebChat']])
+  assert.deepStrictEqual(h.emitted.map(e => [e.room, e.ev]), [[room(20, 'key20'), 'eventWebChat']])
 })
 
 test('a server\'s room can\'t be named by someone without the forum\'s secret', () => {
@@ -245,4 +245,38 @@ test('the MOTD, icon and version come from one proxy, and the plugins of all', a
   assert.deepStrictEqual(await shown(), ['A motd', 'Velocity', icon('proxy-a')])
 
   assert.deepStrictEqual(await plugins(), ['LuckPerms', 'NodeBBIntegration'])
+})
+
+test('connections that joined with an old API key get nothing once the key changes, or the server is turned off', async () => {
+  const M = h.load('lib/middleware')
+  const Sockets = h.load('lib/sockets')
+  db.sortedSetAdd('mi:servers', 22, '22'); db.setObject('mi:server:22:config', { name: 'Leaky', address: 'x', APIKey: 'old-key-22' })
+  h.load('lib/servers').resetKeyIndex()
+
+  const rooms = new Set()
+  const socket = { rooms, handshake: { address: '127.0.0.1' }, join: r => rooms.add(r), leave: r => rooms.delete(r) }
+  await new Promise((resolve, reject) => M.writeSocket.call({ method: (d, n) => n() }, socket, { key: 'old-key-22' }, err => (err ? reject(err) : resolve())))
+  const joined = [...rooms][0]
+
+  const sentTo = async () => {
+    h.emitted.length = 0
+    Sockets.sendWebChatToServer({ sid: '22', chat: { name: 'web', message: 'hi' } })
+    await h.tick()
+    return h.emitted.filter(e => e.ev === 'eventWebChat').map(e => e.room)
+  }
+
+  assert.deepStrictEqual(await sentTo(), [joined])
+
+  // The admin gives the server a new key: the room of the old one is left alone.
+  db.setObject('mi:server:22:config', { APIKey: 'new-key-22' })
+  const now = await sentTo()
+  assert.strictEqual(now.length, 1)
+  assert.notStrictEqual(now[0], joined)
+  assert.strictEqual(now[0], M.serverRoom('22', 'new-key-22'))
+
+  // Turned off, or without a key: nothing is sent.
+  db.setObject('mi:server:22:config', { disable: 1 })
+  assert.deepStrictEqual(await sentTo(), [])
+  db.setObject('mi:server:22:config', { disable: 0, APIKey: '' })
+  assert.deepStrictEqual(await sentTo(), [])
 })

@@ -23,7 +23,7 @@ A server is named by its id (`sid/0`) or by its slug (`server/survival`). Every 
 | `/servers` | In `data`: the ids of all servers, such as `["0", "1"]`. |
 | `/sid/:sid` or `/sid/:sid/status` | In `data`: the server's current status, see below. Without `/api` in front, this address is the server's page. An unknown server gives a 404. |
 | `/sid/:sid/pings` | In `data`: the last 30 stored pings, newest first. |
-| `/sid/:sid/pings/:last` | In `data`: the last `:last` stored pings, at most 1440. |
+| `/sid/:sid/pings/:last` | In `data`: the last `:last` stored pings, at most 1440. Only the newest 30 list their players, see below. |
 | `/sid/:sid/plugins` | In `data`: the server's plugin list, unless the server is set to hide it. |
 | `/sid/:sid/chat` | The data of the server's chat page, not wrapped in `data`: `{sid, chats, title, height, showAvatars, showTimes, showBroadcasts, user}`, with the last 50 messages in `chats`. Without `/api` in front, this address is the chat page. An unknown server gives a 404. |
 | `/sid/:sid/chat/:chats` | In `data`: `{sid, chats}`, the last `:chats` stored messages, at most 200. The newest 200 messages are kept. |
@@ -87,7 +87,7 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 { "timestamp": 1797115920000, "humanTime": "5:52 PM", "tps": 20, "count": 1, "players": [{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch" }] }
 ```
 
-`count` is how many players were online. For a status from a Server List Ping, `players` is only the sample the server listed. Pings stored before `count` was kept have none.
+`count` is how many players were online. For a status from a Server List Ping, `players` is only the sample the server listed. Only the newest 30 pings of a reply have `players`, and only while the reply lists at most 10,000 players in all; the others have the count only.
 
 ### Chat message
 
