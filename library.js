@@ -33,8 +33,6 @@ function defaultAddress () {
 function load (params, next) {
   const { app, middleware, router } = params
 
-  app.set('json spaces', 4)
-
   Routes(app, middleware, router)
   Admin.init()
   Config.init()
@@ -74,9 +72,12 @@ function load (params, next) {
 
 function started (next) {
   setTimeout(Config.logSettings, 5000)
-  setTimeout(Updater.updateServers, 10000)
-  // Once, in the background: data that older versions left behind.
-  setTimeout(() => Servers.removeStaleData(err => err && Logger.error('Stale data could not be removed:', err)), 60000)
+  // Only the process that runs the forum's jobs updates the servers and
+  // removes, once, in the background, data that older versions left behind.
+  if (nconf.get('runJobs')) {
+    setTimeout(Updater.updateServers, 10000)
+    setTimeout(() => Servers.removeStaleData(err => err && Logger.error('Stale data could not be removed:', err)), 60000)
+  }
 
   next()
 }
