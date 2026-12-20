@@ -77,3 +77,20 @@ test('a socket write with an id that is not text is answered', async () => {
   const { err } = await write(() => { throw new Error('boom') }, { key: 'key1' })
   assert.strictEqual(err.message, 'boom')
 })
+
+test('online status and graph minutes go by the forum\'s clock', async () => {
+  // A server whose clock is ten minutes behind.
+  const behind = Date.now() - 10 * 60 * 1000
+  await h.call(C.status, { sid: '1', timestamp: behind, players: [], plugins: [], mods: [] })
+  await h.call(C.ping, { sid: '1', timestamp: behind })
+  assert((await status('1')).isServerOnline)
+
+  const minute = Math.floor(Date.now() / 60000) * 60000
+  assert(db.store.get('mi:server:1:pings').has(String(minute)) || db.store.get('mi:server:1:pings').has(String(minute - 60000)))
+  assert(![...db.store.get('mi:server:1:pings').keys()].includes(String(Math.floor(behind / 60000) * 60000)))
+
+  // A ping without a timestamp still counts.
+  db.setObjectField('mi:server:1', 'lastPing', 0)
+  await h.call(C.ping, { sid: '1' })
+  assert((await status('1')).isServerOnline)
+})
