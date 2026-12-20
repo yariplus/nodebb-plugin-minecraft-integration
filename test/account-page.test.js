@@ -45,7 +45,8 @@ test('shows the stored prefix, play time and last seen time', async () => {
   const notch = data.players.find(player => player.name === 'Notch')
   const jeb = data.players.find(player => player.name === 'jeb_')
 
-  assert(notch.prefix.includes('[Admin] &lt;b&gt;') && notch.prefix.includes('<span'))
+  // Escaped, square brackets too, so a translation key can't be made of it.
+  assert(notch.prefix.includes('&lsqb;Admin&rsqb; &lt;b&gt;') && notch.prefix.includes('<span'))
   assert.strictEqual(notch.playtime, '3 hours, 5 minutes')
   assert.strictEqual(notch.lastonline, new Date(seen).toISOString())
   assert.deepStrictEqual([jeb.prefix, jeb.playtime, jeb.lastonline], ['', '', ''])

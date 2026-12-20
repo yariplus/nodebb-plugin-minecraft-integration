@@ -45,10 +45,10 @@ test('the MOTD is neither template code in the container nor a translation key',
 
   // NodeBB compiles the container with the widget as {{body}}.
   assert.strictEqual(widget.data.container.match(/\{\{body\}\}/g).length, 1)
-  assert(widget.data.container.includes('&#123;&#123;body&#125;&#125; [[mi:no_data]]'))
+  assert(widget.data.container.includes('&#123;&#123;body&#125;&#125; &lsqb;&lsqb;mi:no_data&rsqb;&rsqb;'))
 
   assert.strictEqual(translated, 0)
-  assert(widget.html.includes('{{body}} [[mi:no_data]]'), widget.html)
+  assert(widget.html.includes('{{body}} &lsqb;&lsqb;mi:no_data&rsqb;&rsqb;'), widget.html)
   // The template's own strings, in the visitor's language.
   assert(widget.html.includes(`<strong>${strings.status}</strong>`))
 })

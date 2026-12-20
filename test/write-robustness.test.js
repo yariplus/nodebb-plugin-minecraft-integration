@@ -12,6 +12,9 @@ stubs['./src/user'] = {
   notifications: { getUnreadCount: async () => 0 },
 }
 
+// Each status is sent to the pages at once here.
+h.load('lib/sockets').throttle.interval = 0
+
 const C = h.load('lib/controllers/controllers-servers')
 const Servers = h.load('lib/servers')
 const M = h.load('lib/middleware')

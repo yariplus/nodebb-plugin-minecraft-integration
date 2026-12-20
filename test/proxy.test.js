@@ -216,8 +216,21 @@ test('a proxy that stops no longer counts', async () => {
 
 test('the MOTD, icon and version come from one proxy, and the plugins of all', async () => {
   db.setObject('mi:server:16:config', { name: 'Network', address: 'x' })
+  // The header of a 64 pixel PNG and its data, different for each proxy.
+  const icon = instance => {
+    const png = Buffer.alloc(45 + instance.length)
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png)
+    png.writeUInt32BE(13, 8)
+    png.write('IHDR', 12)
+    png.writeUInt32BE(64, 16)
+    png.writeUInt32BE(64, 20)
+    png.writeUInt32BE(instance.length, 33)
+    png.write('IDAT', 37)
+    png.write(instance, 41)
+    return `data:image/png;base64,${png.toString('base64')}`
+  }
   const report = (instance, motd, version, plugins) => h.call(C.status, {
-    sid: '16', instance, timestamp: Date.now(), version, motd, icon: instance, players: [], plugins, mods: [], servers: [], maxPlayers: 10,
+    sid: '16', instance, timestamp: Date.now(), version, motd, icon: icon(instance), players: [], plugins, mods: [], servers: [], maxPlayers: 10,
   })
   const shown = async () => { db.setObjectField('mi:server:16', 'lastPing', Date.now()); const st = await status('16'); return [st.motd, st.version, st.icon] }
   const plugins = async () => (await h.call((d, n) => Servers.getServerPlugins('16', n))).map(p => p.name)
@@ -227,9 +240,9 @@ test('the MOTD, icon and version come from one proxy, and the plugins of all', a
 
   // Whichever reports, the first proxy by id is shown.
   await report('proxy-a', 'A motd', 'Velocity', [{ name: 'NodeBBIntegration', version: '1' }, { name: 'LuckPerms', version: '5' }])
-  assert.deepStrictEqual(await shown(), ['A motd', 'Velocity', 'proxy-a'])
+  assert.deepStrictEqual(await shown(), ['A motd', 'Velocity', icon('proxy-a')])
   await report('proxy-b', 'B motd', 'BungeeCord', [{ name: 'LuckPerms', version: '5' }])
-  assert.deepStrictEqual(await shown(), ['A motd', 'Velocity', 'proxy-a'])
+  assert.deepStrictEqual(await shown(), ['A motd', 'Velocity', icon('proxy-a')])
 
   assert.deepStrictEqual(await plugins(), ['LuckPerms', 'NodeBBIntegration'])
 })
