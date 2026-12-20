@@ -227,18 +227,6 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       return valid
     }
 
-    function getNextSid () {
-      var nextSid = 0
-
-      $.map($serverList.children(), function ($server) {
-        return parseInt($($server).attr('data-sid'), 10)
-      }).sort().forEach(function (sid) {
-        if (nextSid === sid) nextSid++
-      })
-
-      return nextSid
-    }
-
     function collapse (e) {
       $(e.delegateTarget).find('.panel-body').collapse('toggle')
     }
@@ -247,10 +235,10 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
     function addServer (server) {
       log('Adding ' + (server ? 'existing' : 'new ') + 'server config.', server ? server : null)
 
-      let sid = server ? server.sid : getNextSid()
-      let $server = $serverTemplate.clone()
+      const $server = $serverTemplate.clone()
 
-      $server.attr('data-sid', sid)
+      // A new server gets its id from the forum when it is first saved.
+      if (server) $server.attr('data-sid', server.sid)
       $server.on('click', '[data-toggle="collapse"]', collapse)
 
       // Select the API key when clicked.
@@ -262,11 +250,12 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
         }
       })
 
-      $server.find('a').text(server ? server.name : 'A Minecraft Server ' + sid)
+      $server.find('a').text(server ? server.name : 'A Minecraft Server')
 
-      $server.find('[name="name"]').val(server ? server.name : 'A Minecraft Server ' + sid)
+      $server.find('[name="name"]').val(server ? server.name : 'A Minecraft Server')
       $server.find('[name="address"]').val(server ? server.address : 'mc.example.com')
-      $server.find('[name="api-key"]').val(server ? server.APIKey : regenKey($server.find('[name="api-key"]'), true))
+      if (server) $server.find('[name="api-key"]').val(server.APIKey)
+      else regenKey($server.find('[name="api-key"]'), true)
       $server.find('[name="slug"]').val(server ? server.slug : '')
       $server.find('[name="server-avatar-cdn"]').val(server && server.avatarCDN ? server.avatarCDN : '')
       // A source this version does not know shows as the forum default.
@@ -314,13 +303,13 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
           disable: $server.find('[name=disable]').is(':checked') ? 1 : 0,
         }
 
-        socket.emit('admin.MinecraftIntegration.setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err) {
-          if (err) {
-            alerts.error(err)
-          } else {
-            alerts.success('Saved settings for ' + config.name)
-            log('Save settings', config)
-          }
+        socket.emit('admin.MinecraftIntegration.setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err, result) {
+          if (err) return alerts.error(err)
+
+          if (result && result.sid !== undefined) $server.attr('data-sid', result.sid)
+          alerts.success('Saved settings for ' + config.name)
+          log('Save settings', config)
+          loadServerStates()
         })
       }).on('focus', '.form-control', function () {
         var parent = $(this).closest('.input-row')
@@ -333,16 +322,24 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       }).on('blur', 'input[name]', function () {
         validate($(this))
       }).on('input', '[name="name"]', function () {
-        var $this = $(this), $server = $this.closest('.panel'), serverNum = $server.data('server-num')
-        $server.find('a').first().text($this.val() || 'A Minecraft Server ' + sid)
+        var $server = $(this).closest('.panel')
+        $server.find('a').first().text($(this).val() || 'A Minecraft Server')
       }).on('click', '.regen-key', function (e) {
         regenKey($(this).closest('.input-row').find('input'))
       }).on('click', '.fa-times', function (e) {
-        var $this = $(this), $server = $this.closest('.panel'), sid = $server.attr('data-sid'), name = $server.find('[name="name"]').val()
-        bootbox.confirm('<p>Are you sure?</p><p class="strong">This will delete all data from ' + name + ' (SID:' + sid + ').</p><p class="text-danger strong">This cannot be undone.</p>', function (result) {
+        var $server = $(this).closest('.panel'), sid = $server.attr('data-sid'), name = $server.find('[name="name"]').val()
+
+        // Never saved, so there is nothing to delete on the forum.
+        if (sid === undefined) return $server.remove()
+
+        var $message = $('<div><p>Are you sure?</p><p class="strong"></p><p class="text-danger strong">This cannot be undone.</p></div>')
+        $message.find('.strong').first().text('This will delete all data from ' + name + ' (SID:' + sid + ').')
+
+        bootbox.confirm($message.html(), function (result) {
           if (result) {
             socket.emit('admin.MinecraftIntegration.deleteServer', {sid: sid}, function (err) {
-              if (!err) $server.remove()
+              if (err) return alerts.error(err)
+              $server.remove()
             })
           }
         })

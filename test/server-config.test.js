@@ -1,0 +1,65 @@
+// Saving a server in the ACP (#203): new servers get their id from the forum.
+const test = require('node:test')
+const assert = require('node:assert')
+const h = require('./helpers/harness')()
+
+const { db } = h
+const { setServerConfig } = h.load('lib/controllers/controllers-admin')
+
+const save = data => h.call(setServerConfig, data)
+const config = (name, more) => ({ name, address: 'mc.example.com', APIKey: `key-${name}`, ...more })
+
+test('new servers never take the id of one that exists, also past ten servers', async () => {
+  // Servers 0 to 11, as an older version may have made them.
+  for (let sid = 0; sid <= 11; sid++) {
+    db.sortedSetAdd('mi:servers', sid, String(sid))
+    db.setObject(`mi:server:${sid}:config`, config(`Server ${sid}`))
+  }
+  await h.tick()
+
+  const first = await save({ config: config('Added one') })
+  const second = await save({ config: config('Added two') })
+
+  assert.strictEqual(first.sid, '12')
+  assert.strictEqual(second.sid, '13')
+
+  for (let sid = 0; sid <= 11; sid++) {
+    assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).name, `Server ${sid}`)
+  }
+  assert.strictEqual((await db.getObject('mi:server:12:config')).name, 'Added one')
+  assert(await db.isSortedSetMember('mi:servers', '13'))
+})
+
+test('saving a server keeps its id and its place in the list', async () => {
+  const before = await db.sortedSetScore('mi:servers', '10')
+  const result = await save({ sid: '10', config: config('Renamed', { slug: 'renamed' }) })
+
+  assert.strictEqual(result.sid, '10')
+  assert.strictEqual((await db.getObject('mi:server:10:config')).name, 'Renamed')
+  assert.strictEqual(await db.sortedSetScore('mi:servers', '10'), before)
+  assert.strictEqual(Number(await db.sortedSetScore('mi:servers:slugs', 'renamed')), 10)
+})
+
+test('a server has one slug, and another server cannot take it', async () => {
+  await save({ sid: '10', config: config('Renamed', { slug: 'other' }) })
+  assert.strictEqual(await db.sortedSetScore('mi:servers:slugs', 'renamed'), null)
+
+  await assert.rejects(save({ sid: '3', config: config('Three', { slug: 'other' }) }), /already used/)
+  await assert.rejects(save({ config: config('New', { slug: 'other' }) }), /already used/)
+})
+
+test('a server id that does not exist is not saved', async () => {
+  await assert.rejects(save({ sid: '99', config: config('Ghost') }))
+  await assert.rejects(save({ sid: '1 OR 1', config: config('Ghost') }))
+  assert.strictEqual(await db.getObject('mi:server:99:config'), null)
+})
+
+test('only the editor\'s fields are stored', async () => {
+  await save({ sid: '4', config: config('Four', { evil: 'x', hidePlugins: 1, listPing: 0, disable: 1 }) })
+  const stored = await db.getObject('mi:server:4:config')
+
+  assert.strictEqual(stored.evil, undefined)
+  assert.strictEqual(stored.hidePlugins, 1)
+  assert.strictEqual(stored.listPing, 0)
+  assert.strictEqual(stored.disable, 1)
+})
