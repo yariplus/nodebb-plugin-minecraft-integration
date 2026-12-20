@@ -86,6 +86,7 @@
           [[mi:server_disable]]
         </label>
       </div>
+      <div class="col-sm-5 help-text" data-help="[[mi:help_server_disable]]"></div>
     </div>
     <button type="button" class="save btn btn-success">Save</button>
   </div>
