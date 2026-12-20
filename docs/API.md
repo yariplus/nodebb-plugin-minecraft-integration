@@ -23,11 +23,11 @@ A server is named by its id (`sid/0`) or by its slug (`server/survival`). Every 
 | `/sid/:sid/pings` | In `data`: the last 30 stored pings, newest first. |
 | `/sid/:sid/pings/:last` | In `data`: the last `:last` stored pings, at most 1440. |
 | `/sid/:sid/plugins` | In `data`: the server's plugin list, unless the server is set to hide it. |
-| `/sid/:sid/chat` | In `data`: `{sid, chats}`, the stored in-game chat. |
+| `/sid/:sid/chat` | In `data`: `{sid, chats}`, the stored in-game chat. The newest 200 messages are kept. |
 | `/sid/:sid/chat/:chats` | The same, limited to the last `:chats` messages. |
 | `/sid/:sid/ranks` | In `data`: the server's permission groups with their members: `[{name, members: [{id, name}], memberCount}]`. Empty until the server has sent them with `/nodebb syncgroups`. Without `/api` in front, this address is a page that lists them. |
 
-One ping is stored per minute.
+One ping is stored per minute, and kept for a day.
 
 ### Status
 
@@ -51,6 +51,8 @@ For a proxy, `isProxy` is true and `servers` lists the servers behind it as `[{n
 The proxies of one network can share a server's API key. Each then sends an `instance` id with its status and joins, and the status shows the players and servers of every instance that sent a status in the last two minutes, each player once. `maxPlayers` is the sum of theirs and the plugins and mods are those of all of them. The MOTD, icon, version, TPS, game type and map are those of one instance, the first by id, so that they don't change with whichever reported last. An instance that shuts down sends the write event `stop` with its `instance`, and stops counting at once. Without an `instance`, a status replaces the one before.
 
 A server that shuts down can name the players who were online in its `stop`, as `players`, a list of up to 1000 player ids (with or without dashes) or `{id, name}`, instead of sending a `quit` for each: they are taken off the server's players at once, and the forum's pages are told they quit. A standalone server can send `stop` with `players` and no `instance`.
+
+Of each scoreboard objective in `objectives`, only the entries last sent are kept. An objective's `name` may be up to 64 characters without spaces or colons; others are ignored. An objective not sent for a year is forgotten.
 
 A server behind a proxy that shares the proxy's API key sends, each minute, the write event `backendStatus` (or `POST /api/minecraft-integration/sid/backend-status`) with what the proxy can't know:
 
@@ -78,8 +80,10 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 ### Ping
 
 ```json
-{ "timestamp": 1797115920000, "humanTime": "5:52 PM", "tps": 20, "players": [{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch" }] }
+{ "timestamp": 1797115920000, "humanTime": "5:52 PM", "tps": 20, "count": 1, "players": [{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch" }] }
 ```
+
+`count` is how many players were online. For a status from a Server List Ping, `players` is only the sample the server listed. Pings stored before `count` was kept have none.
 
 ### Chat message
 
