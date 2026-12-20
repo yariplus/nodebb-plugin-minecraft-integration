@@ -138,7 +138,7 @@ When "Send Forum Notifications to Players in Game" is on (the default), the foru
 { "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "message": "bob replied to Hello", "url": "https://forum.example.com/post/3", "unread": 3 }
 ```
 
-It is sent when the player's user gets a notification, and when the player joins and the user has unread notifications; that one says how many, with the address of the notifications page. `message` is plain text of at most 256 characters, `unread` is how many notifications the user has not read. A server whose plugin does not handle the event ignores it, and one on which the player isn't online does nothing with it. Web chat (`eventWebChat`) also goes to every connection of the server.
+It is sent when the player's user gets a notification, and when the player joins and the user has unread notifications; that one says how many, with the address of the notifications page. Each player is told once: a player listed by more than one server, such as a proxy and its backend when each has its own server entry, is sent it on the server that pinged most recently, and the unread count is sent for the first of joins within 15 seconds of each other. `message` is plain text of at most 256 characters, `unread` is how many notifications the user has not read. A server whose plugin does not handle the event ignores it, and one on which the player isn't online does nothing with it. Web chat (`eventWebChat`) also goes to every connection of the server.
 
 ## Linking players
 
