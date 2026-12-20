@@ -2,6 +2,8 @@
 
 Other apps can read what the plugin has collected. Every route is a `GET`, needs no login and answers with JSON unless noted.
 
+The routes go through the same checks as the forum's own: a banned IP is turned away, and while the forum is in maintenance mode only admins (and the groups exempt from it) get an answer. A request with a NodeBB API token in an `Authorization: Bearer` header is made as that token's user.
+
 All routes start with `/api/minecraft-integration`. The shorter prefixes `/api/m`, `/api/mc` and `/api/minecraft` work the same way. If your forum is installed in a sub-folder, put that folder first.
 
 Routes that answer with a page's data wrap the result in an object, next to the fields NodeBB adds to every page. The result is in its `data` field:
@@ -97,10 +99,12 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 
 Player ids are Minecraft UUIDs without dashes. A Bedrock player who joins through Geyser and Floodgate has the id Floodgate gives them, which starts with sixteen zeros, and a name that usually starts with `.`; the forum takes their joins and quits without looking them up at Mojang.
 
+Player ids are Minecraft UUIDs without dashes. As the forum user routes below, these need the forum's privilege to view the user list, and without it answer 403.
+
 | Route | Answer |
 | --- | --- |
-| `/players/name/:name` | In `data`: the player's Mojang profile. 404 if there is no such player. |
-| `/players/uuid/:id` | In `data`: the same, by id. |
+| `/players/name/:name` | In `data`: the player's Mojang profile. 404 if there is no such player, or the name can't be a Minecraft name. A name Mojang doesn't know isn't asked again for a minute. |
+| `/players/uuid/:id` | In `data`: the same, by id, with or without dashes. |
 | `/players/uid/:uid` | In `data`: the players linked to the forum user with that uid. The primary one has `isPrimary: true`. |
 | `/players/seen/:time` | In `data`: the players seen on any server at or after `:time`, a time in milliseconds, most recent first, at most 200: `[{id, name, lastSeen}]`. A player is seen when they join, when they quit, and each minute they are online. `/players/seen/0` gives the 200 seen most recently. Recorded from the version that added this route on. |
 
@@ -129,14 +133,14 @@ These show which forum account belongs to which player, so they need the forum's
 | `/helmavatar/:name` | The player's face with the hat layer of the skin, as a PNG image. |
 | `/head/:name` | The player's head as a cube, seen from the front right. |
 | `/helmhead/:name` | The same with the hat layer. |
-| `/helmavatar/:name/:size`, `/head/:name/:size`, `/helmhead/:name/:size` | The same, `:size` pixels wide, from 8 to 512. Without it, the size set in the plugin's settings. |
-| `/avatars` | The stored avatars: `[{name, source, base64}]`. `source` is the avatar source it was fetched from. |
+| `/helmavatar/:name/:size`, `/head/:name/:size`, `/helmhead/:name/:size` | The same, `:size` pixels wide: 16, 24, 32, 48, 64, 128 or 256. Another size gets the next one of these up, or 256 if larger. Without it, the size set in the plugin's settings. |
+| `/avatars` | The stored avatars, by name, 50 to a page: `[{name, source, base64}]`. `source` is the avatar source it was fetched from. `?page=2` gives the next page. |
 | `/pocketavatar/:name` | `{base, modified}`: the face drawn from the skin a pocket (Bedrock) server sent for the player, as base64 of a PNG. The default avatar, with `modified` null, if it sent none. |
 | `/pocketavatar/:name/:size` | The same as a PNG image. `:size` is ignored. The default avatar, with `Cache-Control: no-store`, if the server sent no skin. |
 
 The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.
 
-Avatars and skins are stored by the forum, and these routes only read what is stored. The forum's pages and widgets start fetching the avatars of the players they list, from the avatar source they show them from, without waiting for them. An avatar or skin that is not stored yet is answered with the default avatar and `Cache-Control: no-store`, and fetched in the background. Once a stored one is older than the avatar expiry (the `avatarExpiry` setting, in minutes, 60 if unset), it is fetched again in the background, and the stored one is answered until the new one replaces it. A player whose skin cannot be fetched keeps their stored avatar. Avatars and skins that nothing has asked for in 30 days are removed.
+Avatars and skins are stored by the forum, and these routes only read what is stored. The forum's pages and widgets start fetching the avatars of the players they list, from the avatar source they show them from, without waiting for them. An avatar or skin that is not stored yet is answered with the default avatar and `Cache-Control: no-store`, and fetched in the background. Once a stored one is older than the avatar expiry (the `avatarExpiry` setting, in minutes, 60 if unset), it is fetched again in the background, and the stored one is answered until the new one replaces it. A player whose skin cannot be fetched keeps their stored avatar. Avatars and skins that nothing has asked for in 30 days are removed. The forum fetches the avatars and skins of players it doesn't know (ones no server has reported and no one has linked) only a few times a minute, so a name asked for by these routes alone may keep the default avatar for a while.
 
 ## Notifications sent to the game
 
@@ -196,11 +200,11 @@ A player is listed when any user they are linked to is in the group. With `id`, 
 
 ## A linked user's players
 
-`/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile.
+`/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile. As the forum's other profile tabs, it needs the privilege to view users, except for one's own profile.
 
 ## Vote clicks
 
-The vote list widget counts clicks on its Vote buttons, per server, vote site and day (UTC). A signed-in user's first click on a site each day is also counted as a unique click, and the button then says "Voted today" for them until the day ends. The counts are kept for 400 days.
+The vote list widget counts clicks on its Vote buttons, per server, vote site and day (UTC). Clicks for a server id that doesn't exist are refused. A signed-in user's first click on a site each day is also counted as a unique click, and the button then says "Voted today" for them until the day ends. The counts are kept for 400 days.
 
 They are read by forum admins with the socket call `admin.MinecraftIntegration.getVoteClicks`, `{sid, days}`, which returns the last `days` days that have clicks (30 by default, at most 366), newest first: `[{day: "2026-12-13", services: {"planetminecraft_com": {clicks: 4, unique: 3}}}]`.
 
@@ -212,7 +216,7 @@ The latency graph's readings are how long the server took to answer the forum's 
 
 ## Write API
 
-The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. A missing or wrong key is answered with status 401, and a write that fails with status 400, both as `{error}`. A write always goes to the server the key belongs to.
+The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. They don't take a forum session, a NodeBB API token or a CSRF token, only the key, and are turned away for a banned IP but not in maintenance mode. A missing or wrong key is answered with status 401, a write that fails with status 400, and a database error while checking the key with status 500, all as `{error}`. A key just set in the ACP may take up to five seconds to work. A write always goes to the server the key belongs to.
 
 ## Placeholders
 

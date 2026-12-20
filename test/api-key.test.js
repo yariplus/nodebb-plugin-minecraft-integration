@@ -1,0 +1,64 @@
+// Finding the server an API key belongs to (#237).
+const test = require('node:test')
+const assert = require('node:assert')
+const h = require('./helpers/harness')()
+
+const { db } = h
+const Servers = h.load('lib/servers')
+
+const lookup = key => new Promise(resolve => Servers.getSidUsingAPIKey(key, (err, sid) => resolve({ err, sid })))
+
+test.before(async () => {
+  db.sortedSetAdd('mi:servers', 0, '0')
+  db.sortedSetAdd('mi:servers', 1, '1')
+  db.setObject('mi:server:0:config', { name: 'Zero', APIKey: 'key-zero' })
+  db.setObject('mi:server:1:config', { name: 'One', APIKey: 'key-one' })
+  await h.tick()
+})
+
+test('a key finds its server, server 0 too', async () => {
+  assert.strictEqual((await lookup('key-zero')).sid, '0')
+  assert.strictEqual((await lookup('key-one')).sid, '1')
+})
+
+test('a wrong or missing key is invalid', async () => {
+  for (const key of ['nope', '', undefined, { length: 1 }]) {
+    const { err } = await lookup(key)
+    assert(err && err.invalidKey, String(key))
+  }
+})
+
+test('known keys are found without reading every config', async () => {
+  let reads = 0
+  const getObjects = db.getObjects
+  db.getObjects = (...args) => { reads++; return getObjects(...args) }
+
+  await lookup('key-one')
+  await lookup('key-one')
+
+  db.getObjects = getObjects
+  // One config each time, the one the index names.
+  assert.strictEqual(reads, 2)
+})
+
+test('a changed key stops working, and the new one works', async () => {
+  db.setObjectField('mi:server:1:config', 'APIKey', 'key-new')
+  await h.tick()
+  Servers.resetKeyIndex()
+
+  assert((await lookup('key-one')).err.invalidKey)
+
+  Servers.resetKeyIndex()
+  assert.strictEqual((await lookup('key-new')).sid, '1')
+})
+
+test('a database error is not an invalid key', async () => {
+  Servers.resetKeyIndex()
+  const getObjects = db.getObjects
+  db.getObjects = (keys, next) => setImmediate(() => next(new Error('down')))
+
+  const { err } = await lookup('key-zero')
+
+  db.getObjects = getObjects
+  assert(err && !err.invalidKey)
+})
