@@ -264,6 +264,7 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       $server.find('[name="hide-plugins"]').prop('checked', server ? parseInt(server.hidePlugins, 10) : false)
       // On unless turned off, also for servers saved before it existed.
       $server.find('[name="list-ping"]').prop('checked', !server || String(server.listPing) !== '0')
+      $server.find('[name="disable"]').prop('checked', !!server && String(server.disable) === '1')
 
       if (!server) {
         $server.find('.panel-body').collapse('toggle')
@@ -534,16 +535,16 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       var $server = $serverList.find('.panel[data-sid="' + state.sid + '"]')
       if (!$server.length) return
 
-      var kind = !state.isServerOnline ? 'offline' : state.source === 'ping' ? 'ping' : 'connected'
-      var classes = { connected: 'text-bg-success', ping: 'text-bg-warning', offline: 'text-bg-danger' }
+      var kind = state.disabled ? 'disabled' : !state.isServerOnline ? 'offline' : state.source === 'ping' ? 'ping' : 'connected'
+      var classes = { connected: 'text-bg-success', ping: 'text-bg-warning', offline: 'text-bg-danger', disabled: 'text-bg-secondary' }
       var $badge = $server.find('.mi-server-state')
       var $detail = $server.find('.mi-server-state-detail')
       var parts = []
 
-      if (state.isServerOnline) parts.push('[[mi:acp_state_players, ' + state.onlinePlayers + ', ' + state.maxPlayers + ']]')
+      if (state.isServerOnline && !state.disabled) parts.push('[[mi:acp_state_players, ' + state.onlinePlayers + ', ' + state.maxPlayers + ']]')
 
       translator.translate('[[mi:acp_state_' + kind + ']]').then(function (text) {
-        $badge.removeClass('text-bg-success text-bg-warning text-bg-danger').addClass(classes[kind]).text(text).prop('hidden', false)
+        $badge.removeClass('text-bg-success text-bg-warning text-bg-danger text-bg-secondary').addClass(classes[kind]).text(text).prop('hidden', false)
       })
 
       translator.translate(kind === 'connected' ? '' : '[[mi:acp_state_' + kind + '_help]]').then(function (help) {
