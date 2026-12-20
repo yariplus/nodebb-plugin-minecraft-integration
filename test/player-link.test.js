@@ -16,7 +16,7 @@ stubs['./src/user'] = {
 
 // Linked groups have their own tests.
 const groupsFile = path.join(h.dir, 'lib/linked-groups.js')
-require.cache[groupsFile] = { id: groupsFile, filename: groupsFile, loaded: true, exports: { onLink: async () => {}, syncUser: async () => {} } }
+require.cache[groupsFile] = { id: groupsFile, filename: groupsFile, loaded: true, exports: { onLink: async () => {}, onUnlink: async () => {}, syncUser: async () => {} } }
 
 const Servers = h.load('lib/controllers/controllers-servers')
 const { link, unlink } = h.load('lib/players')

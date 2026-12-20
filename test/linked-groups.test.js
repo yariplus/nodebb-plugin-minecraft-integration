@@ -18,13 +18,18 @@ const Groups = {
   getGroupNameByGroupSlug: async slug => [...groups.keys()].find(name => name.toLowerCase() === slug) || null,
   create: async data => { groups.set(data.name, { data: { ...data }, members: new Set() }) },
   update: async (name, values) => { Object.assign(groups.get(name).data, values) },
+  isMemberOfGroups: async (member, names) => names.map(name => groups.has(name) && groups.get(name).members.has(String(member))),
   isMember: async (uid, name) => groups.has(name) && groups.get(name).members.has(String(uid)),
   getMembers: async name => [...(groups.has(name) ? groups.get(name).members : [])],
   // The forum fires its hooks as it changes a group.
-  join: async (name, uid) => { groups.get(name).members.add(String(uid)); joins.push(['join', name, uid]); if (hooks.join) await hooks.join({ groupNames: [name], uid }) },
-  leave: async (name, uid) => { groups.get(name).members.delete(String(uid)); joins.push(['leave', name, uid]); if (hooks.leave) await hooks.leave({ groupNames: [name], uid }) },
+  join: async (name, uid) => { groups.get(name).members.add(String(uid)); joins.push(['join', name, uid]); if (hooks.join) await hooks.join({ groupNames: [name], uid, caller }) },
+  leave: async (name, uid) => { groups.get(name).members.delete(String(uid)); joins.push(['leave', name, uid]); if (hooks.leave) await hooks.leave({ groupNames: [name], uid, caller }) },
 }
 stubs['./src/groups'] = Groups
+// uid 1 is a forum admin.
+stubs['./src/privileges'] = { admin: { can: async (privilege, uid) => privilege === 'admin:groups' && uid === 1 } }
+// Who makes the changes below, as NodeBB passes it to the hooks.
+let caller = { uid: 1 }
 stubs['./src/slugify'] = name => String(name).toLowerCase()
 
 const LG = h.load('lib/linked-groups')
@@ -45,6 +50,11 @@ test.before(async () => {
   db.setObject(`yuuid:${A}`, { name: 'Alice' }); db.setObject(`yuuid:${B}`, { name: 'Bob' })
   // An existing forum group, and one that gives forum powers.
   groups.set('Builder', { data: { description: 'Builds', private: 0 }, members: new Set(['6']) })
+  // A group an admin made that moderates a category.
+  groups.set('Moderators', { data: { description: 'Mods', private: 0 }, members: new Set(['7']) })
+  groups.set('Helpers', { data: { private: 0 }, members: new Set() })
+  groups.set('cid:1:privileges:groups:moderate', { data: {}, members: new Set(['Moderators']) })
+  db.sortedSetAdd('groups:createtime', 1, 'cid:1:privileges:groups:moderate')
   await h.tick()
 })
 
@@ -65,6 +75,21 @@ test('linked ranks make groups, link existing ones, and never forum-power groups
   assert.strictEqual(groups.get('Builder').data.description, 'Builds')
   assert.strictEqual(groups.get('Builder').data.disableJoinRequests, 1)
   assert(!groups.has('administrators'))
+  assert.deepStrictEqual(await read(db.getSortedSetRange, 'mi:server:0:linked-ranks', 0, -1), ['vip', 'builder'])
+})
+
+test('a forum group with privileges is never linked, and is unlinked once it gets them', async () => {
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: [{ name: 'VIP' }, { name: 'builder' }, { name: 'moderators' }, { name: 'helpers' }] })
+
+  assert.strictEqual(groups.get('Moderators').data.private, 0)
+  assert.deepStrictEqual(members('Moderators'), ['7'])
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'moderators'), undefined)
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'helpers'), 'Helpers')
+
+  // An admin gives the linked group a privilege.
+  groups.get('cid:1:privileges:groups:moderate').members.add('Helpers')
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: [{ name: 'VIP' }, { name: 'builder' }, { name: 'helpers' }] })
+  assert.strictEqual(await read(db.getObjectField, 'mi:linked-groups', 'helpers'), undefined)
   assert.deepStrictEqual(await read(db.getSortedSetRange, 'mi:server:0:linked-ranks', 0, -1), ['vip', 'builder'])
 })
 
@@ -103,6 +128,23 @@ test('an admin adding a linked user to a linked group tells the servers that lin
   assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => e.d.member), [false, false])
 })
 
+test('a group change not made by an admin is not sent to the game, and is undone', async () => {
+  for (const who of [{ uid: 6 }, undefined]) {
+    caller = who
+    emitted.length = 0
+    try {
+      // The user joins by themselves, or a group owner adds them.
+      await Groups.join('VIP', 5)
+      await h.tick(100)
+    } finally {
+      caller = { uid: 1 }
+    }
+    assert.strictEqual(emitted.filter(e => e.ev === 'eventSetRank').length, 0)
+    // No player of theirs has the rank, so they are taken out again.
+    assert(!members('VIP').includes('5'))
+  }
+})
+
 test('a user with no linked player is left in the group an admin gave them', async () => {
   emitted.length = 0
   await Groups.join('VIP', 6)
@@ -113,6 +155,18 @@ test('a user with no linked player is left in the group an admin gave them', asy
 
 test('syncing every member catches up players who are offline', async () => {
   await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, members: [{ id: B, name: 'Bob' }] }, { name: 'Member', members: [{ id: A, name: 'Alice' }] }])
+  assert(members('VIP').includes('5'))
+
+  await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, members: [] }])
+  assert(!members('VIP').includes('5'))
+})
+
+test('a rank with too many members to keep them all only adds players', async () => {
+  await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: ['vip'] })
+  assert(members('VIP').includes('5'))
+
+  // Alice is not among the members kept.
+  await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, truncated: true, members: [] }])
   assert(members('VIP').includes('5'))
 
   await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, members: [] }])
@@ -193,4 +247,37 @@ test('a change made to match a server is not sent back, though the forum does no
   } finally {
     Groups.join = join
   }
+})
+
+const unlinkFromDb = (id, uid) => { db.sortedSetRemove(`uid:${uid}:yuuids`, id); db.sortedSetRemove(`yuuid:${id}:uids`, uid) }
+
+test('unlinking a player takes back the ranks the forum gave it, and only those', async () => {
+  // Bob has donor on server 1 already when he is linked again.
+  await h.call(LG.writePlayerRanks, { sid: '1', id: B, name: 'Bob', ranks: ['donor'] })
+  await LG.onLink(B, 5)
+  // Alice is linked to uid 6 too, who is in Donor.
+  db.sortedSetAdd('uid:6:yuuids', 1, A); db.sortedSetAdd(`yuuid:${A}:uids`, 2, '6')
+  await h.tick()
+
+  emitted.length = 0
+  unlinkFromDb(A, 5); unlinkFromDb(B, 5)
+  await LG.onUnlink(A, 5)
+  await LG.onUnlink(B, 5)
+  await h.tick(100)
+  // uid 6 still gives Alice donor; Bob had donor himself. Bob was given
+  // builder on server 0 when he was linked again (uid 5 is in Builder).
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => [e.room, e.d.id, e.d.rank, e.d.member]), [
+    ['mi_server_0', B, 'builder', false],
+  ])
+
+  emitted.length = 0
+  unlinkFromDb(A, 6)
+  await LG.onUnlink(A, 6)
+  await h.tick(100)
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => [e.room, e.d.id, e.d.rank, e.d.member]), [
+    ['mi_server_1', A, 'donor', false],
+  ])
+  assert.deepStrictEqual(await read(db.getObject, `mi:yuuid:${A}:granted`), {})
+  assert.strictEqual(await read(db.getObjectField, `mi:yuuid:${A}:ranks`, '1'), '[]')
+  assert.strictEqual(await read(db.getObjectField, `mi:yuuid:${B}:ranks`, '1'), '["donor"]')
 })
