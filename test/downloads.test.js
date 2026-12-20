@@ -61,6 +61,8 @@ test('a PNG too large to decode is refused', async () => {
   const png = (width, height) => {
     const buffer = Buffer.alloc(33)
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buffer)
+    buffer.writeUInt32BE(13, 8)
+    buffer.write('IHDR', 12)
     buffer.writeUInt32BE(width, 16)
     buffer.writeUInt32BE(height, 20)
     return buffer
@@ -69,6 +71,13 @@ test('a PNG too large to decode is refused', async () => {
   assert.deepStrictEqual(Avatars.pngSize(png(64, 64)), { width: 64, height: 64 })
   assert.match((await new Promise(resolve => Avatars.checkPicture(png(20000, 20000), resolve))).message, /too large/)
   assert.strictEqual(await new Promise(resolve => Avatars.checkPicture(png(64, 64), resolve)), undefined)
+
+  // Other formats are not decoded: their headers can say they are huge too.
+  const bmp = Buffer.alloc(54)
+  bmp.write('BM')
+  bmp.writeInt32LE(20000, 18)
+  bmp.writeInt32LE(20000, 22)
+  assert.match((await new Promise(resolve => Avatars.checkPicture(bmp, resolve))).message, /Not a PNG/)
 })
 
 test('an avatar from a source by name does not ask Mojang for the id', async () => {
@@ -78,6 +87,8 @@ test('an avatar from a source by name does not ask Mojang for the id', async () 
   // Any small PNG will do: a source without a transform is stored as sent.
   const png = Buffer.alloc(33)
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png)
+  png.writeUInt32BE(13, 8)
+  png.write('IHDR', 12)
   png.writeUInt32BE(32, 16)
   png.writeUInt32BE(32, 20)
   global.fetch = async url => {
