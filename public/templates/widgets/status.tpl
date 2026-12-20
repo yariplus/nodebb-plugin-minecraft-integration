@@ -17,7 +17,7 @@
 			<tr>
 				<td class="td-label">
 					<span style="color:{colorLabels}">
-						<strong>[[mi:status]]</strong>
+						<strong>{{tx("mi:status")}}</strong>
 					</span>
 				</td>
 				<td>
@@ -53,7 +53,7 @@
 						</span>
 						<!-- ENDIF showPlayerCount -->
 
-						<i class="fa fa-circle-info text-secondary has-tooltip mi-status-source" data-bs-placement="top" title="[[mi:status_from_ping]]" aria-label="[[mi:status_from_ping]]" {{{ if !fromPing }}}hidden{{{ end }}}></i>
+						<i class="fa fa-circle-info text-secondary has-tooltip mi-status-source" data-bs-placement="top" title="{{tx("mi:status_from_ping")}}" aria-label="{{tx("mi:status_from_ping")}}" {{{ if !fromPing }}}hidden{{{ end }}}></i>
 
 						<!-- IF isServerRestarting -->
 							<a class="fa fa-question-circle text-info has-tooltip" data-bs-placement="top" title="Pinged server at {serverIP}:{serverPort}"></a>&nbsp;<strong><span class="text-info">Restarting</span></strong>
@@ -81,7 +81,7 @@
 			<tr>
 				<td class="td-label">
 					<span style="color:{colorLabels}">
-						<strong>[[mi:proxy_servers]]</strong>
+						<strong>{{tx("mi:proxy_servers")}}</strong>
 					</span>
 				</td>
 				<td>
@@ -102,7 +102,7 @@
 				</td>
 				<td>
 					<span class="mi-serveraddress" style="color:{colorText}">{address}</span>
-					<button type="button" class="btn btn-link p-0 align-baseline mi-serveraddresscopy" data-clipboard-text="{address}" title="[[mi:copy_address]]" aria-label="[[mi:copy_address]]"><i class="fa fa-copy"></i></button>
+					<button type="button" class="btn btn-link p-0 align-baseline mi-serveraddresscopy" data-clipboard-text="{address}" title="{{tx("mi:copy_address")}}" aria-label="{{tx("mi:copy_address")}}"><i class="fa fa-copy"></i></button>
 				</td>
 			</tr>
 
@@ -116,11 +116,11 @@
 				<td>
 					<span style="color:{colorText}">
 						{version}
-						<!-- IF hasPlugins -->&nbsp;<a class="fa fa-plug text-info" data-popover="plugin-list" data-mi-list="mi-plugin-list" data-bs-title="[[mi:plugin_list]]" data-bs-placement="bottom"></a><template class="mi-plugin-list"><ul class="list-unstyled mb-0 table-plugin-list">{{{ each pluginList }}}<li>{pluginList.name}</li>{{{ end }}}</ul></template><!-- ENDIF hasPlugins -->
-						<!-- IF hasMods -->&nbsp;<a class="fa fa-gavel text-danger" data-popover="mod-list" data-mi-list="mi-mod-list" data-bs-title="[[mi:mod_list]]" data-bs-placement="bottom"></a><template class="mi-mod-list"><ul class="list-unstyled mb-0 table-mod-list">{{{ each modList }}}<li>{modList.name}{{{ if modList.version }}} <span class="text-muted">{modList.version}</span>{{{ end }}}</li>{{{ end }}}</ul></template><!-- ENDIF hasMods -->
-						<!-- IF hasModPack -->&nbsp;<a class="fa fa-gift" data-popover="mod-list" data-bs-title="[[mi:mod_pack_info]]" data-bs-placement="bottom"></a><!-- ENDIF hasModPack -->
-						<!-- IF hasSponge -->&nbsp;<a class="fa fa-life-ring" data-popover="mod-list" data-bs-title="[[mi:sponge_mods]]" data-bs-placement="bottom"></a><!-- ENDIF hasSponge -->
-						<!-- IF hasBungeecord -->&nbsp;<a class="fa fa-arrows-alt" data-popover="mod-list" data-bs-title="[[mi:hub_list]]" data-bs-placement="bottom"></a><!-- ENDIF hasBungeecord -->
+						<!-- IF hasPlugins -->&nbsp;<a class="fa fa-plug text-info" data-popover="plugin-list" data-mi-list="mi-plugin-list" data-bs-title="{{tx("mi:plugin_list")}}" data-bs-placement="bottom"></a><template class="mi-plugin-list"><ul class="list-unstyled mb-0 table-plugin-list">{{{ each pluginList }}}<li>{pluginList.name}</li>{{{ end }}}</ul></template><!-- ENDIF hasPlugins -->
+						<!-- IF hasMods -->&nbsp;<a class="fa fa-gavel text-danger" data-popover="mod-list" data-mi-list="mi-mod-list" data-bs-title="{{tx("mi:mod_list")}}" data-bs-placement="bottom"></a><template class="mi-mod-list"><ul class="list-unstyled mb-0 table-mod-list">{{{ each modList }}}<li>{modList.name}{{{ if modList.version }}} <span class="text-muted">{modList.version}</span>{{{ end }}}</li>{{{ end }}}</ul></template><!-- ENDIF hasMods -->
+						<!-- IF hasModPack -->&nbsp;<a class="fa fa-gift" data-popover="mod-list" data-bs-title="{{tx("mi:mod_pack_info")}}" data-bs-placement="bottom"></a><!-- ENDIF hasModPack -->
+						<!-- IF hasSponge -->&nbsp;<a class="fa fa-life-ring" data-popover="mod-list" data-bs-title="{{tx("mi:sponge_mods")}}" data-bs-placement="bottom"></a><!-- ENDIF hasSponge -->
+						<!-- IF hasBungeecord -->&nbsp;<a class="fa fa-arrows-alt" data-popover="mod-list" data-bs-title="{{tx("mi:hub_list")}}" data-bs-placement="bottom"></a><!-- ENDIF hasBungeecord -->
 					</span>
 				</td>
 			</tr>
