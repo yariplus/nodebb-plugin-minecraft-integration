@@ -9,7 +9,8 @@
     "lib/",
     "public/",
     "docs/API.md",
-    "licenses/"
+    "licenses/",
+    "!**/.*"
   ],
   "repository": {
     "type": "git",
