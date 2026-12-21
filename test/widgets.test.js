@@ -82,3 +82,14 @@ test('the map widget links to the full map when set to (#226)', async () => {
   const off = await h.call(Widgets.renderMap, { uid: 0, data: { sid: '0' } })
   assert(!off.html.includes('mi-map-open'))
 })
+
+test('a graph\'s table has its headers in the visitor\'s language', async () => {
+  const minute = Math.floor(Date.now() / 60000) * 60000
+  db.sortedSetAdd('mi:server:0:pings', minute, minute)
+  db.setObject(`mi:server:0:ping:${minute}`, { tps: 20, count: 1 })
+  const render = i18n => h.call(Widgets.renderPlayersGraph, { uid: 0, res: { locals: { _i18n: i18n } }, data: { sid: '0' } })
+
+  assert((await render({ mi: { ...strings, graph_time: 'Zeit' } })).html.includes('<th scope="col">Zeit</th>'))
+  // A language without the plugin's strings.
+  assert((await render({})).html.includes(`<th scope="col">${strings.graph_time}</th>`))
+})

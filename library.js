@@ -10,6 +10,7 @@ const Config = require('./lib/config')
 const { getKey } = require('./lib/utils')
 const Updater = require('./lib/updater')
 const Servers = require('./lib/servers')
+const Players = require('./lib/players')
 const Logger = require('./lib/logger')
 const Routes = require('./lib/routes')
 const Privileges = require('./lib/privileges')
@@ -75,10 +76,12 @@ function load (params, next) {
 function started (next) {
   setTimeout(Config.logSettings, 5000)
   // Only the process that runs the forum's jobs updates the servers and
-  // removes, once, in the background, data that older versions left behind.
+  // removes or repairs, once, in the background, data that older versions
+  // left behind.
   if (nconf.get('runJobs')) {
     setTimeout(Updater.updateServers, 10000)
     setTimeout(() => Servers.removeStaleData(err => err && Logger.error('Stale data could not be removed:', err)), 60000)
+    setTimeout(() => Players.repairLinks(err => err && Logger.error('The links of older versions could not be repaired:', err)), 15000)
   }
 
   next()

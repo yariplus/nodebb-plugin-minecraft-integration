@@ -12,7 +12,7 @@ For support, visit the [project's topic on the NodeBB forums](https://community.
 
 ## Requirements
 
-- NodeBB 4.0.0 or later.
+- NodeBB 4.14.0 or later. The pages and widgets use a template helper that older versions don't have.
 - The [NodeBB Integration](https://github.com/yariplus/minecraft-nodebb-integration/releases) plugin or mod on your Minecraft server. It runs on Bukkit, Spigot and Paper, Sponge, Velocity and BungeeCord proxies, NeoForge, Fabric and Quilt. See its README for the versions it supports.
 
 Without the plugin, the forum can still show whether a server is up, using the same Server List Ping as the game's multiplayer screen. See [Without the plugin](#without-the-plugin).
