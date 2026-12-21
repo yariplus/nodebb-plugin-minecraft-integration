@@ -209,3 +209,24 @@ test('stale pings and scoreboard snapshots are removed once', async () => {
   db.setObject(`mi:server:12:ping:${now - 30 * HOUR}`, { tps: 20 })
   assert.strictEqual(await call(Servers.removeStaleData), 0)
 })
+
+test('a long chat history of an older version is pruned a part at a time', async () => {
+  const key = 'mi:server:18:chat'
+  const times = Array.from({ length: 12000 }, (x, i) => i + 1)
+  db.sortedSetAdd(key, times, times)
+
+  const largest = []
+  const { deleteAll } = db
+  db.deleteAll = (keys, next) => { largest.push(keys.length); deleteAll(keys, next) }
+  const left = []
+  for (let i = 0; i < 4; i++) {
+    await call(Chat.pruneChats, '18')
+    left.push((await call(db.getSortedSetRange, key, 0, -1)).length)
+  }
+  db.deleteAll = deleteAll
+
+  assert.deepStrictEqual(left, [7000, 2000, 200, 200])
+  assert.strictEqual(Math.max(...largest), 5000)
+  // The newest are the ones kept.
+  assert.strictEqual((await call(db.getSortedSetRange, key, 0, 0))[0], '11801')
+})

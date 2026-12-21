@@ -63,3 +63,16 @@ test('only the editor\'s fields are stored', async () => {
   assert.strictEqual(stored.listPing, 0)
   assert.strictEqual(stored.disable, 1)
 })
+
+test('a server of an older version keeps its slug, whatever its characters', async () => {
+  db.setObject('mi:server:5:config', config('Five', { slug: 'my_server' }))
+  db.sortedSetAdd('mi:servers:slugs', 5, 'my_server')
+  await h.tick()
+
+  await save({ sid: '5', config: config('Five again', { slug: 'my_server' }) })
+  assert.strictEqual((await db.getObject('mi:server:5:config')).name, 'Five again')
+  assert.strictEqual(Number(await db.sortedSetScore('mi:servers:slugs', 'my_server')), 5)
+
+  await assert.rejects(save({ sid: '5', config: config('Five', { slug: 'my_other' }) }), /A slug needs/)
+  await assert.rejects(save({ config: config('New', { slug: 'my_server' }) }), /A slug needs/)
+})

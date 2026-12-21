@@ -212,7 +212,10 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
 
       var parent = $el.closest('.input-row'),
         help = parent.children('.help-text'),
-        error = rule($el.val() || '')
+        value = $el.val() || '',
+        // A server saved by an older version, which had no such rules, can
+        // keep its name and slug.
+        error = value && value === $el.data('saved') ? null : rule(value)
 
       if (!error) {
         parent.removeClass('error')
@@ -243,6 +246,11 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
 
     function collapse (e) {
       $(e.delegateTarget).find('.panel-body').collapse('toggle')
+    }
+
+    // What is stored for a server's fields, see validate.
+    function rememberSaved ($server) {
+      $server.find('input[name]').each(function (i, el) { $(el).data('saved', $(el).val()) })
     }
 
     // Add a server config to the list.
@@ -279,6 +287,8 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       // On unless turned off, also for servers saved before it existed.
       $server.find('[name="list-ping"]').prop('checked', !server || String(server.listPing) !== '0')
       $server.find('[name="disable"]').prop('checked', !!server && String(server.disable) === '1')
+
+      if (server) rememberSaved($server)
 
       if (!server) {
         $server.find('.panel-body').collapse('toggle')
@@ -323,6 +333,7 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
           if (err) return alerts.error(err)
 
           if (result && result.sid !== undefined) $server.attr('data-sid', result.sid)
+          rememberSaved($server)
           alerts.success('Saved settings for ' + config.name)
           log('Save settings', config)
           loadServerStates()
