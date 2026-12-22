@@ -107,10 +107,10 @@ test('a busy server is not disconnected for the events it sends', async () => {
   isFlooding(server)
   await write(server, 'key1')
   await write(server, 'key1')
-  assert(Math.abs(countUntilFlood(server) - 990) <= 1)
+  assert(Math.abs(countUntilFlood(server) - 4950) <= 1)
   // The next ten seconds.
   server.callsPerSecond = 0
-  assert(Math.abs(countUntilFlood(server) - 1000) <= 1)
+  assert(Math.abs(countUntilFlood(server) - 5000) <= 1)
 
   const visitor = connect()
   await write(visitor, 'not a key')

@@ -199,38 +199,53 @@ test('a sync that links a rank offers the server who is in its forum group alrea
   await h.call(LG.writeLinkedRanks, { sid: '0', ranks: before.map(name => ({ name })) })
 })
 
-test('a large forum group is offered in parts', async t => {
+test('a sync that links two ranks keeps the members of both, whatever the server answers meanwhile', async () => {
   const before = await db.getSortedSetRange('mi:server:0:linked-ranks', 0, -1)
-  const ids = Array.from({ length: 401 }, (x, i) => 'c'.repeat(28) + String(i).padStart(4, '0'))
-  for (const id of ids) {
-    db.sortedSetAdd('uid:5:yuuids', 1, id)
-    db.setObjectField(`yuuid:${id}`, 'name', `P${id.slice(-4)}`)
+  const uids = Array.from({ length: 20 }, (x, i) => String(20 + i))
+  const idOf = uid => 'c'.repeat(30) + uid
+  for (const uid of uids) {
+    db.sortedSetAdd(`uid:${uid}:yuuids`, 1, idOf(uid)); db.sortedSetAdd(`yuuid:${idOf(uid)}:uids`, 1, uid)
+    db.sortedSetAdd('yuuid:linked', 1, idOf(uid)); db.sortedSetAdd('mi:uid:linked', 1, uid)
+    db.setObject(`yuuid:${idOf(uid)}`, { name: `P${uid}` })
   }
-  groups.set('Crew', { data: { private: 0 }, members: new Set(['5']) })
-  h.settings.linkableGroups += '\nCrew'
+  for (const name of ['Crew', 'Team']) groups.set(name, { data: { private: 0 }, members: new Set(uids) })
+  h.settings.linkableGroups += '\nCrew\nTeam'
   emitted.length = 0
-  const offered = () => emitted.filter(e => e.ev === 'eventSetRank' && e.d.rank === 'crew' && e.d.name.startsWith('P')).length
 
-  t.mock.timers.enable({ apis: ['setTimeout'] })
-  const sync = LG.syncRankMembers('0', [{ name: 'Crew', linked: true, members: [{ id: A, name: 'Alice' }, { id: B, name: 'Bob' }] }])
-  const turns = async (max, until) => { for (let i = 0; i < max && !until(); i++) await new Promise(resolve => setImmediate(resolve)) }
-  await turns(100000, () => offered() === 400)
-  await turns(100, () => false)
-  assert.strictEqual(offered(), 400)
+  // The server puts the players in the rank, and says at once which they have.
+  const has = {}
+  const answers = []
+  let answered = 0
+  const asked = () => emitted.filter(e => e.ev === 'eventSetRank')
+  const server = setInterval(() => {
+    for (const { d } of asked().slice(answered)) {
+      // An admin takes someone out while others are still offered.
+      if (!answered++) answers.push(Groups.leave('Team', 39))
+      const ranks = has[d.id] = (has[d.id] || []).filter(rank => rank !== d.rank).concat(d.member ? d.rank : [])
+      answers.push(h.call(LG.writePlayerRanks, { sid: '0', id: d.id, name: d.name, ranks }))
+    }
+  }, 0)
 
-  t.mock.timers.tick(10000)
-  t.mock.timers.reset()
-  await sync
-  assert.strictEqual(offered(), 401)
-  assert.deepStrictEqual(members('Crew'), ['5'])
+  const ranks = ['Crew', 'Team'].map(name => ({ name, linked: true, members: [] }))
+  const { isMember } = Groups
+  // As slow as a database.
+  Groups.isMember = async (...args) => { await new Promise(resolve => setImmediate(resolve)); return isMember(...args) }
+  await LG.syncRankMembers('0', ranks)
+  await h.tick(100)
+  clearInterval(server)
+  Groups.isMember = isMember
+  await Promise.all(answers)
 
-  h.settings.linkableGroups = h.settings.linkableGroups.replace('\nCrew', '')
-  for (const id of ids) {
-    db.sortedSetRemove('uid:5:yuuids', id)
-    for (const key of [`yuuid:${id}`, `mi:yuuid:${id}:ranks`, `mi:yuuid:${id}:granted`]) await db.delete(key)
+  assert.deepStrictEqual(members('Crew').sort(), uids)
+  assert.deepStrictEqual(members('Team').sort(), uids.slice(0, -1))
+  assert(!asked().some(e => e.d.id === idOf('39') && e.d.rank === 'team' && e.d.member))
+
+  h.settings.linkableGroups = h.settings.linkableGroups.replace('\nCrew\nTeam', '')
+  for (const uid of uids) {
+    db.sortedSetRemove('yuuid:linked', idOf(uid)); db.sortedSetRemove('mi:uid:linked', uid)
+    for (const key of [`uid:${uid}:yuuids`, `yuuid:${idOf(uid)}:uids`, `yuuid:${idOf(uid)}`, `mi:yuuid:${idOf(uid)}:ranks`, `mi:yuuid:${idOf(uid)}:granted`]) await db.delete(key)
   }
   await h.call(LG.writeLinkedRanks, { sid: '0', ranks: before.map(name => ({ name })) })
-  await LG.syncUser(5)
   emitted.length = 0
 })
 
