@@ -199,3 +199,11 @@ test('a ban and its end do not change the player\'s ranks', async () => {
   assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank'), [])
   assert(member('VIP', 5) && member('$Donors$', 5))
 })
+
+test('the global moderators\' group is never linked, by the name of any NodeBB version', async () => {
+  h.settings.linkableGroups = 'Global Moderators\nglobal-moderators'
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: ['Global Moderators', 'global-moderators', 'GLOBAL-Moderators'].map(name => ({ name })) })
+
+  assert.deepStrictEqual(await db.getSortedSetRange('mi:server:0:linked-ranks', 0, -1), [])
+  assert(![...groups.keys()].some(name => /global/i.test(name)))
+})

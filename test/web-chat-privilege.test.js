@@ -15,7 +15,7 @@ stubs['./src/user'] = {
   bans: { isBanned: async () => false },
   checkMuted: async () => {},
 }
-// As on NodeBB 4, whose global moderators group is named global-moderators.
+// As on NodeBB 4.17, whose global moderators group is named global-moderators.
 // Another group the plugin might give it to does not exist here.
 stubs['./src/groups'] = { GLOBAL_MODERATORS: 'global-moderators', exists: async name => ['verified-users', 'global-moderators'].includes(name) }
 
