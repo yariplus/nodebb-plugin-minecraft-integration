@@ -6,7 +6,7 @@
 		<tbody>
 			<!-- BEGIN services -->
 			<tr>
-				<td style="vertical-align:middle">
+				<td style="vertical-align:middle;overflow-wrap:anywhere">
 					<span>{services.name}</span>
 				</td>
 				<td style="vertical-align:middle;width:1px;">

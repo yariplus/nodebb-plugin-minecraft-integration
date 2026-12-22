@@ -10,9 +10,11 @@
     "public/scss/style.scss"
   ],
   "scripts": [
+    "public/js/avatar-borders.js",
     "public/js/client.js"
   ],
   "acpScripts": [
+    "public/js/avatar-borders.js",
     "public/js/acp-widgets.js"
   ],
   "modules": {

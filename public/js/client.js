@@ -69,6 +69,9 @@ $(() => {
     socket.emit(`plugins.MinecraftIntegration.${event}`, data, answer)
   }
 
+  // The class is for the names in it, see the stylesheet.
+  const addTooltip = $elements => $elements.tooltip({ customClass: 'mi-tooltip' })
+
   let charts = []
 
   // Whether the unlink dialog is open, or opening.
@@ -83,6 +86,24 @@ $(() => {
     if (object) console.dir(object)
   }
 
+  // Shows a chat box's newest message, unless the reader scrolled up.
+  function followChat ($box) {
+    if (!$box.is(':visible')) return
+    if ($box.data('mi-following')) $box.scrollTop($box[0].scrollHeight)
+    $box.data('mi-size', sizeOfChat($box[0]))
+  }
+
+  const sizeOfChat = ({ clientWidth, clientHeight, scrollHeight }) => [clientWidth, clientHeight, scrollHeight].join()
+
+  // The browser scrolls the box as well, to keep its place when the text wraps
+  // at another width.
+  function onChatScroll ($box) {
+    if (!$box.is(':visible')) return
+    const size = sizeOfChat($box[0])
+    if ($box.data('mi-size') === size) $box.data('mi-following', $box[0].scrollHeight - $box.scrollTop() - $box.innerHeight() < 30)
+    $box.data('mi-size', size)
+  }
+
   function prepareChat (widget) {
     const $chatwidget = widget.el
     const $chatbox = $chatwidget.find('.mi-chat-box')
@@ -91,8 +112,18 @@ $(() => {
 
     const sid = widget.sid
 
+    // One in the theme's sidebar or footer stays when the visitor goes to
+    // another page.
+    if ($chatwidget.data('mi-prepared')) return
+    $chatwidget.data('mi-prepared', true)
+
     $chatbox.find('.timeago').timeago()
-    $chatbox.scrollTop(100000)
+    $chatbox.data('mi-following', true)
+    $chatbox.on('scroll', () => onChatScroll($chatbox))
+    followChat($chatbox)
+    // One in a sidebar that is closed can't be scrolled until it is opened,
+    // which gives it a size.
+    new window.ResizeObserver(() => followChat($chatbox)).observe($chatbox[0])
 
     // Until the forum answers, or for ten seconds, a message is not sent
     // again: a second Enter would send it twice.
@@ -139,16 +170,17 @@ $(() => {
     widget.el.find('.mi-map-reload').off('click').on('click', () => reloadMap(widget.el))
   }
 
-  // Covers the map while the server is offline. When the server comes back,
-  // the map's web server is started with it, so the map is loaded again
-  // after giving it time to start.
+  // Covers the map while the server is offline, or hides the one under a
+  // status. When the server comes back, the map's web server is started with
+  // it, so the map is loaded again after giving it time to start.
   function setMapOnline (sid, online) {
-    serverWidgets(sid, 'mi-map').each((i, el) => {
+    serverWidgets(sid).filter((i, el) => el.querySelector('.mi-frame')).each((i, el) => {
       const $widget = $(el)
       const wasOnline = $widget.attr('data-online') === '1'
 
       $widget.attr('data-online', online ? '1' : '0')
       $widget.find('.mi-map-offline').prop('hidden', online)
+      if ($widget.attr('data-widget') === 'mi-status') $widget.find('.mi-frame').prop('hidden', !online)
 
       if (online && !wasOnline) setTimeout(() => reloadMap($widget), 5000)
     })
@@ -215,11 +247,12 @@ $(() => {
 
       const $body = $wrapper.find('.mi-chart-body')
       $body.children(':not(.mi-chart-tooltip)').remove()
+      $body.children('.mi-chart-tooltip').prop('hidden', true)
 
       if (!chart) {
         $wrapper.attr('data-points', '[]')
         require(['translator'], translator => translator.translate('[[mi:no_data]]', text => {
-          $body.prepend($('<p class="mi-chart-empty text-muted text-center my-3"></p>').text(text))
+          $body.prepend($('<p class="mi-chart-empty opacity-75 text-center my-3"></p>').text(text))
         }))
         return
       }
@@ -266,8 +299,10 @@ $(() => {
     const dot = hover.querySelector('.mi-chart-dot')
     const width = svg.viewBox.baseVal.width
     let current = -1
+    let hiding
 
     function show (index) {
+      clearTimeout(hiding)
       const point = points[index]
       const box = svg.getBoundingClientRect()
       const scale = box.width / width
@@ -294,6 +329,9 @@ $(() => {
     }
 
     function hide () {
+      clearTimeout(hiding)
+      // The graph has been drawn again, and the reading shown is the new one's.
+      if (!svg.isConnected) return
       current = -1
       hover.setAttribute('visibility', 'hidden')
       $tip.prop('hidden', true)
@@ -312,10 +350,18 @@ $(() => {
     }
 
     $(svg).attr('tabindex', 0)
-      .on('pointermove pointerdown', e => show(nearest(e.clientX)))
-      .on('pointerleave blur', hide)
-      .on('focus', () => show(points.length - 1))
-      .on('keydown', e => {
+      .off('.mi-hover')
+      .on('pointermove.mi-hover pointerdown.mi-hover', e => show(nearest(e.clientX)))
+      .on('pointerleave.mi-hover', e => {
+        // A finger that is lifted leaves as well, before the reading is read.
+        if (e.originalEvent.pointerType === 'mouse') return hide()
+        clearTimeout(hiding)
+        hiding = setTimeout(hide, 5000)
+      })
+      .on('blur.mi-hover', hide)
+      // With the keyboard. A click or tap has shown the reading under it.
+      .on('focus.mi-hover', () => { if (svg.matches(':focus-visible')) show(points.length - 1) })
+      .on('keydown.mi-hover', e => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
 
         e.preventDefault()
@@ -333,29 +379,13 @@ $(() => {
 
       // Wrap avatar in profile link if user is registered.
       wrapAvatar($avatar)
-      $avatar.tooltip()
+      addTooltip($avatar)
     })
     setBorders(widget.el)
   }
 
-  const mixChannel = (from, to, at, t) => Math.round(parseInt(from.substr(at, 2), 16) * (1 - t) + parseInt(to.substr(at, 2), 16) * t)
-
-  // The borders of the avatars shown, from the first colour to the last. The
-  // text's colour where the widget has none of its own.
-  function setBorders ($widget) {
-    const style = $widget.attr('data-border')
-    if (!style) return
-
-    const from = $widget.attr('data-border-from')
-    const to = $widget.attr('data-border-to')
-    const $avatars = $widget.find('.mi-avatar').filter((i, el) => el.style.display !== 'none')
-
-    $avatars.each((i, el) => {
-      const t = $avatars.length > 1 ? i / ($avatars.length - 1) : 0
-      el.style.borderStyle = style
-      el.style.borderColor = from && to ? `rgb(${[1, 3, 5].map(at => mixChannel(from, to, at, t)).join(', ')})` : 'currentColor'
-    })
-  }
+  // From avatar-borders.js.
+  const setBorders = window.miSetAvatarBorders
 
   // The status widget's plugin and mod lists, shown in popovers on its plug
   // and gavel icons. A list, not a table: Bootstrap 5 strips tables from
@@ -379,18 +409,17 @@ $(() => {
   // update changes what the next click shows without closing an open popover.
   function setListPopover ($icon, html, customClass) {
     // The icon of a server that lists nothing is hidden.
-    $icon.prop('hidden', !html)
+    $icon.prop('hidden', !html).data('mi-latest-list', html)
     if (!html) hideLists($icon)
     if (!$icon.length || !html) return
 
-    $icon.data('mi-list', html)
     if ($icon.data('mi-list-bound')) return
 
     $icon.data('mi-list-bound', true)
     $icon.popover({
       container: 'body',
       html: true,
-      content () { return $(this).data('mi-list') },
+      content () { return $(this).data('mi-latest-list') },
       placement: 'bottom',
       trigger: 'click',
       customClass,
@@ -420,14 +449,18 @@ $(() => {
 
       // Wrap avatar in profile link if user is registered.
       wrapAvatar($avatar)
-      $avatar.tooltip()
+      addTooltip($avatar)
     })
 
-    widget.el.find('.has-tooltip').tooltip()
+    addTooltip(widget.el.find('.has-tooltip'))
 
     // The lists the widget was rendered with, until a status update arrives.
+    // One in the theme's sidebar has had some when the page changes.
     widget.el.find('[data-popover][data-mi-list]').each((i, icon) => {
       const $icon = $(icon)
+      const latest = $icon.data('mi-latest-list')
+      if (latest !== undefined) return setListPopover($icon, latest, $icon.attr('data-popover'))
+
       const list = widget.el.find(`template.${$icon.attr('data-mi-list')}`)[0]
       if (list && list.content.querySelector('li')) setListPopover($icon, list.innerHTML.trim(), $icon.attr('data-popover'))
     })
@@ -439,13 +472,8 @@ $(() => {
   function prepareTopGraph (widget) {
   }
 
-  // Bars as long as each score is of the highest.
   function prepareScores (widget) {
-    const tallies = widget.el.find('.tally').toArray().map(el => ({ el, score: Number($(el).data('score')) || 0 }))
-    const max = Math.max(0, ...tallies.map(tally => tally.score))
-
-    tallies.forEach(({ el, score }) => { $(el).width(`${max ? Math.max(0, score) / max * 100 : 0}%`) })
-    widget.el.find('.mi-avatar').tooltip()
+    addTooltip(widget.el.find('.mi-avatar'))
   }
 
   function prepareTPSGraph (widget) {
@@ -663,8 +691,8 @@ $(() => {
         const $item = $('<li class="ps-3"></li>')
           .attr('data-server', server.name)
           .append($('<span class="mi-proxy-server-name"></span>').text(server.name))
-        if (!server.uncounted) $item.append(' ', $('<span class="text-secondary"></span>').append('(', $('<span class="mi-proxy-server-players"></span>').text(server.players), ')'))
-        if (server.tps) $item.append(' ', $('<span class="text-secondary mi-proxy-server-tps"></span>').attr('title', server.map || '').text(`TPS ${server.tps}`))
+        if (!server.uncounted) $item.append(' ', $('<span class="opacity-75"></span>').append('(', $('<span class="mi-proxy-server-players"></span>').text(server.players), ')'))
+        if (server.tps) $item.append(' ', $('<span class="opacity-75 mi-proxy-server-tps"></span>').attr('title', server.map || '').text(`TPS ${server.tps}`))
         return $item
       }))
     })
@@ -755,9 +783,6 @@ $(() => {
       showAvatars: $widget.attr('data-avatars') === '1',
       showTimes: $widget.attr('data-times') === '1',
     }, $messages => {
-      // Follow new messages only if the reader is at the bottom already.
-      const atBottom = $box[0].scrollHeight - $box.scrollTop() - $box.innerHeight() < 30
-
       const before = shown()
       $messages.filter('.mi-chat-message').each((i, el) => {
         const cid = el.getAttribute('data-cid')
@@ -767,7 +792,7 @@ $(() => {
       $box.append($messages)
       $messages.find('.timeago').timeago()
       $box.children('.mi-chat-message').slice(0, -MAX_CHATS).remove()
-      if (atBottom) $box.scrollTop($box[0].scrollHeight)
+      followChat($box)
     })
   }
 
@@ -812,51 +837,69 @@ $(() => {
 
   const findAvatar = ($widget, id) => $widget.find('.mi-avatar').filter((i, el) => el.getAttribute('data-uuid') === id)
 
-  function setAvatars ($widget, data) {
-    const online = new Set(data.players.filter(player => player.id && player.name).map(player => player.id))
+  // The avatars of a widget by player id. Looking each one up on its own took
+  // seconds with some thousands of players.
+  const avatarsById = $widget => new Map($widget.find('.mi-avatar').get().map(el => [el.getAttribute('data-uuid'), el]))
 
-    // Hide the players no longer on the server.
-    $widget.find('.mi-avatar').each((i, el) => {
-      if (!online.has(el.getAttribute('data-uuid'))) $(el).hide()
+  function setAvatars ($widget, data) {
+    const players = data.players.filter(player => player.id && player.name)
+    const online = new Set(players.map(player => player.id))
+    const shown = avatarsById($widget)
+
+    // Hide the players no longer on the server. Those hidden since an earlier
+    // status are removed, or a page left open for days would collect them.
+    shown.forEach((el, id) => {
+      if (online.has(id)) return
+      const $avatar = $(el)
+      if (el.style.display !== 'none') return $avatar.hide().tooltip('hide')
+
+      shown.delete(id)
+      $avatar.tooltip('dispose')
+      ;($avatar.parent().is('a') ? $avatar.parent() : $avatar).remove()
     })
     const added = avatarsBeingAdded($widget)
     ;[...added.keys()].forEach(id => { if (!online.has(id)) added.delete(id) })
 
     // Add players now on the server.
-    data.players.forEach(player => {
-      const $found = findAvatar($widget, player.id)
+    addAvatars($widget, data.sid, players.filter(player => !shown.has(player.id)))
 
-      if (!$found.length) return addAvatar($widget, data.sid, player)
-
-      $found.show()
-      setAfk($found, player)
+    players.forEach(player => {
+      const el = shown.get(player.id)
+      if (!el) return
+      $(el).show()
+      setAfk($(el), player)
     })
 
     setBorders($widget)
   }
 
-  // Adds a player's avatar. Each widget gets its own picture, from the route
-  // the widget uses.
-  function addAvatar ($widget, sid, player) {
+  // Adds the avatars of players. Each widget gets its own pictures, from the
+  // route the widget uses.
+  function addAvatars ($widget, sid, players) {
     const added = avatarsBeingAdded($widget)
     // A join and the status after it come close together.
-    if (added.has(player.id)) return
+    players = players.filter(player => !added.has(player.id))
+    if (!players.length) return
     const asked = {}
-    added.set(player.id, asked)
+    players.forEach(player => added.set(player.id, asked))
 
-    app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid}, $avatar => {
-      // Left meanwhile, or left and came back.
-      if (added.get(player.id) !== asked) return
-      added.delete(player.id)
-      if (findAvatar($widget, player.id).length) return
+    app.parseAndTranslate('partials/playerAvatars', {players, pocket: avatarRoute($widget), sid}, $avatars => {
+      const shown = avatarsById($widget)
 
-      $avatar = $avatar.filter('.mi-avatar')
-      $avatar.appendTo($widget.find('.mi-avatars'))
+      const $new = $avatars.filter('.mi-avatar').filter((i, el) => {
+        const id = el.getAttribute('data-uuid')
+        // Left meanwhile, or left and came back.
+        if (added.get(id) !== asked) return false
+        added.delete(id)
+        return !shown.has(id)
+      })
+      $new.appendTo($widget.find('.mi-avatars'))
 
-      // Wrap avatar in profile link if user is registered.
-      wrapAvatar($avatar)
-
-      $avatar.tooltip()
+      $new.each((i, el) => {
+        // Wrap avatar in profile link if user is registered.
+        wrapAvatar($(el))
+        addTooltip($(el))
+      })
       setBorders($widget)
     })
   }
@@ -884,7 +927,7 @@ $(() => {
         return setBorders($widget)
       }
       // Set to show no avatars.
-      if ($widget.find('.mi-avatars').length) addAvatar($widget, data.sid, player)
+      if ($widget.find('.mi-avatars').length) addAvatars($widget, data.sid, [player])
     })
   }
 
@@ -899,7 +942,7 @@ $(() => {
       const title = afk ? `${player.name} (${text})` : player.name
       // Bootstrap keeps the first title as the avatar's aria-label, so it is set too.
       $avatar.tooltip('dispose')
-      $avatar.attr({ title, 'aria-label': title }).tooltip()
+      addTooltip($avatar.attr({ title, 'aria-label': title }))
     }))
   }
 

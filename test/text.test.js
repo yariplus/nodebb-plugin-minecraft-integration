@@ -92,7 +92,7 @@ test('the name shown on posts has no format codes', async () => {
   settings.showDisplayNames = 1
 
   const { profile } = await Hooks.filter.posts.customProfileInfo({ uid: 5, profile: [] })
-  assert.match(profile[0].content, /King&rsqb; Notch<\/span>/)
+  assert.match(profile[0].content, /King&rsqb; Notch<\/bdi><\/span>/)
   assert(!profile[0].content.includes('§'))
 })
 

@@ -32,14 +32,14 @@
 						<tr>
 							<td class="fw-semibold">{{tx("mi:server_address")}}</td>
 							<td>
-								<span class="mi-serveraddress">{address}</span>
-								<button type="button" class="btn btn-link p-0 align-baseline mi-serveraddresscopy" data-clipboard-text="{address}" title="{{tx("mi:copy_address")}}" aria-label="{{tx("mi:copy_address")}}"><i class="fa fa-copy"></i></button>
+								<span class="mi-serveraddress">{{address}}</span>
+								<button type="button" class="btn btn-link p-0 align-baseline mi-serveraddresscopy" data-clipboard-text="{{address}}" title="{{tx("mi:copy_address")}}" aria-label="{{tx("mi:copy_address")}}"><i class="fa fa-copy"></i></button>
 							</td>
 						</tr>
 						{{{ if version }}}
 						<tr>
 							<td class="fw-semibold">{{tx("mi:version")}}</td>
-							<td>{version}</td>
+							<td>{{version}}</td>
 						</tr>
 						{{{ end }}}
 					</tbody>
@@ -51,7 +51,7 @@
 					{{{ each players }}}
 					<span class="d-inline-flex align-items-center gap-1{{{ if players.afk }}} mi-afk{{{ end }}}">
 						<img src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{players.name}/64" alt="" class="mi-avatar not-responsive" width="24" height="24">
-						{players.name}{{{ if players.afk }}} <span class="text-secondary">({{tx("mi:afk")}})</span>{{{ end }}}
+						<bdi>{{players.name}}</bdi>{{{ if players.afk }}} <span class="opacity-75">({{tx("mi:afk")}})</span>{{{ end }}}
 					</span>
 					{{{ end }}}
 				</div>
@@ -61,7 +61,7 @@
 				<h2 class="fs-5 fw-semibold">{{tx("mi:plugin_list")}}</h2>
 				<ul class="mi-server-plugins list-unstyled mb-0">
 					{{{ each pluginList }}}
-					<li>{pluginList.name} <span class="text-muted">{pluginList.version}</span></li>
+					<li>{{pluginList.name}} <span class="text-muted">{{pluginList.version}}</span></li>
 					{{{ end }}}
 				</ul>
 				{{{ end }}}

@@ -16,7 +16,7 @@
 			{{{ each ranks.members }}}
 			<span class="d-inline-flex align-items-center gap-1">
 				<img src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{ranks.members.name}/64" alt="" class="mi-avatar not-responsive" width="24" height="24" loading="lazy">
-				{ranks.members.name}
+				<bdi>{ranks.members.name}</bdi>
 			</span>
 			{{{ end }}}
 		</div>

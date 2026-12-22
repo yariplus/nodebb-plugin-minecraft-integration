@@ -36,8 +36,24 @@ test('a deleted user is not listed or found as a player\'s user', async () => {
   assert.strictEqual((await read(Users.getUserFromUuid, A)).uid, 5)
 })
 
-test('deleting a user unlinks their players', async () => {
+test('deleting a user unlinks their players and removes their web chat', async () => {
+  const Chat = h.load('lib/chat')
+  db.sortedSetAdd('mi:servers', 0, '0')
+  await h.tick()
+  for (const uid of [9, 5, 9]) await h.call((d, n) => Chat.createChat('0', { type: 'web', uid, name: `user${uid}`, message: 'hi' }, n))
+  await h.call((d, n) => Chat.createChat('0', { type: 'player', id: B, name: 'Bob', message: 'hi' }, n))
+
+  // Not for a user of another forum, whose uid is an address.
+  const range = db.getSortedSetRange
+  db.getSortedSetRange = () => assert.fail('nothing to look for')
+  await Hooks.static.user.delete({ uid: 'https://example.org/uid/9' })
+  db.getSortedSetRange = range
+
   await Hooks.static.user.delete({ uid: 9 })
+
+  const { chats } = await h.call((d, n) => Chat.getChats('0', 50, n))
+  assert.deepStrictEqual(chats.map(chat => chat.name).sort(), ['Bob', 'user5'])
+  assert.strictEqual([...db.store.keys()].filter(key => key.startsWith('mi:server:0:chat:')).length, 2)
 
   assert.deepStrictEqual(await read(db.getSortedSetRange, 'uid:9:yuuids', 0, -1), [])
   assert.deepStrictEqual(await read(db.getSortedSetRange, `yuuid:${B}:uids`, 0, -1), [])

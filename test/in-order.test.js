@@ -96,6 +96,19 @@ test('a player who quits while the join is still checked with Mojang is not left
   assert.deepStrictEqual(await names('3'), [])
 })
 
+test('the join a proxy sent first does not count as the last, however long its check takes', async () => {
+  // The first question about the name takes longest.
+  await db.delete('mi:name:jeb_')
+  delays.jeb_ = 60
+  const proxy = h.call(C.join, { sid: '2', ...JEB, displayName: 'jeb_', prefix: 'proxy' })
+  await h.tick(10)
+  delays.jeb_ = 1
+  await Promise.all([proxy, h.call(C.join, { sid: '3', ...JEB, displayName: 'jeb_', prefix: 'backend' })])
+
+  const { joinedSid, prefix } = await db.getObject(`yuuid:${JEB.id}`)
+  assert.deepStrictEqual([joinedSid, prefix], ['3', 'backend'])
+})
+
 test('the first requests after a restart all find the server of their key', async () => {
   Servers.resetKeyIndex()
   const lookUp = key => new Promise(resolve => Servers.getSidUsingAPIKey(key, (err, sid) => resolve(err ? err.message : sid)))

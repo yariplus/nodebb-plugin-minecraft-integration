@@ -76,9 +76,97 @@ test('a socket write with an id that is not text is answered', async () => {
   await write((data, next) => { seen = data.id; next() }, { key: 'key1', id: 12345 })
   assert.strictEqual(seen, '12345')
 
+  // One that can't be made into text is left out, over HTTP too.
+  for (const id of [{ toString: 1 }, ['a'], true, null]) {
+    seen = 'none'
+    await write((data, next) => { seen = data.id; next() }, { key: 'key1', id })
+    assert.strictEqual(seen, undefined)
+
+    const req = { body: { key: 'key1', id } }
+    await new Promise(resolve => M.writeAPI(req, {}, resolve))
+    assert.deepStrictEqual(req.body, { sid: '1' })
+  }
+
   // A controller that throws gets an error answer.
   const { err } = await write(() => { throw new Error('boom') }, { key: 'key1' })
   assert.strictEqual(err.message, 'boom')
+})
+
+test('a busy server is not disconnected for the events it sends', async () => {
+  // As NodeBB's src/middleware/ratelimit.js does it.
+  const isFlooding = socket => {
+    socket.callsPerSecond = socket.callsPerSecond || 0
+    socket.callsPerSecond += 1
+    return socket.callsPerSecond > 100
+  }
+  const connect = () => ({ rooms: new Set(), handshake: { address: '127.0.0.1' }, join () {}, leave () {} })
+  const write = (socket, key) => new Promise(resolve => M.writeSocket.call({ method: (d, n) => n() }, socket, { key }, resolve))
+  const countUntilFlood = socket => { let events = 0; while (!isFlooding(socket)) events++; return events }
+
+  const server = connect()
+  isFlooding(server)
+  await write(server, 'key1')
+  await write(server, 'key1')
+  assert(Math.abs(countUntilFlood(server) - 4950) <= 1)
+  // The next ten seconds.
+  server.callsPerSecond = 0
+  assert(Math.abs(countUntilFlood(server) - 5000) <= 1)
+
+  const visitor = connect()
+  await write(visitor, 'not a key')
+  assert.strictEqual(countUntilFlood(visitor), 100)
+})
+
+test('the events of a connection are handled in the order they came', async () => {
+  const socket = { rooms: new Set(), handshake: { address: '127.0.0.1' }, join () {}, leave () {} }
+  const handled = []
+  const write = (name, key) => new Promise(resolve => M.writeSocket.call({ method: (d, n) => { handled.push(name); n() } }, socket, { key }, err => { if (err) handled.push(name); resolve() }))
+
+  // The database takes longest for the first.
+  const { getObject } = db
+  let wait = 40
+  db.getObject = (key, next) => { setTimeout(getObject, wait, key, next); wait -= 15 }
+  await Promise.all([write('one', 'key1'), write('two', 'key1'), write('three', 'not a key'), write('four', 'key1')])
+  db.getObject = getObject
+
+  assert.deepStrictEqual(handled, ['one', 'two', 'three', 'four'])
+})
+
+test('events NodeBB passes on in another order than they came are handled in the order they came', async t => {
+  let noteEvent
+  const socket = { rooms: new Set(), handshake: { address: '127.0.0.1' }, join () {}, leave () {}, prependAny: listener => { noteEvent = listener } }
+  M.writeEvents.add('plugins.MinecraftIntegration.join')
+  M.noteArrivals(socket)
+
+  const handled = []
+  const come = name => {
+    const data = { key: 'key1' }
+    noteEvent('plugins.MinecraftIntegration.join', data)
+    return () => new Promise(resolve => M.writeSocket.call({ method: (d, n) => { handled.push(name); n() } }, socket, data, resolve))
+  }
+
+  const [one, two, three] = ['one', 'two', 'three'].map(come)
+  await Promise.all([three(), one(), two()])
+  assert.deepStrictEqual(handled, ['one', 'two', 'three'])
+
+  // One that isn't passed on holds up the others for five seconds, and is
+  // handled if it comes after all.
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const [four, five] = ['four', 'five'].map(come)
+  const waiting = five()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.strictEqual(handled.length, 3)
+  t.mock.timers.tick(5000)
+  t.mock.timers.reset()
+  await Promise.all([waiting, four()])
+  assert.deepStrictEqual(handled.slice(3), ['five', 'four'])
+
+  // What visitors send isn't noted.
+  noteEvent('plugins.MinecraftIntegration.getGraph', { key: 'x' })
+  noteEvent('plugins.MinecraftIntegration.join', null)
+  noteEvent('user.x')
+  await come('six')()
+  assert.strictEqual(handled.pop(), 'six')
 })
 
 test('online status and graph minutes go by the forum\'s clock', async () => {

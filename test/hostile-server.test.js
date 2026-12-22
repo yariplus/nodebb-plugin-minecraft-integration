@@ -159,13 +159,20 @@ test('statuses reach the pages at most once an interval, newest last, without th
   Sockets.throttle.interval = 100
   h.emitted.length = 0
 
-  for (let i = 0; i < 20; i++) Sockets.sendStatusToUsers({ sid: 40, n: i, icon: 'data:image/png;base64,AAAA' })
+  await db.setObject('mi:server:40:config', { name: 'Forty' })
+
+  for (let i = 0; i < 20; i++) {
+    db.setObject('mi:server:40', { map: `map${i}`, icon: 'data:image/png;base64,AAAA' })
+    Sockets.sendStatusToUsers({ sid: 40, map: `map${i}`, icon: 'data:image/png;base64,AAAA' })
+  }
   // Another server is not held back by the first.
-  Sockets.sendStatusToUsers({ sid: 41, n: 0 })
+  Sockets.sendStatusToUsers({ sid: 41, map: 'other' })
+  // What changed since is sent, not what was waiting.
+  db.setObjectField('mi:server:40', 'map', 'newest')
   await h.tick(200)
 
   const sent = h.emitted.filter(e => e.ev === 'mi.status').map(e => e.d)
-  assert.deepStrictEqual(sent.map(d => `${d.sid}:${d.n}`), ['40:0', '41:0', '40:19'])
+  assert.deepStrictEqual(sent.map(d => `${d.sid}:${d.map}`), ['40:map0', '41:other', '40:newest'])
   assert(sent.every(d => d.icon === undefined))
 })
 
