@@ -105,3 +105,8 @@ test('the widget editor offers only options that do something', () => {
   // Each opens by itself: one opened by its class opened those of every widget.
   assert(!/data-bs-target="\./.test(load('admin/widgets/status')))
 })
+
+test('the preview has the title as text', async () => {
+  const { title } = await h.call((d, n) => Widgets.preview(d, 1, n), { widget: 'mi-status', data: { sid: '0', title: "Tom & Jerry's {{name}}" } })
+  assert.strictEqual(title, "Tom & Jerry's My Server")
+})

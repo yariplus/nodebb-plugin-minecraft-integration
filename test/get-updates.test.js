@@ -7,7 +7,6 @@ const h = require('./helpers/harness')()
 const { db } = h
 const { getUpdates } = h.load('lib/controllers/controllers-servers')
 const { createChat } = h.load('lib/chat')
-const { setServerStatus } = { setServerStatus: (sid, status) => db.setObject(`mi:server:${sid}`, { lastPing: Date.now(), timestamp: Date.now(), ...status }) }
 
 test.before(async () => {
   for (const sid of ['0', '1', '2']) db.sortedSetAdd('mi:servers', sid, sid)
@@ -15,8 +14,8 @@ test.before(async () => {
   db.setObject('mi:server:1:config', { name: 'B', address: 'b.example', disable: '1' })
   db.setObject('mi:server:2:config', { name: 'C', address: 'c.example' })
   for (const sid of ['0', '1', '2']) {
-    setServerStatus(sid, { version: 'Paper', motd: `§aServer ${sid}`, icon: 'data:image/png;base64,xx' })
-    await h.call(createChat, sid, { type: 'player', id: 'x', name: 'Notch', message: `hello ${sid}` })
+    db.setObject(`mi:server:${sid}`, { lastPing: Date.now(), timestamp: Date.now(), version: 'Paper', motd: `§aServer ${sid}`, icon: 'data:image/png;base64,xx' })
+    await h.call((chat, next) => createChat(sid, chat, next), { type: 'player', id: 'x', name: 'Notch', message: `hello ${sid}` })
   }
 })
 

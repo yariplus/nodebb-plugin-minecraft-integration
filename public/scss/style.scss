@@ -310,6 +310,11 @@
   color: lightblue !important;
 }
 
+// A long address has no spaces to wrap at.
+.mi-serveraddress {
+  overflow-wrap: anywhere;
+}
+
 .mi-serveraddresscopy {
   margin: 0 0 0 5px;
   color: inherit;
