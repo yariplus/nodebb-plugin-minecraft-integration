@@ -24,7 +24,7 @@ stubs['./src/groups'] = {
   },
   isMemberOfGroups: async (member, names) => names.map(() => false),
   isMember: async (uid, name) => {
-    const is = groups.get(name).members.has(String(uid))
+    const is = groups.has(name) && groups.get(name).members.has(String(uid))
     if (slow) await slow()
     return is
   },

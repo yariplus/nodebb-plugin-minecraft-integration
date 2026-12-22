@@ -92,9 +92,13 @@ test('every admin socket the ACP script calls exists', () => {
   Admin.init()
 
   const SocketAdmin = stubs['./src/socket.io/admin']
-  const called = [...acp.matchAll(/socket\.emit\('admin\.(\w+)\.(\w+)'/g)].map(m => [m[1], m[2]])
+  const called = [
+    ...[...acp.matchAll(/socket\.emit\('admin\.(\w+)\.(\w+)'/g)].map(m => [m[1], m[2]]),
+    // Those that ask and read call.
+    ...[...acp.matchAll(/\b(?:ask|read)\('(\w+)'/g)].map(m => ['MinecraftIntegration', m[1]]),
+  ]
 
-  assert(called.length > 5)
+  assert(called.length > 14)
   for (const [group, name] of called) {
     assert.strictEqual(typeof (SocketAdmin[group] || {})[name], 'function', `admin.${group}.${name}`)
   }

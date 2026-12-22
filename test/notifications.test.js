@@ -51,6 +51,12 @@ test('a joining player hears about unread notifications once, unless turned off'
   await h.tick(300)
   assert.strictEqual(emitted.length, 1)
 
+  // Later on they do, though the database has not removed the mark yet.
+  db.setObjectField('mi:yuuid:aaa:join-notice', 'at', Date.now() - 16000)
+  N.onPlayerJoin('0', 'aaa', 'Notch')
+  await h.tick(300)
+  assert.strictEqual(emitted.length, 2)
+
   db.delete('mi:yuuid:aaa:join-notice')
   emitted.length = 0
   settings.gameNotifications = 0

@@ -1,5 +1,5 @@
 {{{ each chats }}}
-<div class="mi-chat-message d-flex align-items-start gap-2 mb-1{{{ if ./isBroadcast }}} mi-chat-broadcast{{{ end }}}{{{ if ./isWeb }}} mi-chat-web{{{ end }}}" data-type="{./type}">
+<div class="mi-chat-message d-flex align-items-start gap-2 mb-1{{{ if ./isBroadcast }}} mi-chat-broadcast{{{ end }}}{{{ if ./isWeb }}} mi-chat-web{{{ end }}}" data-type="{./type}" data-cid="{./cid}">
   {{{ if showAvatars }}}
   <span class="mi-chat-avatar flex-shrink-0">
     {{{ if ./isPlayer }}}<img src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{./name}/24" alt="" class="mi-avatar not-responsive" width="24" height="24" data-uuid="{./id}">{{{ end }}}

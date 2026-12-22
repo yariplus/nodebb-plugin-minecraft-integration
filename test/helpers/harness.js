@@ -41,6 +41,12 @@ module.exports = function (options = {}) {
     delete: (k, n) => { store.delete(k); done(n) },
     deleteAll: (ks, n) => { ks.forEach(k => store.delete(k)); done(n) },
     expire: (k, t, n) => done(n),
+    // The harness keeps lists as arrays.
+    type: (k, n) => {
+      const value = store.get(k)
+      if (!store.has(k)) return done(n, null)
+      done(n, typeof value === 'string' ? 'string' : Array.isArray(value) ? 'list' : value instanceof Map ? 'zset' : value instanceof Set ? 'set' : 'hash')
+    },
     // The keys that match a glob with * in it, as NodeBB's scan.
     scan: (params, n) => {
       const pattern = new RegExp('^' + params.match.split('*').map(part => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$')
@@ -57,7 +63,12 @@ module.exports = function (options = {}) {
       const o = store.get(k) || {}
       return Object.fromEntries(fs.map(f => [f, o[f] === undefined ? null : o[f]]))
     })),
-    setObject: (k, o, n) => { store.set(k, { ...(store.get(k) || {}), ...o }); done(n) },
+    setObject: (k, o, n) => {
+      // Redis and PostgreSQL call the object's own methods.
+      if (!Object.getPrototypeOf(o)) return setImmediate(() => { if (n) n(new TypeError('Cannot convert object to primitive value')) })
+      store.set(k, { ...(store.get(k) || {}), ...o })
+      done(n)
+    },
     setObjectField: (k, f, v, n) => { const o = store.get(k) || {}; o[f] = v; store.set(k, o); done(n) },
     deleteObjectField: (k, f, n) => { const o = store.get(k); if (o) delete o[f]; done(n) },
     deleteObjectFields: (k, fs, n) => { const o = store.get(k); if (o) fs.forEach(f => delete o[f]); done(n) },
@@ -69,7 +80,9 @@ module.exports = function (options = {}) {
       if (Array.isArray(v)) v.forEach((x, i) => z.set(String(x), s[i])); else z.set(String(v), s)
       done(n)
     },
-    sortedSetRemove: (k, v, n) => { [].concat(v).forEach(x => zset(k).delete(String(x))); done(n) },
+    sortedSetIncrByBulk: (data, n) => { data.forEach(([k, by, v]) => zset(k).set(String(v), (zset(k).get(String(v)) || 0) + by)); done(n) },
+    // NodeBB takes a 0 for no member at all.
+    sortedSetRemove: (k, v, n) => { [].concat(v || []).forEach(x => zset(k).delete(String(x))); done(n) },
     sortedSetsRemove: (ks, v, n) => { ks.forEach(k => zset(k).delete(String(v))); done(n) },
     sortedSetsRemoveRangeByScore: (ks, min, max, n) => {
       ks.forEach(k => sortedEntries(k).filter(inRange(min, max)).forEach(e => zset(k).delete(e[0])))
@@ -81,6 +94,7 @@ module.exports = function (options = {}) {
     isSortedSetMember: (k, v, n) => done(n, zset(k).has(String(v))),
     getSortedSetsMembers: (ks, n) => done(n, ks.map(k => sortedEntries(k).map(e => e[0]))),
     getSortedSetRange: (k, a, b, n) => done(n, range(sortedEntries(k).map(e => e[0]), a, b)),
+    getSortedSetRangeWithScores: (k, a, b, n) => done(n, range(sortedEntries(k), a, b).map(([value, score]) => ({ value, score }))),
     getSortedSetRevRange: (k, a, b, n) => done(n, range(sortedEntries(k).reverse().map(e => e[0]), a, b)),
     getSortedSetRangeByScore: (k, a, b, min, max, n) => done(n, page(sortedEntries(k).filter(inRange(min, max)).map(e => e[0]), a, b)),
     getSortedSetRevRangeByScore: (k, a, b, max, min, n) => done(n, page(sortedEntries(k).filter(inRange(min, max)).reverse().map(e => e[0]), a, b)),

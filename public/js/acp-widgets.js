@@ -22,8 +22,9 @@
   // The text of some HTML, without running anything in it.
   const toText = html => new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || ''
 
-  // Minecraft format codes, such as "§a".
-  const stripFormatCodes = text => String(text || '').replace(/(\\u00A7|[§&])[0-9a-fk-or]/gi, '')
+  // Minecraft format codes, such as "§a". A capital after an & is text, as in
+  // "R&D".
+  const stripFormatCodes = text => String(text || '').replace(/(\\u00A7|§)[0-9a-fk-orA-FK-OR]|&[0-9a-fk-or]/g, '')
 
   $(window).on('action:ajaxify.end', function (event, data) {
     const url = data.url.split('?')[0].split('#')[0]
@@ -85,9 +86,10 @@
 
       if (!title) return $title.text(widgetName)
 
-      title = title.replace(/\{\{(motd|name)\}\}/g, (match, field) => $panel.data(field) || '')
+      // The name and MOTD have no format codes any more.
+      title = stripFormatCodes(title).replace(/\{\{(motd|name)\}\}/g, (match, field) => $panel.data(field) || '')
 
-      $title.text(widgetName + ' - ' + stripFormatCodes(title))
+      $title.text(widgetName + ' - ' + title)
     }
 
     function initPanel ($panel) {

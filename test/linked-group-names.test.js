@@ -1,0 +1,127 @@
+// Which ranks get a forum group, and groups made by servers that link the
+// same rank at once. A ban, which takes a user out of all groups.
+const test = require('node:test')
+const assert = require('node:assert')
+const h = require('./helpers/harness')()
+
+const { db, emitted, logs, stubs } = h
+const groups = new Map()
+let hooks = {}
+let created = 0
+let crash = false
+const member = (name, uid) => groups.has(name) && groups.get(name).members.has(String(uid))
+const add = (name, ...uids) => groups.set(name, { data: {}, members: new Set(uids.map(String)) })
+stubs['./src/slugify'] = name => String(name).toLowerCase()
+stubs['./src/privileges'] = { admin: { can: async (privilege, uid) => uid === 1 } }
+stubs['./src/groups'] = {
+  systemGroups: ['registered-users', 'banned-users', 'administrators'],
+  ephemeralGroups: ['guests'],
+  isPrivilegeGroup: name => /^cid:/.test(name),
+  exists: async name => groups.has(name),
+  getGroupData: async name => (groups.has(name) ? { name, ...groups.get(name).data } : null),
+  getGroupNameByGroupSlug: async slug => [...groups.keys()].find(name => name.toLowerCase() === slug) || null,
+  create: async data => {
+    created++
+    await h.tick(5)
+    if (groups.has(data.name)) throw new Error('[[error:group-already-exists]]')
+    groups.set(data.name, { data: { ...data }, members: new Set() })
+    if (crash) throw new Error('stopped')
+  },
+  update: async (name, values) => { Object.assign(groups.get(name).data, values) },
+  isMemberOfGroups: async (uid, names) => names.map(name => member(name, uid)),
+  isMember: async (uid, name) => member(name, uid),
+  // As NodeBB does: one hook for all the groups.
+  join: async (names, uid) => {
+    names = [].concat(names).filter(name => !member(name, uid))
+    names.forEach(name => groups.get(name).members.add(String(uid)))
+    if (names.length) hooks.join({ groupNames: names, uid, caller: { uid: 1 } })
+  },
+  leave: async (names, uid) => {
+    names = [].concat(names).filter(name => member(name, uid))
+    names.forEach(name => groups.get(name).members.delete(String(uid)))
+    if (names.length) hooks.leave({ groupNames: names, uid, caller: { uid: 1 } })
+  },
+}
+const Groups = stubs['./src/groups']
+const LG = h.load('lib/linked-groups')
+hooks = { join: LG.onGroupJoin, leave: LG.onGroupLeave }
+
+const A = 'a'.repeat(32)
+const link = (sid, ...ranks) => h.call(LG.writeLinkedRanks, { sid, ranks: ranks.map(name => ({ name })) })
+const linkedBy = sid => db.getSortedSetRange(`mi:server:${sid}:linked-ranks`, 0, -1)
+
+test.before(async () => {
+  for (const sid of ['0', '1']) {
+    db.sortedSetAdd('mi:servers', Number(sid), sid)
+    db.setObject(`mi:server:${sid}:config`, { name: sid, APIKey: `key${sid}` })
+  }
+  db.sortedSetAdd('uid:5:yuuids', 1, A); db.sortedSetAdd(`yuuid:${A}:uids`, 1, '5')
+  db.setObject(`yuuid:${A}`, { name: 'Alice' })
+  add('registered-users', 5); add('banned-users'); add('123')
+  h.settings.linkableGroups = '123'
+})
+
+test('names that can not be a group of their own get none', async () => {
+  await link('0', 'VIP', '123', '456', ' 7 ', '__proto__', 'constructor', 'valueOf', 'Spiders', 'fediverse', 'Administrators', 'rank 1')
+
+  assert.deepStrictEqual((await linkedBy('0')).sort(), ['rank 1', 'vip'])
+  assert.deepStrictEqual([...groups.keys()].sort(), ['123', 'VIP', 'banned-users', 'rank 1', 'registered-users'])
+  assert.strictEqual(groups.get('123').data.private, undefined)
+  assert(logs.some(([level, text]) => level === 'warn' && text.includes('Rank "456" was not linked')))
+})
+
+test('servers that link the same new rank at once share its group', async () => {
+  created = 0
+  await Promise.all([link('0', 'vip', 'Builder'), link('1', 'vip', 'Builder')])
+
+  assert.strictEqual(created, 1)
+  assert.deepStrictEqual(await linkedBy('0'), ['vip', 'builder'])
+  assert.deepStrictEqual(await linkedBy('1'), ['vip', 'builder'])
+})
+
+test('a group whose link was not stored before the forum stopped is linked the next time', async () => {
+  crash = true
+  await link('0', 'vip', 'Donor')
+  crash = false
+  assert(!(await linkedBy('0')).includes('donor'))
+
+  await link('0', 'vip', 'Donor')
+  assert.deepStrictEqual((await linkedBy('0')).sort(), ['donor', 'vip'])
+  assert.deepStrictEqual(await h.call(LG.getRefusedGroups), [])
+})
+
+test('a group with a $ in its name keeps its link after a rename', async () => {
+  groups.set('$Donors$', groups.get('Donor')); groups.delete('Donor')
+  await LG.onGroupRename({ old: 'Donor', new: '$Donors$' })
+
+  // MongoDB has no fields of such a name.
+  for (const key of ['mi:linked-groups:by-group', 'mi:linked-groups:created']) assert(!Object.keys(db.store.get(key)).some(field => field.includes('$')), key)
+  await link('0', 'vip', 'Donor')
+  assert.deepStrictEqual((await linkedBy('0')).sort(), ['donor', 'vip'])
+  assert(!groups.has('Donor'))
+})
+
+test('a ban and its end do not change the player\'s ranks', async () => {
+  await link('0', 'vip', 'donor')
+  await h.call(LG.writePlayerRanks, { sid: '0', id: A, ranks: ['vip'] })
+  assert(member('VIP', 5))
+  await h.tick()
+  emitted.length = 0
+
+  // As NodeBB 4.17 bans: out of every group, then into the banned users.
+  await Groups.leave(['VIP', 'registered-users'], 5)
+  await Groups.join('banned-users', 5)
+  await h.tick()
+
+  // The server sends the player's ranks again, now with another.
+  await h.call(LG.writePlayerRanks, { sid: '0', id: A, ranks: ['vip', 'donor'] })
+  assert(!member('VIP', 5) && !member('$Donors$', 5))
+
+  // The end of the ban puts the user back while they still count as banned.
+  await Groups.join(['VIP', 'registered-users'], 5)
+  await Groups.leave('banned-users', 5)
+  await h.tick(100)
+
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank'), [])
+  assert(member('VIP', 5) && member('$Donors$', 5))
+})

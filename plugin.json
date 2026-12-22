@@ -54,7 +54,7 @@
     { "hook": "action:notification.pushed",              "method": "Hooks.action.notification.pushed" },
     { "hook": "static:user.delete",                      "method": "Hooks.static.user.delete" },
     { "hook": "static:privileges.global.init",           "method": "Hooks.static.privileges.global.init" },
-    { "hook": "filter:parse.post",                       "method": "Hooks.filter.parse.post", "priority": 20 },
+    { "hook": "filter:parse.post",                       "method": "Hooks.filter.parse.post", "priority": 7 },
     { "hook": "filter:middleware.renderHeader",          "method": "Hooks.filter.middleware.renderHeader" }
   ],
   "templates": "public/templates",

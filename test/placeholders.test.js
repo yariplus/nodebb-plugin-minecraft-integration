@@ -34,13 +34,15 @@ test('extra rows fill in placeholders, shown as text', async () => {
   const widget = await h.call(Status.render, { ...st, extraRows: 'Online | %server_online% players\nMoney|%vault_eco_balance%\nnope\n|empty label\nMissing | [%unknown%] a|b' })
 
   assert.deepStrictEqual(widget.customafterstatus, [
-    { label: 'Online', text: '3 players' },
-    { label: 'Money', text: '<b>$5</b>' },
-    { label: 'Missing', text: '[] a|b' },
+    { label: 'Online', text: '3 players', labelFrom: '', textFrom: '%server_online% players' },
+    { label: 'Money', text: '<b>$5</b>', labelFrom: '', textFrom: '%vault_eco_balance%' },
+    { label: 'Missing', text: '[] a|b', labelFrom: '', textFrom: '[%unknown%] a|b' },
   ])
 
   const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/widgets/status.tpl'), 'utf8'), widget)
   assert(html.includes('&lt;b&gt;$5') && !html.includes('<b>$5'))
+  // What the page fills in again with each status.
+  assert(html.includes('data-mi-text="%server_online% players">3 players<'))
 })
 
 test('posts show placeholder values, escaped, but not inside code or tags', async () => {

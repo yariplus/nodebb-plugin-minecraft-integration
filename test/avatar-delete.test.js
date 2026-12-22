@@ -29,7 +29,11 @@ test('one listed without a source, from an older version, can be deleted', async
 
 test('clearing all avatars removes every one, and says when it fails', async () => {
   await fill()
+  // The skins the Mojang avatars are drawn from.
+  await db.sortedSetAdd('mi:skins', Date.now(), 'Notch')
+  await db.set('mi:skin:Notch', 'png')
   await h.call(Avatars.resetAvatars, {})
+  assert(!db.store.has('mi:skin:Notch'))
   assert.deepStrictEqual(stored(), [])
   assert.deepStrictEqual(await db.getSortedSetRange('mi:avatars', 0, -1), [])
 

@@ -48,6 +48,27 @@ $(() => {
     copyText(this)
   })
 
+  const lostConnection = () => new Error(`[[global:reconnecting-message, ${config.siteTitle}]]`)
+
+  // Asks the forum for something the user did. Without a connection the
+  // browser would send it once there is one, however much later, and one
+  // lost before the answer would leave it without any.
+  function ask (event, data, next) {
+    if (!socket.connected) return next(lostConnection())
+
+    let answered = false
+    const answer = (err, result) => {
+      if (answered) return
+      answered = true
+      socket.off('disconnect', lost)
+      next(err, result)
+    }
+    const lost = () => answer(lostConnection())
+
+    socket.on('disconnect', lost)
+    socket.emit(`plugins.MinecraftIntegration.${event}`, data, answer)
+  }
+
   let charts = []
 
   // Whether the unlink dialog is open, or opening.
@@ -87,7 +108,7 @@ $(() => {
       sending = Date.now()
 
       // The server takes the sender from the session.
-      socket.emit('plugins.MinecraftIntegration.eventWebChat', {sid, message}, err => {
+      ask('eventWebChat', {sid, message}, err => {
         sending = 0
 
         // The message stays in the box, to be sent again.
@@ -128,7 +149,7 @@ $(() => {
   // the map's web server is started with it, so the map is loaded again
   // after giving it time to start.
   function setMapOnline (sid, online) {
-    $(`[data-widget="mi-map"][data-sid="${sid}"]`).each((i, el) => {
+    serverWidgets(sid, 'mi-map').each((i, el) => {
       const $widget = $(el)
       const wasOnline = $widget.attr('data-online') === '1'
 
@@ -365,6 +386,7 @@ $(() => {
   function setListPopover ($icon, html, customClass) {
     // The icon of a server that lists nothing is hidden.
     $icon.prop('hidden', !html)
+    if (!html) hideLists($icon)
     if (!$icon.length || !html) return
 
     $icon.data('mi-list', html)
@@ -380,6 +402,23 @@ $(() => {
       customClass,
     })
   }
+
+  // The icons whose lists have been shown or could be.
+  const LIST_ICONS = '.mi-plugins-button, .mi-mods-button'
+  const hideLists = ($icons = $(LIST_ICONS)) => $icons.filter((i, icon) => $(icon).data('mi-list-bound')).popover('hide')
+
+  // An open list closes with a click beside it or the Escape key. It is a
+  // child of the page's body, so it would stay on the next page.
+  $(document)
+    .on('click', e => {
+      if (!$(e.target).closest('.popover').length) hideLists($(LIST_ICONS).not($(e.target).closest(LIST_ICONS)))
+    })
+    .on('keydown', e => { if (e.key === 'Escape') hideLists() })
+
+  $(window).on('action:ajaxify.start', () => {
+    $(LIST_ICONS).filter((i, icon) => $(icon).data('mi-list-bound')).popover('dispose').removeData('mi-list-bound')
+    $('.mi-container .mi-avatar, .mi-container .has-tooltip').tooltip('dispose')
+  })
 
   function prepareStatus (widget) {
     widget.el.find('.mi-avatar').each((i, $avatar) => {
@@ -496,7 +535,7 @@ $(() => {
           confirming = false
           if (!result) return
 
-          socket.emit('plugins.MinecraftIntegration.unlink', {id}, err => {
+          ask('unlink', {id}, err => {
             if (err) {
               alertError(err.message)
               return log(err.message)
@@ -511,7 +550,7 @@ $(() => {
       $table.on('click', '.mi-btn-make-player-primary', function (e) {
         e.preventDefault()
 
-        socket.emit('plugins.MinecraftIntegration.setPrimary', {id: playerId(this)}, err => {
+        ask('setPrimary', {id: playerId(this)}, err => {
           if (err) {
             alertError(err.message)
             return log(err.message)
@@ -545,14 +584,57 @@ $(() => {
       }
     })
 
+    // What came while the forum made this page may not be on it yet.
+    const events = missedEvents || []
+    missedEvents = null
+    events.forEach(({ handle, data }) => handle(data))
+
     resizeEnd()
   })
 
-  socket.on('mi.PlayerJoin', onPlayerJoin)
-  socket.on('mi.PlayerQuit', onPlayerQuit)
-  socket.on('mi.status', onStatus)
-  socket.on('mi.PlayerChat', onPlayerChat)
-  socket.on('mi.PlayerVotes', onPlayerVotes)
+  // The events since the visitor left for another page: [{handle, data}].
+  // Null once it is shown.
+  let missedEvents = null
+  const MAX_MISSED_EVENTS = 500
+
+  $(window).on('action:ajaxify.start', () => { missedEvents = [] })
+
+  const onEvent = (name, handle) => socket.on(name, data => {
+    if (missedEvents && missedEvents.length < MAX_MISSED_EVENTS) missedEvents.push({ handle, data })
+    handle(data)
+  })
+
+  onEvent('mi.PlayerJoin', onPlayerJoin)
+  onEvent('mi.PlayerQuit', onPlayerQuit)
+  onEvent('mi.status', onStatus)
+  onEvent('mi.PlayerChat', onPlayerChat)
+  onEvent('mi.PlayerVotes', onPlayerVotes)
+
+  // The widgets of a server, of one type or of all. Not every element with
+  // its id: the server's page has it too, and can hold widgets of others.
+  const serverWidgets = (sid, type) => $('.mi-container[data-widget][data-sid]')
+    .filter((i, el) => el.getAttribute('data-sid') === String(sid) && (!type || el.getAttribute('data-widget') === type))
+
+  // Nothing is sent to a page without a connection, so it asks for what it
+  // shows once it has one again.
+  function catchUp () {
+    const sidsOf = $widgets => [...new Set($widgets.get().map(el => el.getAttribute('data-sid')))]
+    const sids = sidsOf($('.mi-container[data-widget][data-sid]'))
+
+    loadPlaceholders()
+    if (!sids.length) return
+
+    socket.emit('plugins.MinecraftIntegration.getUpdates', { sids, chats: sidsOf($('.mi-container[data-widget="mi-chat"]')) }, (err, updates) => {
+      if (err) return log('Could not load what was missed.', err)
+
+      updates.statuses.forEach(onStatus)
+      updates.chats.forEach(({ sid, chats }) => serverWidgets(sid, 'mi-chat').each((i, el) => showChats($(el), sid, chats)))
+    })
+  }
+
+  $(window).on('action:reconnected', catchUp)
+  // A page is shown before its first connection, which can take a while.
+  $(window).on('action:connected', () => { if (window.performance.now() > 5000) catchUp() })
 
   function onPlayerJoin (data) {
     addPlayer(data)
@@ -572,13 +654,14 @@ $(() => {
     setMapOnline(data.sid, !!data.isServerOnline)
     refreshLineGraphs(data.sid)
 
-    const $widget = $(`[data-sid="${data.sid}"]`)
+    const $widget = serverWidgets(data.sid)
 
     $widget.find('.mi-status-source').prop('hidden', data.source !== 'ping')
 
     // The servers behind a proxy, how many players are on each, and the TPS
     // of those whose backend reports it.
     $widget.find('.mi-proxy-servers').each((i, el) => {
+      $(el).closest('tr').prop('hidden', !(data.servers && data.servers.length))
       $(el).empty().append((data.servers || []).map(server => {
         const $item = $('<li class="ps-3"></li>')
           .attr('data-server', server.name)
@@ -588,6 +671,21 @@ $(() => {
         return $item
       }))
     })
+
+    // Changed in the ACP.
+    if (data.address) {
+      $widget.find('.mi-serveraddress').text(data.address)
+      $widget.find('.mi-serveraddresscopy').attr('data-clipboard-text', data.address)
+    }
+
+    // The widget's extra rows, with the newest values of their placeholders.
+    if (data.placeholders) {
+      $widget.find('[data-mi-text]').each((i, el) => {
+        $(el).text(el.getAttribute('data-mi-text').replace(/%([a-z0-9_.:-]{1,64})%/gi, (match, name) => (
+          Object.prototype.hasOwnProperty.call(data.placeholders, name) ? data.placeholders[name] : ''
+        )))
+      })
+    }
 
     if (data.isServerOnline) {
       setDetails($widget, data)
@@ -638,25 +736,41 @@ $(() => {
   function onPlayerChat (data) {
     if (!(data && data.chat)) return
 
-    $(`[data-widget="mi-chat"][data-sid="${data.sid}"]`).each((i, el) => {
-      const $widget = $(el)
-      const $box = $widget.find('.mi-chat-box')
+    serverWidgets(data.sid, 'mi-chat').each((i, el) => showChats($(el), data.sid, [data.chat]))
+  }
 
-      if (data.chat.isBroadcast && $widget.attr('data-broadcasts') === '0') return
+  // The most messages kept in a chat box, on a page left open for days.
+  const MAX_CHATS = 200
 
+  // Adds messages to a chat widget, the oldest first. Those it has already
+  // are put in order with them, or left if there is nothing new.
+  function showChats ($widget, sid, chats) {
+    const $box = $widget.find('.mi-chat-box')
+    const shown = () => new Map($box.children('.mi-chat-message').get().map(el => [el.getAttribute('data-cid'), el]))
+    const isNew = chat => !chat.cid || !shown().has(String(chat.cid))
+
+    chats = chats.filter(chat => !(chat.isBroadcast && $widget.attr('data-broadcasts') === '0'))
+    if (!chats.some(isNew)) return
+
+    app.parseAndTranslate('partials/mi-chat-messages', {
+      chats,
+      sid,
+      showAvatars: $widget.attr('data-avatars') === '1',
+      showTimes: $widget.attr('data-times') === '1',
+    }, $messages => {
       // Follow new messages only if the reader is at the bottom already.
       const atBottom = $box[0].scrollHeight - $box.scrollTop() - $box.innerHeight() < 30
 
-      app.parseAndTranslate('partials/mi-chat-messages', {
-        chats: [data.chat],
-        sid: data.sid,
-        showAvatars: $widget.attr('data-avatars') === '1',
-        showTimes: $widget.attr('data-times') === '1',
-      }, $message => {
-        $box.append($message)
-        $message.find('.timeago').timeago()
-        if (atBottom) $box.scrollTop($box[0].scrollHeight)
+      const before = shown()
+      $messages.filter('.mi-chat-message').each((i, el) => {
+        const cid = el.getAttribute('data-cid')
+        if (cid && before.has(cid)) before.get(cid).remove()
       })
+
+      $box.append($messages)
+      $messages.find('.timeago').timeago()
+      $box.children('.mi-chat-message').slice(0, -MAX_CHATS).remove()
+      if (atBottom) $box.scrollTop($box[0].scrollHeight)
     })
   }
 
@@ -671,10 +785,8 @@ $(() => {
       return
     }
 
-    // Loop widgets with a current players display.
-    $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
-      // Re-wrap
-      $widget = $($widget)
+    playerWidgets(data.sid).each((i, el) => {
+      const $widget = $(el)
 
       // Set to show no avatars, there is only the count.
       if ($widget.find('.mi-avatars').length) setAvatars($widget, data)
@@ -689,6 +801,18 @@ $(() => {
     })
   }
 
+  // The widgets that show who is on a server.
+  const playerWidgets = sid => serverWidgets(sid).filter('[data-widget="mi-status"], [data-widget="mi-players-grid"]')
+
+  // The avatars being added to each widget: Map of player id to the time it
+  // was asked for. A player can leave before theirs is drawn.
+  const addedAvatars = new WeakMap()
+
+  function avatarsBeingAdded ($widget) {
+    if (!addedAvatars.has($widget[0])) addedAvatars.set($widget[0], new Map())
+    return addedAvatars.get($widget[0])
+  }
+
   const findAvatar = ($widget, id) => $widget.find('.mi-avatar').filter((i, el) => el.getAttribute('data-uuid') === id)
 
   function setAvatars ($widget, data) {
@@ -698,6 +822,8 @@ $(() => {
     $widget.find('.mi-avatar').each((i, el) => {
       if (!online.has(el.getAttribute('data-uuid'))) $(el).hide()
     })
+    const added = avatarsBeingAdded($widget)
+    ;[...added.keys()].forEach(id => { if (!online.has(id)) added.delete(id) })
 
     // Add players now on the server.
     data.players.forEach(player => {
@@ -715,8 +841,16 @@ $(() => {
   // Adds a player's avatar. Each widget gets its own picture, from the route
   // the widget uses.
   function addAvatar ($widget, sid, player) {
+    const added = avatarsBeingAdded($widget)
+    // A join and the status after it come close together.
+    if (added.has(player.id)) return
+    const asked = {}
+    added.set(player.id, asked)
+
     app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid}, $avatar => {
-      // Added meanwhile: a join and the status after it come close together.
+      // Left meanwhile, or left and came back.
+      if (added.get(player.id) !== asked) return
+      added.delete(player.id)
       if (findAvatar($widget, player.id).length) return
 
       $avatar = $avatar.filter('.mi-avatar')
@@ -733,15 +867,14 @@ $(() => {
   function addPlayer (data) {
     const player = data.player
 
-    // Loop widgets with a current players display.
-    $(`[data-widget="mi-status"][data-sid="${data.sid}"], [data-widget="mi-players-grid"][data-sid="${data.sid}"]`).each((i, $widget) => {
-      $widget = $($widget)
+    playerWidgets(data.sid).each((i, el) => {
+      const $widget = $(el)
 
       // Add the player only if they are not already listed.
       const $found = findAvatar($widget, player.id)
 
       // Already listed: the status came before the join, and counted them.
-      if ($found.length && $found.css('display') !== 'none') return
+      if (($found.length && $found.css('display') !== 'none') || avatarsBeingAdded($widget).has(player.id)) return
 
       $widget.find('.online-players').text((parseInt($widget.find('.online-players').text(), 10) || 0) + 1)
 
@@ -777,27 +910,17 @@ $(() => {
 
   // Remove a single player from widgets.
   function removePlayer (data) {
-    // TODO: Better selectors.
-    $(`[data-sid="${data.sid}"]`).each((i, el) => {
+    playerWidgets(data.sid).each((i, el) => {
       const $widget = $(el)
+      const $avatar = findAvatar($widget, data.player.id)
+      const wasAdded = avatarsBeingAdded($widget).delete(data.player.id)
 
-      switch ($widget.attr('data-widget')) {
-        case 'mi-status':
-        case 'mi-players-grid':
-          // Remove the player who is no longer on the server.
-          const $avatar = findAvatar($widget, data.player.id)
-
-          // Without avatars there is only the count.
-          if ($avatar.css('display') !== 'none' && ($avatar.length || !$widget.find('.mi-avatars').length)) {
-            $avatar.css('display', 'none')
-            $widget.find('.online-players').text(Math.max(0, (parseInt($widget.find('.online-players').text(), 10) || 0) - 1))
-            setBorders($widget)
-          }
-
-          // Don't leave tooltips behind.
-          // TODO: Only remove MI tooltips.
-          $('.tooltip').remove()
-          break
+      // Without avatars there is only the count.
+      if (wasAdded || !$widget.find('.mi-avatars').length || ($avatar.length && $avatar.css('display') !== 'none')) {
+        // Don't leave its tooltip behind.
+        $avatar.css('display', 'none').tooltip('hide')
+        $widget.find('.online-players').text(Math.max(0, (parseInt($widget.find('.online-players').text(), 10) || 0) - 1))
+        setBorders($widget)
       }
     })
   }

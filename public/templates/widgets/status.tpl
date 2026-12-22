@@ -48,19 +48,16 @@
 			<tr>
 				<td class="td-label">
 					<span style="color:{colorLabels}">
-						<strong>{customafterstatus.label}</strong>
+						<strong{{{ if customafterstatus.labelFrom }}} data-mi-text="{customafterstatus.labelFrom}"{{{ end }}}>{customafterstatus.label}</strong>
 					</span>
 				</td>
 				<td>
-					<span style="color:{colorText}">
-						{customafterstatus.text}
-					</span>
+					<span style="color:{colorText}"{{{ if customafterstatus.textFrom }}} data-mi-text="{customafterstatus.textFrom}"{{{ end }}}>{customafterstatus.text}</span>
 				</td>
 			</tr>
 			<!-- END customafterstatus -->
 
-			{{{ if isProxy }}}
-			<tr>
+			<tr{{{ if !isProxy }}} hidden{{{ end }}}>
 				<td class="td-label">
 					<span style="color:{colorLabels}">
 						<strong>{{tx("mi:proxy_servers")}}</strong>
@@ -74,7 +71,6 @@
 					</ul>
 				</td>
 			</tr>
-			{{{ end }}}
 
 			<tr>
 				<td class="td-label">

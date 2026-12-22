@@ -5,9 +5,9 @@
   <!-- BEGIN players -->
   <div class="mi-row">
     <img class="mi-avatar-left mi-avatar not-responsive"
-      src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{players.name}/64"
-      title="{players.name}"
-      alt="{players.name}"
+      src="{config.relative_path}/api/minecraft-integration/{{{ if players.name }}}sid/{sid}/avatar/{players.name}/64{{{ else }}}default-avatar{{{ end }}}"
+      title="{players.label}"
+      alt="{players.label}"
       data-uuid="{players.id}"
       data-bs-toggle="tooltip"
       data-bs-placement="top"
