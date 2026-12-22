@@ -91,8 +91,22 @@ $(() => {
 
     const sid = widget.sid
 
+    // One in the theme's sidebar or footer stays when the visitor goes to
+    // another page.
+    if ($chatwidget.data('mi-prepared')) return
+    $chatwidget.data('mi-prepared', true)
+
     $chatbox.find('.timeago').timeago()
     $chatbox.scrollTop(100000)
+
+    // One in a sidebar that is closed can't be scrolled until it is opened.
+    if (!$chatbox.is(':visible')) {
+      new window.IntersectionObserver((entries, observer) => {
+        if (!entries.some(entry => entry.isIntersecting)) return
+        observer.disconnect()
+        $chatbox.scrollTop(100000)
+      }).observe($chatbox[0])
+    }
 
     // Until the forum answers, or for ten seconds, a message is not sent
     // again: a second Enter would send it twice.
@@ -139,16 +153,17 @@ $(() => {
     widget.el.find('.mi-map-reload').off('click').on('click', () => reloadMap(widget.el))
   }
 
-  // Covers the map while the server is offline. When the server comes back,
-  // the map's web server is started with it, so the map is loaded again
-  // after giving it time to start.
+  // Covers the map while the server is offline, or hides the one under a
+  // status. When the server comes back, the map's web server is started with
+  // it, so the map is loaded again after giving it time to start.
   function setMapOnline (sid, online) {
-    serverWidgets(sid, 'mi-map').each((i, el) => {
+    serverWidgets(sid).filter((i, el) => el.querySelector('.mi-frame')).each((i, el) => {
       const $widget = $(el)
       const wasOnline = $widget.attr('data-online') === '1'
 
       $widget.attr('data-online', online ? '1' : '0')
       $widget.find('.mi-map-offline').prop('hidden', online)
+      if ($widget.attr('data-widget') === 'mi-status') $widget.find('.mi-frame').prop('hidden', !online)
 
       if (online && !wasOnline) setTimeout(() => reloadMap($widget), 5000)
     })
@@ -215,6 +230,7 @@ $(() => {
 
       const $body = $wrapper.find('.mi-chart-body')
       $body.children(':not(.mi-chart-tooltip)').remove()
+      $body.children('.mi-chart-tooltip').prop('hidden', true)
 
       if (!chart) {
         $wrapper.attr('data-points', '[]')
@@ -312,10 +328,11 @@ $(() => {
     }
 
     $(svg).attr('tabindex', 0)
-      .on('pointermove pointerdown', e => show(nearest(e.clientX)))
-      .on('pointerleave blur', hide)
-      .on('focus', () => show(points.length - 1))
-      .on('keydown', e => {
+      .off('.mi-hover')
+      .on('pointermove.mi-hover pointerdown.mi-hover', e => show(nearest(e.clientX)))
+      .on('pointerleave.mi-hover blur.mi-hover', hide)
+      .on('focus.mi-hover', () => show(points.length - 1))
+      .on('keydown.mi-hover', e => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
 
         e.preventDefault()
@@ -338,24 +355,8 @@ $(() => {
     setBorders(widget.el)
   }
 
-  const mixChannel = (from, to, at, t) => Math.round(parseInt(from.substr(at, 2), 16) * (1 - t) + parseInt(to.substr(at, 2), 16) * t)
-
-  // The borders of the avatars shown, from the first colour to the last. The
-  // text's colour where the widget has none of its own.
-  function setBorders ($widget) {
-    const style = $widget.attr('data-border')
-    if (!style) return
-
-    const from = $widget.attr('data-border-from')
-    const to = $widget.attr('data-border-to')
-    const $avatars = $widget.find('.mi-avatar').filter((i, el) => el.style.display !== 'none')
-
-    $avatars.each((i, el) => {
-      const t = $avatars.length > 1 ? i / ($avatars.length - 1) : 0
-      el.style.borderStyle = style
-      el.style.borderColor = from && to ? `rgb(${[1, 3, 5].map(at => mixChannel(from, to, at, t)).join(', ')})` : 'currentColor'
-    })
-  }
+  // From avatar-borders.js.
+  const setBorders = window.miSetAvatarBorders
 
   // The status widget's plugin and mod lists, shown in popovers on its plug
   // and gavel icons. A list, not a table: Bootstrap 5 strips tables from
@@ -439,12 +440,7 @@ $(() => {
   function prepareTopGraph (widget) {
   }
 
-  // Bars as long as each score is of the highest.
   function prepareScores (widget) {
-    const tallies = widget.el.find('.tally').toArray().map(el => ({ el, score: Number($(el).data('score')) || 0 }))
-    const max = Math.max(0, ...tallies.map(tally => tally.score))
-
-    tallies.forEach(({ el, score }) => { $(el).width(`${max ? Math.max(0, score) / max * 100 : 0}%`) })
     widget.el.find('.mi-avatar').tooltip()
   }
 
@@ -812,51 +808,69 @@ $(() => {
 
   const findAvatar = ($widget, id) => $widget.find('.mi-avatar').filter((i, el) => el.getAttribute('data-uuid') === id)
 
-  function setAvatars ($widget, data) {
-    const online = new Set(data.players.filter(player => player.id && player.name).map(player => player.id))
+  // The avatars of a widget by player id. Looking each one up on its own took
+  // seconds with some thousands of players.
+  const avatarsById = $widget => new Map($widget.find('.mi-avatar').get().map(el => [el.getAttribute('data-uuid'), el]))
 
-    // Hide the players no longer on the server.
-    $widget.find('.mi-avatar').each((i, el) => {
-      if (!online.has(el.getAttribute('data-uuid'))) $(el).hide()
+  function setAvatars ($widget, data) {
+    const players = data.players.filter(player => player.id && player.name)
+    const online = new Set(players.map(player => player.id))
+    const shown = avatarsById($widget)
+
+    // Hide the players no longer on the server. Those hidden since an earlier
+    // status are removed, or a page left open for days would collect them.
+    shown.forEach((el, id) => {
+      if (online.has(id)) return
+      const $avatar = $(el)
+      if (el.style.display !== 'none') return $avatar.hide().tooltip('hide')
+
+      shown.delete(id)
+      $avatar.tooltip('dispose')
+      ;($avatar.parent().is('a') ? $avatar.parent() : $avatar).remove()
     })
     const added = avatarsBeingAdded($widget)
     ;[...added.keys()].forEach(id => { if (!online.has(id)) added.delete(id) })
 
     // Add players now on the server.
-    data.players.forEach(player => {
-      const $found = findAvatar($widget, player.id)
+    addAvatars($widget, data.sid, players.filter(player => !shown.has(player.id)))
 
-      if (!$found.length) return addAvatar($widget, data.sid, player)
-
-      $found.show()
-      setAfk($found, player)
+    players.forEach(player => {
+      const el = shown.get(player.id)
+      if (!el) return
+      $(el).show()
+      setAfk($(el), player)
     })
 
     setBorders($widget)
   }
 
-  // Adds a player's avatar. Each widget gets its own picture, from the route
-  // the widget uses.
-  function addAvatar ($widget, sid, player) {
+  // Adds the avatars of players. Each widget gets its own pictures, from the
+  // route the widget uses.
+  function addAvatars ($widget, sid, players) {
     const added = avatarsBeingAdded($widget)
     // A join and the status after it come close together.
-    if (added.has(player.id)) return
+    players = players.filter(player => !added.has(player.id))
+    if (!players.length) return
     const asked = {}
-    added.set(player.id, asked)
+    players.forEach(player => added.set(player.id, asked))
 
-    app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid}, $avatar => {
-      // Left meanwhile, or left and came back.
-      if (added.get(player.id) !== asked) return
-      added.delete(player.id)
-      if (findAvatar($widget, player.id).length) return
+    app.parseAndTranslate('partials/playerAvatars', {players, pocket: avatarRoute($widget), sid}, $avatars => {
+      const shown = avatarsById($widget)
 
-      $avatar = $avatar.filter('.mi-avatar')
-      $avatar.appendTo($widget.find('.mi-avatars'))
+      const $new = $avatars.filter('.mi-avatar').filter((i, el) => {
+        const id = el.getAttribute('data-uuid')
+        // Left meanwhile, or left and came back.
+        if (added.get(id) !== asked) return false
+        added.delete(id)
+        return !shown.has(id)
+      })
+      $new.appendTo($widget.find('.mi-avatars'))
 
-      // Wrap avatar in profile link if user is registered.
-      wrapAvatar($avatar)
-
-      $avatar.tooltip()
+      $new.each((i, el) => {
+        // Wrap avatar in profile link if user is registered.
+        wrapAvatar($(el))
+        $(el).tooltip()
+      })
       setBorders($widget)
     })
   }
@@ -884,7 +898,7 @@ $(() => {
         return setBorders($widget)
       }
       // Set to show no avatars.
-      if ($widget.find('.mi-avatars').length) addAvatar($widget, data.sid, player)
+      if ($widget.find('.mi-avatars').length) addAvatars($widget, data.sid, [player])
     })
   }
 

@@ -161,6 +161,7 @@
         $empty.toggleClass('d-none', !!html)
         $pane.find('.card-header').toggleClass('d-none', !(result && result.title)).text((result && result.title) || '')
         $pane.find('.card-body').html(html)
+        $pane.find('.mi-container').each(function () { window.miSetAvatarBorders($(this)) })
       })
     }
 

@@ -1,4 +1,4 @@
-<div class="mi-container mi-chart-wrapper" data-widget="mi-players-graph" data-sid="{sid}" data-range="{range}" data-unit="{unit}" data-points="{points}"{{{ if chartColor }}} style="color: {chartColor};"{{{ end }}}>
+<div class="mi-container mi-chart-wrapper" data-widget="mi-players-graph" data-sid="{sid}" data-range="{range}" data-unit="{unit}" data-points="{points}"{{{ if lineColor }}} style="color: {lineColor};{{{ if textColor }}} --mi-chart-label: {textColor};{{{ end }}}"{{{ end }}}>
 	{{{ if ranges.length }}}
 	<div class="mi-chart-ranges btn-group btn-group-sm" role="group" aria-label="{{tx("mi:graph_range")}}">
 		{{{ each ranges }}}

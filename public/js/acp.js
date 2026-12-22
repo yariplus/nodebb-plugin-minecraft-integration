@@ -453,6 +453,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
             // Saved again meanwhile.
             if (err || !saved || save !== saves) return
             showSaved($form, fields, sent, saved)
+            fixAvatarStyle()
             loadedSettings = saved
             setDefaultAvatar($form.find('[name="defaultAvatar"]').val())
             if ($avatarCDN.val() !== shownSource) showAvatarVariables(saved)

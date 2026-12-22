@@ -44,7 +44,7 @@ The server connects to the forum, and sends its status every minute and events s
 | Avatar Source | Where this server's player avatars come from. Defaults to the forum's setting. |
 | Ping the Server | Turns the Server List Ping on or off. On by default. |
 | Hide Plugins | Keeps the server's plugin list off widgets and the API. |
-| Disable Server | Keeps the server's data, but the forum stops taking its updates (its API key is refused), stops pinging it, and its widgets show nothing (or No Data, if set to show anyway). |
+| Disable Server | Keeps the server's data, but the forum stops taking its updates (its API key is refused), stops pinging it, and its widgets show nothing. |
 
 ### Without the plugin
 
@@ -91,7 +91,6 @@ See [Linked groups](docs/API.md#linked-groups) for the events involved.
 | Server page, with header, sidebar and footer widget areas | `/mc/server/<slug>` |
 | Chat | `/mc/server/<slug>/chat` |
 | Server groups | `/mc/server/<slug>/ranks` |
-| A player | `/mc/players/name/<name>` |
 | A user's linked players | `/user/<userslug>/minecraft` |
 
 `/mc` can also be written as `/m`, `/minecraft` or `/minecraft-integration`, and `server/<slug>` as `sid/<id>`.
@@ -115,7 +114,7 @@ The graphs are drawn on the forum as SVG, so they appear with the page. They ani
 
 ### Server Status
 
-The server's MOTD with its colours, online status, player count, address with a copy button, version, and avatars of the players online. Players who are away (AFK) are marked. Proxies list the servers behind them. Extra rows can hold links, mod pack downloads or placeholder values.
+The server's MOTD with its colours, online status, player count, address with a copy button, version, and avatars of the players online. Players who are away (AFK) are marked. Proxies list the servers behind them. Extra rows can hold text of your own, with placeholder values in it.
 
 ![Server Status widget](screenshots/widget-status.png)
 

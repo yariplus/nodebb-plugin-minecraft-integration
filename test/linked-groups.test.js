@@ -167,6 +167,17 @@ test('syncing every member catches up players who are offline', async () => {
   assert(!members('VIP').includes('5'))
 })
 
+test('a rank made on the server after it connected is linked by a sync', async () => {
+  const before = await db.getSortedSetRange('mi:server:0:linked-ranks', 0, -1)
+  await LG.syncRankMembers('0', [{ name: 'Newcomer', linked: true, prefix: '&a[New]', members: [{ id: B, name: 'Bob' }] }, { name: 'Unlinked', members: [{ id: B, name: 'Bob' }] }])
+
+  assert(members('Newcomer').includes('5'))
+  assert.deepStrictEqual((await db.getSortedSetRange('mi:server:0:linked-ranks', 0, -1)).sort(), [...before, 'newcomer'].sort())
+  assert(!groups.has('Unlinked'))
+
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: before.map(name => ({ name })) })
+})
+
 test('a rank with too many members to keep them all only adds players', async () => {
   await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: ['vip'] })
   assert(members('VIP').includes('5'))

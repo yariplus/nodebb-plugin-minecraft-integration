@@ -1,6 +1,6 @@
 <div class="mi-container mi-frame-wrapper position-relative" data-widget="mi-map" data-sid="{sid}" data-ratio="short" data-online="{{{ if isServerOnline }}}1{{{ else }}}0{{{ end }}}">
 	<!-- The map is not loaded while the server is offline: its web server is down with it. -->
-	<iframe class="mi-frame" title="{{tx("mi:widget_server_map")}}" data-src="{mapuri}" {{{ if isServerOnline }}}src="{mapuri}"{{{ end }}} data-height-ratio="2"></iframe>
+	<iframe class="mi-frame" title="{{tx("mi:widget_server_map")}}" data-src="{mapuri}" {{{ if isServerOnline }}}src="{mapuri}"{{{ end }}}></iframe>
 	<div class="mi-map-offline position-absolute top-0 start-0 w-100 h-100 text-center p-3 bg-body-secondary text-secondary" {{{ if isServerOnline }}}hidden{{{ end }}}>
 		{{tx("mi:map_offline")}}
 	</div>

@@ -41,6 +41,16 @@ test('a disabled server\'s status says so, and its widgets show nothing', async 
   assert.strictEqual(widget, undefined)
 })
 
+test('the chat page of a disabled server takes no messages', async () => {
+  const { chatPage } = h.load('lib/controllers/controllers-chat')
+  stubs['./src/privileges'].global.can = async () => true
+  db.sortedSetAdd('uid:5:yuuids', 1, 'a'.repeat(32))
+
+  const page = sid => new Promise((resolve, reject) => chatPage({ params: { sid }, uid: 5 }, { render: (template, data) => resolve(data) }, reject))
+  assert.strictEqual((await page('0')).user.canChat, true)
+  assert.strictEqual((await page('1')).user.canChat, false)
+})
+
 test('the open pages follow a server that is turned off, on or deleted', async () => {
   h.load('lib/sockets').throttle.interval = 0
   h.load('lib/admin').init()

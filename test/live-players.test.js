@@ -72,6 +72,16 @@ test('a player\'s playtime and prefix follow the statuses and the quit', async (
   assert(!db.store.has(`yuuid:${STEVE}`) && !db.store.has(`yuuid:${'c'.repeat(32)}`))
 })
 
+test('a player deleted in the ACP is off the lists of play times and scores', async () => {
+  const { deletePlayer } = h.load('lib/players')
+  await status('0', [{ name: '.Steve', id: STEVE, playtime: 5 }, { name: '.Alex', id: ALEX, playtime: 7 }], { objectives: [{ name: 'kills', entries: [{ id: STEVE, name: '.Steve', score: 3 }, { id: ALEX, name: '.Alex', score: 2 }] }] })
+  await h.tick()
+
+  await h.call(deletePlayer, { id: STEVE })
+  assert.deepStrictEqual((await h.call((d, n) => Servers.getTopPlayersByPlaytimes('0', 5, n))).map(player => player.id), [ALEX])
+  assert.deepStrictEqual((await h.call((d, n) => Servers.getScoreboards('0', 'kills', 5, n))).map(player => player.id), [ALEX])
+})
+
 test('the TPS graph of a network shows its slowest backend, and nothing where nobody can tell', async () => {
   const readings = () => h.call((d, n) => GRAPH.readings('3', 60, 0, n))
   const proxy = () => status('3', [], { tps: undefined, instance: 'proxy-1' })

@@ -31,6 +31,22 @@ test('a value inside a bar can be read on the bar\'s colour', () => {
   assert.deepStrictEqual(['#ffffff', '#ffff55', '#000080', '#aa0000'].map(inside), ['#000000', '#000000', '#ffffff', '#ffffff'])
 })
 
+test('a long value stays off the names and inside the drawing', () => {
+  const [longText, shortText] = ['21 days, 7 hours, 12 minutes', '21d 7h']
+  const values = (...items) => [...charts.barChart({ items: items.map(value => ({ label: 'Notch', value, valueLabel: longText, shortLabel: shortText })) }).svg
+    .matchAll(/mi-chart-bar-value( mi-chart-bar-value-inside)?" x="([\d.]+)"[^>]*>([^<]+)</g)].map(([, inside, x, text]) => ({ inside: !!inside, x: Number(x), text }))
+
+  const [full, tiny] = values(100, 1)
+  assert.deepStrictEqual([full.inside, full.text], [true, longText])
+  assert.deepStrictEqual([tiny.inside, tiny.text], [false, longText])
+
+  // One that doesn't fit makes all of them short, so they read alike.
+  assert.deepStrictEqual(values(100, 50, 1).map(({ inside, text }) => [inside, text]), [[true, shortText], [false, shortText], [false, shortText]])
+
+  // Without a short form the whole one is shown.
+  assert(charts.barChart({ items: [{ label: 'a', value: 2, valueLabel: 'x'.repeat(60) }] }).svg.includes('x'.repeat(60)))
+})
+
 test('colour mix and ticks', () => {
   assert.strictEqual(charts.mix('#000000', '#ffffff', 0.5), '#808080')
   assert.deepStrictEqual(charts.ticks(20, 4, false), [0, 5, 10, 15, 20])

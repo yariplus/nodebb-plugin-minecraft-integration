@@ -1,6 +1,7 @@
 <div class="mi-container"
 	data-widget="mi-status"
 	data-sid="{sid}"
+	data-online="{{{ if isServerOnline }}}1{{{ else }}}0{{{ end }}}"
 	data-pocket="{pocket}"{{{ if borderStyle }}}
 	data-border="{borderStyle}"
 	data-border-from="{borderFrom}"
@@ -110,7 +111,8 @@
 		</tbody>
 	</table>
 	<!-- IF mapshow -->
-	<iframe class="mi-iframe" src="{uri}" title="{{tx("mi:widget_server_map")}}" data-height-ratio="2"></iframe>
+	<!-- Not loaded while the server is offline: its web server is down with it. -->
+	<iframe class="mi-frame" title="{{tx("mi:widget_server_map")}}" data-src="{uri}" {{{ if isServerOnline }}}src="{uri}"{{{ else }}}hidden{{{ end }}}></iframe>
 	<!-- ENDIF mapshow -->
 	<!-- IF mapshowlarge -->
 	<a class="mi-map-open d-inline-block mt-1" href="{fullMapUri}" target="_blank" rel="noopener noreferrer"><i class="fa fa-up-right-from-square"></i> {{tx("mi:map_open")}}</a>

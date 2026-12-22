@@ -83,6 +83,37 @@ test('the map widget links to the full map when set to (#226)', async () => {
   assert(!off.html.includes('mi-map-open'))
 })
 
+test('a list with nothing in it is left out, or says so', async () => {
+  const locals = { res: { locals: { _i18n: { mi: strings } } } }
+  for (const render of [Widgets.renderTopList, Widgets.renderScoreboardList, Widgets.renderVoteList, Widgets.renderTopGraph]) {
+    await db.setObject('mi:server:0:objective:kills', { name: 'kills', entriesJSON: '[]' })
+    assert.strictEqual(await h.call(render, { ...locals, data: { sid: '0', objective: 'kills' } }), undefined)
+    const { html } = await h.call(render, { ...locals, data: { sid: '0', objective: 'kills', showNoData: 'on' } })
+    assert(html.includes('mi-no-data'), html)
+  }
+  translated = 0
+})
+
+test('the scores\' bars and the forum\'s default text colour are there without the page\'s script', async () => {
+  const locals = { res: { locals: { _i18n: { mi: strings } } } }
+  const entries = [{ id: 'a'.repeat(32), name: 'Ann', score: 8 }, { id: 'b'.repeat(32), name: 'Bob', score: 2 }, { id: 'c'.repeat(32), name: 'Cid', score: -1 }]
+  await db.setObject('mi:server:0:objective:kills', { name: 'kills', entriesJSON: JSON.stringify(entries) })
+
+  const Config = h.load('lib/config')
+  const { getDefaultColors } = Config
+  let { html } = await h.call(Widgets.renderScoreboardList, { ...locals, data: { sid: '0', objective: 'kills' } })
+  assert.deepStrictEqual(html.match(/width:[\d.]+%/g), ['width:100%', 'width:25%', 'width:0%'])
+  assert(!html.includes('unset') && !html.includes('style="color'))
+
+  Config.getDefaultColors = () => ({ colorText: '#12ab34' })
+  ;({ html } = await h.call(Widgets.renderScoreboardList, { ...locals, data: { sid: '0', objective: 'kills' } }))
+  assert(html.includes('class="score" style="color:#12ab34"'), html)
+  await h.call((d, n) => h.load('lib/servers').setServerStatus('0', { sid: '0', timestamp: 1, tps: 20 }, Math.floor(Date.now() / 60000) * 60000, n))
+  ;({ html } = await h.call(Widgets.renderTPSGraph, { ...locals, data: { sid: '0' } }))
+  assert(html.includes('style="color: #12ab34; --mi-chart-label: #12ab34;"'), html)
+  Config.getDefaultColors = getDefaultColors
+})
+
 test('a graph\'s table has its headers in the visitor\'s language', async () => {
   const minute = Math.floor(Date.now() / 60000) * 60000
   db.sortedSetAdd('mi:server:0:pings', minute, minute)

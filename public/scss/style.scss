@@ -148,8 +148,8 @@
 }
 
 .mi-plugin-popover, .mi-mod-popover {
-  max-width: 400px;
-    width: 400px;
+  max-width: calc(100vw - 1rem);
+  width: 400px;
 
   .popover-body {
     padding: 0;
@@ -265,20 +265,20 @@
       float:left;
     }
 
+    // From the text's colour, so that it can be read on any skin: a dark one
+    // leaves Bootstrap's background colours light.
     .bar {
       display: block;
       height: 32px;
       width: 100%;
-      background: var(--bs-tertiary-bg);
+      background: color-mix(in srgb, currentColor 10%, transparent);
       position: relative;
     }
 
     .tally {
       vertical-align: middle;
-      transition: width ease-in 1.6s;
       height: 32px;
-      width: 0;
-      background: var(--bs-info);
+      background: color-mix(in srgb, var(--bs-info) 45%, transparent);
       z-index: 1;
     }
     .score {
@@ -340,13 +340,9 @@
 .mi-frame {
   width: 100%;
   max-width: 100%;
+  aspect-ratio: 2;
+  min-height: 150px;
   display: block;
-  position: relative;
-
-  &:after {
-    display: block;
-    content: '';
-  }
 }
 
 #minecraft-integration-admin .compact {
@@ -402,10 +398,22 @@
     display: flex;
     margin-bottom: 0.25rem;
 
+    // Not Bootstrap's secondary colour, which dark skins make unreadable.
     .btn {
       flex: 1 1 0;
       padding: 0.125rem 0.25rem;
       font-size: 0.75rem;
+      color: var(--bs-body-color);
+      border-color: color-mix(in srgb, var(--bs-body-color) 30%, transparent);
+      background: transparent;
+
+      &:hover {
+        background: color-mix(in srgb, var(--bs-body-color) 8%, transparent);
+      }
+
+      &.active {
+        background: color-mix(in srgb, var(--bs-body-color) 18%, transparent);
+      }
     }
   }
 
@@ -419,6 +427,10 @@
     height: auto;
     overflow: visible;
     touch-action: pan-y;
+    // Drawn from left to right in every language. The text's anchors would
+    // change sides otherwise.
+    /*! rtl:ignore */
+    direction: ltr;
 
     &:focus-visible {
       outline: 2px solid var(--bs-focus-ring-color, currentColor);
@@ -461,6 +473,8 @@
   }
 
   .mi-chart-label {
+    // Hebrew and Arabic still read from right to left.
+    unicode-bidi: plaintext;
     fill: var(--mi-chart-label, var(--bs-secondary-color, #777));
     font-size: 12px;
     font-variant-numeric: tabular-nums;
@@ -522,6 +536,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .mi-container .tally {
+    transform-origin: left center;
+    animation: mi-chart-grow 1.2s ease-in both;
+  }
+
   .mi-chart-wrapper:not(.mi-chart-still) {
     .mi-chart-series {
       animation: mi-chart-reveal 0.8s ease-out both;
@@ -529,6 +548,7 @@
 
     .mi-chart-bar {
       transform-box: fill-box;
+      /*! rtl:ignore */
       transform-origin: left center;
       animation: mi-chart-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
       animation-delay: calc(var(--mi-i, 0) * 60ms);

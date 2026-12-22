@@ -53,6 +53,19 @@ test('the server page marks away players', async () => {
   assert(!/jeb_ <span class="text-secondary">/.test(html))
 })
 
+test('brackets in what the server page shows stay brackets', async () => {
+  db.setObject('mi:server:32:config', { name: 'IPv6', address: '[2001:db8::1]:25565' })
+  await h.call(C.status, { sid: '32', timestamp: Date.now(), version: '1.21 [beta] <b>', players: [], plugins: [{ name: 'A [dev]', version: '[1]' }], mods: [] })
+  const page = await new Promise((resolve, reject) => {
+    C.getstatus({ params: { sid: '32' } }, { render: (template, data) => resolve(data) }, reject)
+  })
+  const html = (await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/mi/server.tpl'), 'utf8'), page))
+  assert(!html.includes('&amp;'), html)
+  // As a browser shows it.
+  const shown = html.replace(/&lsqb;/g, '[').replace(/&rsqb;/g, ']')
+  for (const text of ['>[2001:db8::1]:25565<', 'data-clipboard-text="[2001:db8::1]:25565"', '>1.21 [beta] &lt;b&gt;<', '<li>A [dev] <span class="text-muted">[1]</span></li>']) assert(shown.includes(text), text)
+})
+
 test('players from a server that does not send afk are not away', async () => {
   db.setObject('mi:server:31:config', { name: 'S', address: 'x' })
   await h.call(C.status, { sid: '31', timestamp: Date.now(), players: [NOTCH], plugins: [], mods: [] })
