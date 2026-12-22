@@ -76,3 +76,18 @@ test('a server of an older version keeps its slug, whatever its characters', asy
   await assert.rejects(save({ sid: '5', config: config('Five', { slug: 'my_other' }) }), /A slug needs/)
   await assert.rejects(save({ config: config('New', { slug: 'my_server' }) }), /A slug needs/)
 })
+
+test('an editor that was open for long saves only what was changed in it', async () => {
+  const { sid, config: loaded } = await save({ config: config('Shared', { slug: 'shared' }) })
+
+  // Meanwhile another admin makes a new key and disables the server.
+  await save({ sid, config: { ...loaded, APIKey: 'key-new', disable: 1 }, loaded })
+  const result = await save({ sid, config: { ...loaded, name: 'Shared Two' }, loaded })
+
+  assert.deepStrictEqual([result.config.name, result.config.APIKey, result.config.disable, result.config.slug], ['Shared Two', 'key-new', 1, 'shared'])
+  assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).APIKey, 'key-new')
+
+  // Without what it was filled with, all of it is saved.
+  await save({ sid, config: loaded })
+  assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).APIKey, 'key-Shared')
+})

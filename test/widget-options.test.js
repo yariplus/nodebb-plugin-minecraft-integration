@@ -25,12 +25,14 @@ test.before(async () => {
   await h.tick()
 })
 
-test('a colour left black does not hide the text on a dark forum, unless custom colours are on', async () => {
+test('a colour left black does not hide the text on a dark forum', async () => {
   // The widget editor sends every colour field, black until one is chosen.
   const untouched = { colorTitle: BLACK, colorMOTD: BLACK, colorLabels: BLACK, colorText: BLACK, colorStart: BLACK, colorEnd: BLACK }
 
   assert(!(await render(untouched)).html.includes(BLACK))
-  assert((await render({ ...untouched, useColors: 'on' })).html.includes(`color:${BLACK}`))
+  // Nor do the ones not chosen when another is.
+  const one = (await render({ ...untouched, useColors: 'on', colorLabels: '#ff0000' })).html
+  assert(one.includes('color:#ff0000') && !one.includes(BLACK))
 
   // One saved by a version that ignored the box keeps the colour chosen.
   const html = (await render({ ...untouched, colorLabels: '#ff0000' })).html
@@ -109,4 +111,22 @@ test('the widget editor offers only options that do something', () => {
 test('the preview has the title as text', async () => {
   const { title } = await h.call((d, n) => Widgets.preview(d, 1, n), { widget: 'mi-status', data: { sid: '0', title: "Tom & Jerry's {{name}}" } })
   assert.strictEqual(title, "Tom & Jerry's My Server")
+})
+
+test('the lists and graphs use the colours chosen, and only with custom colours on', async () => {
+  const id = 'a'.repeat(32)
+  db.setObject(`yuuid:${id}`, { name: 'Alice' })
+  db.sortedSetAdd('mi:server:0:players:playtime', 60000, id)
+  await h.tick()
+  const list = async more => (await h.call(Widgets.renderTopList, { uid: 0, data: { sid: '0', container: '', colorText: BLACK, colorBar: BLACK, colorTally: BLACK, ...more } })).html
+  const graph = async more => (await h.call(Widgets.renderTopGraph, { uid: 0, data: { sid: '0', container: '', colorText: BLACK, colorStart: BLACK, colorEnd: BLACK, ...more } })).html
+
+  assert(!(await list({ colorTally: '#00ff00' })).includes('#00ff00'))
+  const chosen = await list({ useColors: 'on', colorTally: '#00ff00' })
+  assert(chosen.includes('background-color:#00ff00') && !chosen.includes(BLACK), chosen)
+
+  assert(!(await graph({ colorEnd: '#00ff00' })).includes('fill: '))
+  // One of the two is the colour of every bar.
+  const bars = await graph({ useColors: 'on', colorEnd: '#00ff00' })
+  assert(bars.includes('fill: #00ff00') && !bars.includes(BLACK), bars)
 })

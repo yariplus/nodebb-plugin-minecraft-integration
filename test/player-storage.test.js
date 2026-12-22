@@ -73,3 +73,24 @@ test('Bedrock players have their names in lists, and Mojang is not asked for the
   assert.strictEqual(asked.length, 1)
   assert(asked[0].includes(java))
 })
+
+test('only the names of the players seen last are kept', async () => {
+  const id = i => String(i).padStart(32, '0')
+  for (const key of ['mi:players:seen', 'mi:players:seen:names', 'mi:players:seen:byname']) await db.delete(key)
+  for (let i = 0; i < 2500; i++) {
+    db.sortedSetAdd('mi:players:seen', i, id(i))
+    db.setObjectField('mi:players:seen:names', id(i), `Player${i}`)
+    db.setObjectField('mi:players:seen:byname', `player${i}`, id(i))
+  }
+  // Player0's name is the newest player's now.
+  db.setObjectField('mi:players:seen:names', id(2499), 'Player0')
+  db.setObjectField('mi:players:seen:byname', 'player0', id(2499))
+  await h.tick()
+
+  await h.load('lib/players').pruneSeenNames(3)
+  assert.deepStrictEqual(await db.getObject('mi:players:seen:names'), { [id(2497)]: 'Player2497', [id(2498)]: 'Player2498', [id(2499)]: 'Player0' })
+  // Player2499 is a name no player kept has any more, and nothing removes it here.
+  assert.deepStrictEqual(Object.keys(await db.getObject('mi:players:seen:byname')).sort(), ['player0', 'player2497', 'player2498', 'player2499'])
+  // When they were seen is kept.
+  assert.strictEqual(await db.sortedSetCard('mi:players:seen'), 2500)
+})

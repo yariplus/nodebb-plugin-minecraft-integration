@@ -217,24 +217,49 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $(e.delegateTarget).find('.panel-body').collapse('toggle')
     }
 
+    // The settings the form was filled with, sent with it when it is saved:
+    // only what was changed here is stored, see lib/form-changes.js.
+    var loadedSettings = null
+    var $loaded = $('<input type="hidden" name="loaded">').appendTo($form)
+
     // A server's text fields, by their name in its config.
     var SERVER_FIELDS = { name: 'name', address: 'address', slug: 'slug', APIKey: 'api-key', avatarCDN: 'server-avatar-cdn' }
 
-    // What is stored for a server's fields, see validate.
+    // And its checkboxes.
+    var SERVER_FLAGS = { hidePlugins: 'hide-plugins', listPing: 'list-ping', disable: 'disable' }
+
+    // A server's config as its editor shows it.
+    function readServer ($server) {
+      var shown = {}
+      Object.keys(SERVER_FIELDS).forEach(function (key) { shown[key] = $server.find('[name="' + SERVER_FIELDS[key] + '"]').val() || '' })
+      Object.keys(SERVER_FLAGS).forEach(function (key) { shown[key] = $server.find('[name="' + SERVER_FLAGS[key] + '"]').is(':checked') ? 1 : 0 })
+      return shown
+    }
+
+    // What is stored for a server: for validate, and to save only what is
+    // changed here. Another admin may change the rest meanwhile.
     function rememberSaved ($server, config) {
+      config = config || readServer($server)
+      $server.data('loaded', config)
       Object.keys(SERVER_FIELDS).forEach(function (key) {
-        var $field = $server.find('[name="' + SERVER_FIELDS[key] + '"]')
-        $field.data('saved', config ? String(config[key] || '') : $field.val())
+        $server.find('[name="' + SERVER_FIELDS[key] + '"]').data('saved', String(config[key] || ''))
       })
     }
 
+    function isOn (value) { return ['on', '1', 'true'].indexOf(String(value)) !== -1 }
+
     // Shows what the forum stored where it differs from what was sent, such
-    // as a number over the limit or a new API key. Not in a field that was
+    // as a number over the limit, a new API key, or what another admin
+    // changed since the page was opened. Not in a field that was
     // changed again before the forum answered.
     function showSaved ($container, fields, sent, saved) {
       Object.keys(fields).forEach(function (key) {
         var $field = $container.find('[name="' + fields[key] + '"]')
-        if (!$field.length || $field.is(':checkbox') || saved[key] === undefined || saved[key] === null) return
+        if (!$field.length || saved[key] === undefined || saved[key] === null) return
+        if ($field.is(':checkbox')) {
+          if ($field.is(':checked') === isOn(sent[key])) $field.prop('checked', isOn(saved[key]))
+          return
+        }
         if ($field.val() === String(sent[key] || '') && $field.val() !== String(saved[key])) $field.val(String(saved[key]))
       })
     }
@@ -305,27 +330,18 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
         if (!validateFields($server)) return
 
-        var config = {
-          name: $server.find('[name=name]').val(),
-          address: $server.find('[name=address]').val(),
-          slug: $server.find('[name=slug]').val(),
-          APIKey: $server.find('[name=api-key]').val(),
-          avatarCDN: $server.find('[name=server-avatar-cdn]').val() || '',
-          hidePlugins: $server.find('[name=hide-plugins]').is(':checked') ? 1 : 0,
-          listPing: $server.find('[name=list-ping]').is(':checked') ? 1 : 0,
-          disable: $server.find('[name=disable]').is(':checked') ? 1 : 0,
-        }
+        var config = readServer($server)
 
         // A second click must not add a new server twice.
         var $button = $(this).prop('disabled', true)
 
-        ask('setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err, result) {
+        ask('setServerConfig', {sid: $server.attr('data-sid'), config: config, loaded: $server.data('loaded')}, function (err, result) {
           $button.prop('disabled', false)
           if (err) return alerts.error(err)
 
           if (result && result.sid !== undefined) $server.attr('data-sid', result.sid)
           if (result && result.config) {
-            showSaved($server, SERVER_FIELDS, config, result.config)
+            showSaved($server, $.extend({}, SERVER_FIELDS, SERVER_FLAGS), config, result.config)
             $server.find('a').first().text($server.find('[name="name"]').val())
           }
           rememberSaved($server, result && result.config)
@@ -378,8 +394,9 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
         $form.find('[name]').each(function (i, el) {
           fields[el.name] = el.name
-          sent[el.name] = $(el).val()
+          sent[el.name] = $(el).is(':checkbox') ? ($(el).is(':checked') ? 'on' : 'off') : $(el).val()
         })
+        $loaded.val(JSON.stringify(loadedSettings))
 
         whileConnected(end => settings.save('minecraft-integration', $form, end), function (err) {
           $button.prop('disabled', false)
@@ -388,7 +405,9 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           alerts.success('Settings saved.')
 
           read('getSettings', {}, function (err, saved) {
-            if (!err && saved) showSaved($form, fields, sent, saved)
+            if (err || !saved) return
+            showSaved($form, fields, sent, saved)
+            loadedSettings = saved
           })
         })
       }).on('focus', '.form-control', function () {
@@ -555,6 +574,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       if (err) return alerts.error(err)
 
       log('Got settings.')
+      loadedSettings = values
       setDefaultAvatar(values.defaultAvatar || '')
       fixAvatarStyle()
       $saveSettings.prop('disabled', false)

@@ -62,3 +62,16 @@ test('a database error is not an invalid key', async () => {
   db.getObjects = getObjects
   assert(err && !err.invalidKey)
 })
+
+test('the key of a disabled server says so over HTTP', async () => {
+  const { writeAPI } = h.load('lib/middleware')
+  db.setObject('mi:server:1:config', { name: 'One', APIKey: 'key-off', disable: '1' })
+  await h.tick()
+  const answer = key => new Promise(resolve => writeAPI({ body: { key } }, { status: code => ({ json: body => resolve([code, body.error]) }) }, () => resolve('next')))
+
+  for (let i = 0; i < 2; i++) {
+    Servers.resetKeyIndex()
+    assert.deepStrictEqual(await answer('key-off'), [401, 'This server is disabled on the forum.'])
+    assert.deepStrictEqual(await answer('key-wrong'), [401, 'Invalid API key.'])
+  }
+})
