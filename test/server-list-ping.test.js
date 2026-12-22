@@ -97,6 +97,20 @@ test('the updater pings servers that are not connected, unless turned off', asyn
   assert.strictEqual((await status('0')).source, 'plugin')
 })
 
+test('a status that comes while the server is pinged is not replaced', async () => {
+  await db.setObject('mi:server:0', { timestamp: 0, lastPing: 0, version: 'old' })
+  let release
+  const task = Servers.inServerOrder
+  // The server's own status is being stored.
+  task('0', next => { release = next }, () => {})
+  await cycle()
+  await db.setObject('mi:server:0', { timestamp: Date.now(), lastPing: Date.now(), source: 'plugin', version: 'plugin version' })
+  release()
+  await h.tick(50)
+
+  assert.strictEqual(db.store.get('mi:server:0').version, 'plugin version')
+})
+
 test('a connected server is pinged for latency only', async () => {
   db.setObject('mi:server:0', { timestamp: Date.now(), lastPing: Date.now(), source: 'plugin', tps: '19.5', version: 'plugin version' })
   await h.tick()
@@ -185,6 +199,11 @@ test('a deeply nested description is read to a limit, without throwing', async (
   const parsed = SLP.toStatus(response)
   assert.strictEqual(parsed.version, 'Deep')
   assert(parsed.motd.startsWith('a') && parsed.motd.length < 1000)
+
+  // A colour of its own is written as servers do in text.
+  assert.strictEqual(SLP.toStatus({ description: { extra: [{ text: 'Hi', color: '#FF8800', bold: true }] } }).motd, '§x§F§F§8§8§0§0§lHi')
+  // An emoji is not cut in half.
+  assert.strictEqual(SLP.toStatus({ description: 'x'.repeat(4095) + '😀' }).motd, 'x'.repeat(4095))
 
   // Odd responses give an empty status, not an error.
   assert.strictEqual(SLP.toStatus(null).motd, '')

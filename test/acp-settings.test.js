@@ -143,7 +143,7 @@ test('saving stores the form\'s fields, applies them at once and keeps settings 
   assert.strictEqual(Config.getMaxPlayersPerUser(), 3)
   assert.strictEqual(Config.getWebChatDelay(), 1.5)
   assert.strictEqual(Config.getLogLevel(), 5)
-  assert.deepStrictEqual(Config.getDefaultColors(), { colorMOTD: '#ff0000', colorLabels: '#000000', colorText: '#000000' })
+  assert.deepStrictEqual(Config.getDefaultColors(), { colorMOTD: '#ff0000', colorLabels: '', colorText: '' })
   assert.deepStrictEqual(Config.getAvatarVariables(), { size: 64, style: 'bust' })
   assert.strictEqual(Config.getAvatarSource(), 'minotar')
 
@@ -169,4 +169,28 @@ test('values that are not allowed fall back to the defaults', () => {
 test('the groups servers can link are kept one a line, each once', () => {
   assert.strictEqual(Admin.cleanSettings({ linkableGroups: '  Trusted \r\n\ntrusted\nDonors\n' }).linkableGroups, 'Trusted\nDonors')
   assert.strictEqual(Admin.cleanSettings({ linkableGroups: ['Trusted'] }).linkableGroups, '')
+})
+
+test('a page that was open for long saves only what was changed in it', async () => {
+  await db.setObject(HASH, { showPrefixes: 'off', webChatDelay: '3', linkableGroups: 'Trusted\nBuilders\nOld' })
+  await Config.loadSettings()
+  const loaded = await Config.getFields()
+  const save = more => h.call(Admin.saveSettings, { values: { ...loaded, ...more, loaded: JSON.stringify(loaded) } })
+
+  // Meanwhile another admin changes a setting, and a group is renamed.
+  await Config.saveFields({ showPrefixes: 'on', linkableGroups: 'Veterans\nBuilders\nOld\nAdded' })
+
+  await save({ webChatDelay: '7' })
+  const { showPrefixes, webChatDelay, linkableGroups } = await db.getObject(HASH)
+  assert.deepStrictEqual([showPrefixes, webChatDelay, linkableGroups], ['on', '7', 'Veterans\nBuilders\nOld\nAdded'])
+
+  // Saved while the fields of another avatar source are still loading.
+  await Config.saveFields({ avatarSize: '48', avatarStyle: 'helm' })
+  const { avatarSize, avatarStyle, ...rest } = await Config.getFields()
+  await h.call(Admin.saveSettings, { values: { ...rest, loaded: JSON.stringify(rest) } })
+  const kept = await db.getObject(HASH)
+  assert.deepStrictEqual([kept.avatarSize, kept.avatarStyle], ['48', 'helm'])
+
+  await save({ linkableGroups: 'Trusted\nBuilders\nMine' })
+  assert.strictEqual((await db.getObject(HASH)).linkableGroups, 'Veterans\nBuilders\nAdded\nMine')
 })

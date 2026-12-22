@@ -42,6 +42,12 @@ test('a redirect is followed on the same host only', async () => {
   assert.strictEqual(same.body, 'ok')
   assert(fetched.every(f => f.redirect === 'manual'))
 
+  // Cravatar's pictures of 32 pixels: https is used whatever it says.
+  answers['https://cdn.example/d'] = { status: 301, headers: { location: 'http://cdn.example/b' } }
+  answers['https://cdn.example/e'] = { status: 301, headers: { location: 'http://cdn.example:8080/b' } }
+  assert.strictEqual((await get({ url: 'https://cdn.example/d' })).body, 'ok')
+  assert.match((await get({ url: 'https://cdn.example/e' })).err.message, /https/)
+
   const other = await get({ url: 'https://cdn.example/c' })
   assert.match(other.err.message, /another host/)
 })

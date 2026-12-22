@@ -46,6 +46,13 @@ test('a linked player may not link another account when players may not be share
   assert.strictEqual(result.linkAnother, false)
 })
 
+test('of two keys asked for at once, only the last one works', async () => {
+  const [first, second] = await Promise.all([h.call(keygen, { id: B, name: 'Bob' }), h.call(keygen, { id: B, name: 'Bob' })])
+
+  assert(!db.store.has(`mi:playerkey:${first.key}`))
+  assert.strictEqual((await db.getObject(`mi:playerkey:${second.key}`)).id, B)
+})
+
 test('every forum user a shared player is linked to is named', async () => {
   db.sortedSetAdd(`yuuid:${A}:uids`, 2, '6')
   await h.tick()

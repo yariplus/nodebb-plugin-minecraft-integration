@@ -145,7 +145,40 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     // The source's default, for a style stored for another source.
     function fixAvatarStyle () {
       const $style = $avatarVariables.find('select')
-      if ($style.length && $style.val() === null) $style.val($style.find('option[selected]').val() || $style.find('option').first().val())
+      if ($style.length && $style.val() === null) $style.val(getDefaultStyle())
+    }
+
+    // The style the forum uses when none is set, or one the source shown
+    // does not have.
+    function getDefaultStyle () {
+      const $options = $avatarVariables.find('select option')
+      return $options.filter('[selected]').val() || $options.first().val()
+    }
+
+    // The source whose fields are shown.
+    let shownSource = $avatarCDN.val()
+
+    // Shows the fields of the chosen avatar source, with these values.
+    function showAvatarVariables (values) {
+      const chosen = $avatarCDN.val()
+
+      ask('getAvatarCDN', {cdn: chosen}, (err, cdn) => {
+        // Another source was chosen meanwhile.
+        if ($avatarCDN.val() !== chosen) return
+        if (err) {
+          alerts.error(err)
+          return $avatarCDN.val(shownSource)
+        }
+
+        app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn || {}}, html => {
+          if ($avatarCDN.val() !== chosen) return
+          shownSource = chosen
+          $avatarVariables.empty().append(html)
+          if (values.avatarSize) $avatarVariables.find('[name="avatarSize"]').val(values.avatarSize)
+          if (values.avatarStyle) $avatarVariables.find('[name="avatarStyle"]').val(values.avatarStyle)
+          fixAvatarStyle()
+        })
+      })
     }
 
     // Rules for the fields that can be wrong. Each returns the language key
@@ -217,24 +250,50 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $(e.delegateTarget).find('.panel-body').collapse('toggle')
     }
 
+    // The settings the form was filled with, sent with it when it is saved:
+    // only what was changed here is stored, see lib/form-changes.js.
+    var loadedSettings = null
+    var saves = 0
+    var $loaded = $('<input type="hidden" name="loaded">').appendTo($form)
+
     // A server's text fields, by their name in its config.
     var SERVER_FIELDS = { name: 'name', address: 'address', slug: 'slug', APIKey: 'api-key', avatarCDN: 'server-avatar-cdn' }
 
-    // What is stored for a server's fields, see validate.
+    // And its checkboxes.
+    var SERVER_FLAGS = { hidePlugins: 'hide-plugins', listPing: 'list-ping', disable: 'disable' }
+
+    // A server's config as its editor shows it.
+    function readServer ($server) {
+      var shown = {}
+      Object.keys(SERVER_FIELDS).forEach(function (key) { shown[key] = $server.find('[name="' + SERVER_FIELDS[key] + '"]').val() || '' })
+      Object.keys(SERVER_FLAGS).forEach(function (key) { shown[key] = $server.find('[name="' + SERVER_FLAGS[key] + '"]').is(':checked') ? 1 : 0 })
+      return shown
+    }
+
+    // What is stored for a server: for validate, and to save only what is
+    // changed here. Another admin may change the rest meanwhile.
     function rememberSaved ($server, config) {
+      config = config || readServer($server)
+      $server.data('loaded', config)
       Object.keys(SERVER_FIELDS).forEach(function (key) {
-        var $field = $server.find('[name="' + SERVER_FIELDS[key] + '"]')
-        $field.data('saved', config ? String(config[key] || '') : $field.val())
+        $server.find('[name="' + SERVER_FIELDS[key] + '"]').data('saved', String(config[key] || ''))
       })
     }
 
+    function isOn (value) { return ['on', '1', 'true'].indexOf(String(value)) !== -1 }
+
     // Shows what the forum stored where it differs from what was sent, such
-    // as a number over the limit or a new API key. Not in a field that was
+    // as a number over the limit, a new API key, or what another admin
+    // changed since the page was opened. Not in a field that was
     // changed again before the forum answered.
     function showSaved ($container, fields, sent, saved) {
       Object.keys(fields).forEach(function (key) {
         var $field = $container.find('[name="' + fields[key] + '"]')
-        if (!$field.length || $field.is(':checkbox') || saved[key] === undefined || saved[key] === null) return
+        if (!$field.length || saved[key] === undefined || saved[key] === null) return
+        if ($field.is(':checkbox')) {
+          if ($field.is(':checked') === isOn(sent[key])) $field.prop('checked', isOn(saved[key]))
+          return
+        }
         if ($field.val() === String(sent[key] || '') && $field.val() !== String(saved[key])) $field.val(String(saved[key]))
       })
     }
@@ -305,27 +364,18 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
         if (!validateFields($server)) return
 
-        var config = {
-          name: $server.find('[name=name]').val(),
-          address: $server.find('[name=address]').val(),
-          slug: $server.find('[name=slug]').val(),
-          APIKey: $server.find('[name=api-key]').val(),
-          avatarCDN: $server.find('[name=server-avatar-cdn]').val() || '',
-          hidePlugins: $server.find('[name=hide-plugins]').is(':checked') ? 1 : 0,
-          listPing: $server.find('[name=list-ping]').is(':checked') ? 1 : 0,
-          disable: $server.find('[name=disable]').is(':checked') ? 1 : 0,
-        }
+        var config = readServer($server)
 
         // A second click must not add a new server twice.
         var $button = $(this).prop('disabled', true)
 
-        ask('setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err, result) {
+        ask('setServerConfig', {sid: $server.attr('data-sid'), config: config, loaded: $server.data('loaded')}, function (err, result) {
           $button.prop('disabled', false)
           if (err) return alerts.error(err)
 
           if (result && result.sid !== undefined) $server.attr('data-sid', result.sid)
           if (result && result.config) {
-            showSaved($server, SERVER_FIELDS, config, result.config)
+            showSaved($server, $.extend({}, SERVER_FIELDS, SERVER_FLAGS), config, result.config)
             $server.find('a').first().text($server.find('[name="name"]').val())
           }
           rememberSaved($server, result && result.config)
@@ -371,15 +421,24 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $tabSettings.on('click', '.save', function (e) {
         e.preventDefault()
         if (!validateFields($tabSettings)) return
+        // Such as a number over the limit. NodeBB's settings module checks
+        // this too, but doesn't call back then.
+        if (!$form[0].reportValidity()) return
 
         var $button = $(this).prop('disabled', true)
         var fields = {}
         var sent = {}
 
         $form.find('[name]').each(function (i, el) {
+          if (el === $loaded[0]) return
           fields[el.name] = el.name
-          sent[el.name] = $(el).val()
+          sent[el.name] = $(el).is(':checkbox') ? ($(el).is(':checked') ? 'on' : 'off') : $(el).val()
         })
+        // A style that is not set is shown as the default one, which is no change.
+        const loaded = $.extend({}, loadedSettings)
+        const hasStyle = $avatarVariables.find('select option').get().some(option => option.value === loaded.avatarStyle)
+        if (!hasStyle && loaded.avatarCDN === shownSource) loaded.avatarStyle = getDefaultStyle()
+        $loaded.val(JSON.stringify(loaded))
 
         whileConnected(end => settings.save('minecraft-integration', $form, end), function (err) {
           $button.prop('disabled', false)
@@ -387,8 +446,16 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           showRefusedGroups()
           alerts.success('Settings saved.')
 
+          loadedSettings = $.extend({}, loadedSettings, sent)
+          const save = ++saves
+
           read('getSettings', {}, function (err, saved) {
-            if (!err && saved) showSaved($form, fields, sent, saved)
+            // Saved again meanwhile.
+            if (err || !saved || save !== saves) return
+            showSaved($form, fields, sent, saved)
+            loadedSettings = saved
+            setDefaultAvatar($form.find('[name="defaultAvatar"]').val())
+            if ($avatarCDN.val() !== shownSource) showAvatarVariables(saved)
           })
         })
       }).on('focus', '.form-control', function () {
@@ -434,23 +501,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       })
 
       // Another source has its own styles. The size is kept.
-      $avatarCDN.on('change', () => {
-        const size = $avatarVariables.find('[name="avatarSize"]').val()
-
-        const chosen = $avatarCDN.val()
-
-        ask('getAvatarCDN', {cdn: chosen}, (err, cdn) => {
-          // Another source was chosen meanwhile.
-          if ($avatarCDN.val() !== chosen) return
-          if (err || !cdn) return $avatarVariables.empty()
-
-          app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn}, html => {
-            if ($avatarCDN.val() !== chosen) return
-            $avatarVariables.empty().append(html)
-            if (size) $avatarVariables.find('[name="avatarSize"]').val(size)
-          })
-        })
-      })
+      $avatarCDN.on('change', () => showAvatarVariables({ avatarSize: $avatarVariables.find('[name="avatarSize"]').val() }))
 
       // Players
       $tabPlayers.on('click', '.mi-btn-delete-player', function (e) {
@@ -555,8 +606,10 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       if (err) return alerts.error(err)
 
       log('Got settings.')
+      loadedSettings = values
       setDefaultAvatar(values.defaultAvatar || '')
       fixAvatarStyle()
+      shownSource = $avatarCDN.val()
       $saveSettings.prop('disabled', false)
     })
 

@@ -76,3 +76,35 @@ test('a server of an older version keeps its slug, whatever its characters', asy
   await assert.rejects(save({ sid: '5', config: config('Five', { slug: 'my_other' }) }), /A slug needs/)
   await assert.rejects(save({ config: config('New', { slug: 'my_server' }) }), /A slug needs/)
 })
+
+test('an editor that was open for long saves only what was changed in it', async () => {
+  const { sid, config: loaded } = await save({ config: config('Shared', { slug: 'shared' }) })
+
+  // Meanwhile another admin makes a new key and disables the server.
+  await save({ sid, config: { ...loaded, APIKey: 'key-new', disable: 1 }, loaded })
+  const result = await save({ sid, config: { ...loaded, name: 'Shared Two' }, loaded })
+
+  assert.deepStrictEqual([result.config.name, result.config.APIKey, result.config.disable, result.config.slug], ['Shared Two', 'key-new', 1, 'shared'])
+  assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).APIKey, 'key-new')
+
+  // Two processes of the forum at once, neither seeing the other's change.
+  const { getObject, setObject } = db
+  let release
+  const bothRead = new Promise(resolve => { release = resolve })
+  db.getObject = async key => { const object = await getObject(key); await bothRead; return object }
+  const before = await getObject(`mi:server:${sid}:config`)
+  const slower = save({ sid, config: { ...before, slug: 'shared-two' }, loaded: before })
+  await h.tick()
+  await setObject(`mi:server:${sid}:config`, { address: 'new.example.com' })
+  release()
+  await slower
+  db.getObject = getObject
+  const both = await getObject(`mi:server:${sid}:config`)
+  assert.deepStrictEqual([both.address, both.slug], ['new.example.com', 'shared-two'])
+  assert.strictEqual(Number(await db.sortedSetScore('mi:servers:slugs', 'shared-two')), Number(sid))
+  assert.strictEqual(await db.sortedSetScore('mi:servers:slugs', 'shared'), null)
+
+  // Without what it was filled with, all of it is saved.
+  await save({ sid, config: loaded })
+  assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).APIKey, 'key-Shared')
+})

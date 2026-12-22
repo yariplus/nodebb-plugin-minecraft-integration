@@ -24,7 +24,9 @@
 
   // Minecraft format codes, such as "§a". A capital after an & is text, as in
   // "R&D".
-  const stripFormatCodes = text => String(text || '').replace(/(\\u00A7|§)[0-9a-fk-orA-FK-OR]|&[0-9a-fk-or]/g, '')
+  const stripFormatCodes = text => String(text || '')
+    .replace(/(\\u00A7|§)x((\\u00A7|§)[0-9a-f]){6}|&x(&[0-9a-f]){6}|[&§]#[0-9a-f]{6}/gi, '')
+    .replace(/(\\u00A7|§)[0-9a-fk-orA-FK-OR]|&[0-9a-fk-or]/g, '')
 
   $(window).on('action:ajaxify.end', function (event, data) {
     const url = data.url.split('?')[0].split('#')[0]

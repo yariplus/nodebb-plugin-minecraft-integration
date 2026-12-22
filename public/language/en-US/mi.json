@@ -88,7 +88,7 @@
 	"chat_from_web": "Sent from the forum",
 	"privilege_web_chat": "Send Minecraft web chat",
 	"use_custom_colors": "Use Custom Colors",
-	"help_use_custom_colors": "The colors below are used when this is ticked.",
+	"help_use_custom_colors": "The colors below are used when this is ticked. One left black counts as not chosen, and keeps the color it has without this.",
 	"color_title": "Title Color",
 	"color_text": "Text Color",
 	"color_labels": "Label Color",
@@ -192,5 +192,5 @@
 	"show_no_data": "Show this widget when there is no data for it",
 	"no_data": "No data yet.",
 	"use_default_colors": "Use Default Widget Colors",
-	"help_default_colors": "Text colors for any widget that doesn't set its own."
+	"help_default_colors": "Text colors for any widget that doesn't set its own. One left black counts as not chosen."
 }

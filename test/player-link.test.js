@@ -65,3 +65,11 @@ test('unlinking tells every server the player is not linked', async () => {
 
   assert.deepStrictEqual(linkEvents().map(e => e.d), [{ id: A, linked: false }, { id: A, linked: false }])
 })
+
+test('the Minecraft page is not on the profile of a user of another forum', async () => {
+  const links = async uid => (await h.call(h.load('lib/hooks').filter.user.profileMenu, { uid, links: [] })).links.map(link => link.id)
+
+  assert.deepStrictEqual(await links(5), ['minecraft'])
+  assert.deepStrictEqual(await links('5'), ['minecraft'])
+  assert.deepStrictEqual(await links('https://forum.example/uid/5'), [])
+})

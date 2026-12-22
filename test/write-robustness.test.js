@@ -106,8 +106,12 @@ test('a Bedrock player of Floodgate joins and quits without a Mojang profile', a
   assert.deepStrictEqual(reply, { user: null })
   assert.deepStrictEqual(await names('2'), ['.Steve'])
   assert(emitted.some(e => e.ev === 'mi.PlayerJoin' && e.d.player.name === '.Steve' && !e.d.player.id.startsWith('pocket:')))
+  // With how many are online, also when the player was listed already.
+  await h.call(C.join, { sid: '2', id: BEDROCK_ID, name: BEDROCK.name, displayName: 'Steve' })
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'mi.PlayerJoin').map(e => e.d.onlinePlayers), [1, 1])
 
   await h.call(C.quit, { sid: '2', id: BEDROCK_ID, name: BEDROCK.name })
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'mi.PlayerQuit').map(e => e.d.onlinePlayers), [0])
   assert.deepStrictEqual(await names('2'), [])
 
   // A Java player whose name can't be checked is still refused.

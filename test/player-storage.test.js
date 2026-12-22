@@ -73,3 +73,29 @@ test('Bedrock players have their names in lists, and Mojang is not asked for the
   assert.strictEqual(asked.length, 1)
   assert(asked[0].includes(java))
 })
+
+test('only the names of the players seen last are kept', async () => {
+  const id = i => String(i).padStart(32, '0')
+  for (const key of ['mi:players:seen', 'mi:players:seen:names', 'mi:players:seen:byname']) await db.delete(key)
+  for (let i = 0; i < 2500; i++) {
+    db.sortedSetAdd('mi:players:seen', i, id(i))
+    db.setObjectField('mi:players:seen:names', id(i), `Player${i}`)
+    db.setObjectField('mi:players:seen:byname', `player${i}`, id(i))
+  }
+  // Player0's name is the newest player's now.
+  db.setObjectField('mi:players:seen:names', id(2499), 'Player0')
+  db.setObjectField('mi:players:seen:byname', 'player0', id(2499))
+  await h.tick()
+
+  await h.load('lib/players').pruneSeenNames(3)
+  assert.deepStrictEqual(await db.getObject('mi:players:seen:names'), { [id(2497)]: 'Player2497', [id(2498)]: 'Player2498', [id(2499)]: 'Player0' })
+  // Player2499 is a name no player has any more.
+  assert.deepStrictEqual(await db.getObject('mi:players:seen:byname'), { player0: id(2499), player2497: id(2497), player2498: id(2498) })
+  // When they were seen is kept.
+  assert.strictEqual(await db.sortedSetCard('mi:players:seen'), 2500)
+
+  // Not written again for a few over the limit.
+  await db.setObjectField('mi:players:seen:names', id(1), 'Player1')
+  await h.load('lib/players').pruneSeenNames(3.7)
+  assert.strictEqual(Object.keys(await db.getObject('mi:players:seen:names')).length, 4)
+})

@@ -13,9 +13,9 @@
       data-bs-placement="top"
       rel="tooltip"
       style="width:32px;height:32px;">
-    <div class="bar" style="<!-- IF useColors -->background-color:{colorBar};<!-- ENDIF useColors -->">
-      <span class="score" style="<!-- IF useColors -->color:{colorText};<!-- ENDIF useColors -->">{players.scoreHuman}</span>
-      <div class="tally" style="<!-- IF useColors -->background-color:{colorTally};<!-- ENDIF useColors -->" data-score="{players.score}"></div>
+    <div class="bar" style="{{{ if colorBar }}}background-color:{colorBar};{{{ end }}}">
+      <span class="score" style="{{{ if useColors }}}color:{colorText};{{{ end }}}">{players.scoreHuman}</span>
+      <div class="tally" style="{{{ if colorTally }}}background-color:{colorTally};{{{ end }}}" data-score="{players.score}"></div>
     </div>
   </div>
   <!-- END players -->
