@@ -19,11 +19,16 @@ test('bar chart: escaped labels, blended colours, nothing for no items', () => {
   })
 
   assert.strictEqual((chart.svg.match(/<rect/g) || []).length, 3)
-  assert.deepStrictEqual(chart.svg.match(/fill: #[0-9a-f]{6}/g), ['fill: #ff0000', 'fill: #800080', 'fill: #0000ff'])
+  assert.deepStrictEqual(chart.svg.match(/<rect[^>]*fill: #[0-9a-f]{6}/g).map(rect => rect.slice(-7)), ['#ff0000', '#800080', '#0000ff'])
   assert(chart.svg.includes('&lt;jeb_&gt;') && !chart.svg.includes('<jeb_>'))
   assert.strictEqual(charts.barChart({ items: [] }), null)
   // A colour that is not #rrggbb is ignored.
   assert(!charts.barChart({ items: [{ label: 'a', value: 1 }], from: 'red' }).svg.includes('fill:'))
+})
+
+test('a value inside a bar can be read on the bar\'s colour', () => {
+  const inside = color => charts.barChart({ items: [{ label: 'a', value: 1, valueLabel: '1' }], from: color, to: color }).svg.match(/mi-chart-bar-value-inside"[^>]*fill: (#[0-9a-f]{6})/)[1]
+  assert.deepStrictEqual(['#ffffff', '#ffff55', '#000080', '#aa0000'].map(inside), ['#000000', '#000000', '#ffffff', '#ffffff'])
 })
 
 test('colour mix and ticks', () => {
@@ -43,6 +48,9 @@ test('line chart: points in drawing coordinates, a table, nothing for no points'
 
   assert.strictEqual(chart.points.length, 2)
   assert.deepStrictEqual(chart.points.map(p => p[3]), [1, 3])
+  // With their time, which the page writes in the reader's own time zone.
+  assert.deepStrictEqual(chart.points.map(p => p[4]), [now - 60000, now])
+  assert(chart.table.includes(`<td data-time="${now}">b</td>`) && chart.svg.includes(`data-time="${now}">b</text>`))
   assert(chart.svg.includes('&lt;a&gt;') && !chart.svg.includes('<a>'))
   assert(chart.table.includes('<td>3</td>'))
   assert.strictEqual(charts.lineChart({ points: [] }), null)

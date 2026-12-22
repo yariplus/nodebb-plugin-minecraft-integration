@@ -3,7 +3,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const h = require('./helpers/harness')()
 
-const { db, logs } = h
+const { db, logs, emitted, stubs } = h
 const Servers = h.load('lib/servers')
 const ServerListPing = h.load('lib/serverlistping')
 const Updater = h.load('lib/updater')
@@ -39,4 +39,32 @@ test('a disabled server\'s status says so, and its widgets show nothing', async 
 
   const widget = await h.call(Widgets.renderStatus, { data: { sid: '1' } })
   assert.strictEqual(widget, undefined)
+})
+
+test('the open pages follow a server that is turned off, on or deleted', async () => {
+  h.load('lib/sockets').throttle.interval = 0
+  h.load('lib/admin').init()
+  const sockets = stubs['./src/socket.io/admin'].MinecraftIntegration
+  const call = (name, data) => h.call((d, n) => sockets[name]({ uid: 1 }, d, n), data)
+  const sent = async () => {
+    await h.tick(50)
+    const statuses = emitted.filter(e => e.ev === 'mi.status').map(e => e.d)
+    emitted.length = 0
+    return statuses
+  }
+  db.setObject('mi:server:0', { name: 'Paper', motd: 'Hi', version: 'Paper 1.21', lastPing: Date.now(), timestamp: Date.now(), maxPlayers: 20 })
+
+  emitted.length = 0
+  await call('setServerConfig', { sid: '0', config: { name: 'On', address: 'on:1', APIKey: 'key-on', disable: '1' } })
+  let [status, ...more] = await sent()
+  assert.strictEqual(more.length, 0)
+  assert.deepStrictEqual([String(status.sid), status.disabled, status.isServerOnline, status.motd], ['0', true, false, undefined])
+
+  await call('setServerConfig', { sid: '0', config: { name: 'On', address: 'on:1', APIKey: 'key-on', disable: '0' } })
+  ;[status] = await sent()
+  assert.deepStrictEqual([String(status.sid), status.disabled, status.motdPlainHTML], ['0', false, 'Hi'])
+
+  await call('deleteServer', { sid: '0' })
+  ;[status] = await sent()
+  assert.deepStrictEqual([String(status.sid), status.disabled], ['0', true])
 })

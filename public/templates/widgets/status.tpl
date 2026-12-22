@@ -1,15 +1,18 @@
 <div class="mi-container"
 	data-widget="mi-status"
 	data-sid="{sid}"
-	data-pocket="{pocket}">
+	data-pocket="{pocket}"{{{ if borderStyle }}}
+	data-border="{borderStyle}"
+	data-border-from="{borderFrom}"
+	data-border-to="{borderTo}"{{{ end }}}>
 
 	<table class="table widget-table">
 
 		<tbody>
 			<!-- IF showMOTD -->
-			<tr>
+			<tr{{{ if !motd }}} hidden{{{ end }}}>
 				<td class="td-label" colspan="2">
-					<span style="color:{colorMOTD}">{{motd}}</span>
+					<span class="mi-motd" data-format-codes="{{{ if parseFormatCodes }}}1{{{ else }}}0{{{ end }}}" style="color:{colorMOTD}">{{motd}}</span>
 				</td>
 			</tr>
 			<!-- ENDIF showMOTD -->
@@ -26,20 +29,11 @@
 						<i class="mc-statusicon fa {{{ if isServerOnline }}}fa-check-circle text-success{{{ else }}}fa-exclamation-circle text-danger{{{ end }}}" aria-hidden="true"></i>
 
 						<strong>
-							<span class="mc-statustext
-
-								<!-- IF isServerOnline -->
-									text-success
-								<!-- ENDIF isServerOnline -->
-								<!-- IF !isServerOnline -->
-									text-danger
-								<!-- ENDIF !isServerOnline -->
-
-							"><!-- IF isServerOnline -->Online<!-- ENDIF isServerOnline --><!-- IF !isServerOnline -->Offline<!-- ENDIF !isServerOnline --></span>
+							<span class="mc-statustext {{{ if isServerOnline }}}text-success{{{ else }}}text-danger{{{ end }}}" data-online="{{tx("mi:online")}}" data-offline="{{tx("mi:offline")}}">{{{ if isServerOnline }}}{{tx("mi:online")}}{{{ else }}}{{tx("mi:offline")}}{{{ end }}}</span>
 						</strong>
 
 						<!-- IF showPlayerCount -->
-						<span class="mc-playercount">
+						<span class="mc-playercount"{{{ if !isServerOnline }}} style="display: none"{{{ end }}}>
 							(<span class="online-players">{onlinePlayers}</span>/<span class="max-players">{maxPlayers}</span>)
 						</span>
 						<!-- ENDIF showPlayerCount -->
@@ -54,19 +48,16 @@
 			<tr>
 				<td class="td-label">
 					<span style="color:{colorLabels}">
-						<strong>{customafterstatus.label}</strong>
+						<strong{{{ if customafterstatus.labelFrom }}} data-mi-text="{customafterstatus.labelFrom}"{{{ end }}}>{customafterstatus.label}</strong>
 					</span>
 				</td>
 				<td>
-					<span style="color:{colorText}">
-						{customafterstatus.text}
-					</span>
+					<span style="color:{colorText}"{{{ if customafterstatus.textFrom }}} data-mi-text="{customafterstatus.textFrom}"{{{ end }}}>{customafterstatus.text}</span>
 				</td>
 			</tr>
 			<!-- END customafterstatus -->
 
-			{{{ if isProxy }}}
-			<tr>
+			<tr{{{ if !isProxy }}} hidden{{{ end }}}>
 				<td class="td-label">
 					<span style="color:{colorLabels}">
 						<strong>{{tx("mi:proxy_servers")}}</strong>
@@ -80,12 +71,11 @@
 					</ul>
 				</td>
 			</tr>
-			{{{ end }}}
 
 			<tr>
 				<td class="td-label">
 					<span style="color:{colorLabels}">
-						<strong>Address</strong>
+						<strong>{{tx("mi:address")}}</strong>
 					</span>
 				</td>
 				<td>
@@ -94,22 +84,22 @@
 				</td>
 			</tr>
 
-			<!-- IF showVersion -->
-			<tr>
+			<tr class="mi-version-row"{{{ if !showVersion }}} hidden{{{ end }}}>
 				<td class="td-label">
 					<span style="color:{colorLabels}">
-						<strong>Version</strong>
+						<strong>{{tx("mi:version")}}</strong>
 					</span>
 				</td>
 				<td>
 					<span style="color:{colorText}">
-						{version}
-						<!-- IF hasPlugins -->&nbsp;<button type="button" class="btn btn-link p-0 align-baseline text-info mi-plugins-button" data-popover="mi-plugin-popover" data-mi-list="mi-plugin-list" data-bs-title="{{tx("mi:plugin_list")}}" data-bs-placement="bottom" aria-label="{{tx("mi:plugin_list")}}"><i class="fa fa-plug" aria-hidden="true"></i></button><template class="mi-plugin-list"><ul class="list-unstyled mb-0 table-plugin-list">{{{ each pluginList }}}<li>{pluginList.name}</li>{{{ end }}}</ul></template><!-- ENDIF hasPlugins -->
-						<!-- IF hasMods -->&nbsp;<button type="button" class="btn btn-link p-0 align-baseline text-danger mi-mods-button" data-popover="mi-mod-popover" data-mi-list="mi-mod-list" data-bs-title="{{tx("mi:mod_list")}}" data-bs-placement="bottom" aria-label="{{tx("mi:mod_list")}}"><i class="fa fa-gavel" aria-hidden="true"></i></button><template class="mi-mod-list"><ul class="list-unstyled mb-0 table-mod-list">{{{ each modList }}}<li>{modList.name}{{{ if modList.version }}} <span class="text-muted">{modList.version}</span>{{{ end }}}</li>{{{ end }}}</ul></template><!-- ENDIF hasMods -->
+						<span class="mi-version">{version}</span>
+						{{{ if !hidePluginList }}}
+						<button type="button" class="btn btn-link p-0 ms-1 align-baseline text-info mi-plugins-button" data-popover="mi-plugin-popover" data-mi-list="mi-plugin-list" data-bs-title="{{tx("mi:plugin_list")}}" data-bs-placement="bottom" aria-label="{{tx("mi:plugin_list")}}"{{{ if !hasPlugins }}} hidden{{{ end }}}><i class="fa fa-plug" aria-hidden="true"></i></button><template class="mi-plugin-list"><ul class="list-unstyled mb-0 table-plugin-list">{{{ each pluginList }}}<li>{pluginList.name}</li>{{{ end }}}</ul></template>
+						<button type="button" class="btn btn-link p-0 ms-1 align-baseline text-danger mi-mods-button" data-popover="mi-mod-popover" data-mi-list="mi-mod-list" data-bs-title="{{tx("mi:mod_list")}}" data-bs-placement="bottom" aria-label="{{tx("mi:mod_list")}}"{{{ if !hasMods }}} hidden{{{ end }}}><i class="fa fa-gavel" aria-hidden="true"></i></button><template class="mi-mod-list"><ul class="list-unstyled mb-0 table-mod-list">{{{ each modList }}}<li>{modList.name}{{{ if modList.version }}} <span class="text-muted">{modList.version}</span>{{{ end }}}</li>{{{ end }}}</ul></template>
+						{{{ end }}}
 					</span>
 				</td>
 			</tr>
-			<!-- ENDIF showVersion -->
 
 			<!-- IF showAvatars -->
 			<tr>

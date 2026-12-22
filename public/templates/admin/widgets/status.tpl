@@ -1,12 +1,9 @@
 <!-- IMPORT admin/widgets/partials/server-select.tpl -->
 
 <div class="mi-accordion">
-    <div class="card mb-2">
-        <div class="card-header pointer" data-bs-target=".mi-display-options" data-bs-toggle="collapse">
-            <i class="fa fa-fw fa-chevron-circle-down"></i>
-			<span>[[mi:display_options]]</span>
-        </div>
-        <div class="card-body collapse mi-display-options">
+    <details class="card mb-2">
+        <summary class="card-header">[[mi:display_options]]</summary>
+        <div class="card-body">
             <div class="form-check mb-3">
 	<input class="form-check-input" type="checkbox" name="showMOTD" checked>
 	<label class="form-check-label">Show a row with the MOTD?</label>
@@ -29,14 +26,11 @@
 	<p class="form-text">[[mi:help_extra_rows]]</p>
 </div>
         </div>
-    </div>
+    </details>
 
-    <div class="card mb-2">
-        <div class="card-header pointer" data-bs-target=".mi-style-options" data-bs-toggle="collapse">
-			<i class="fa fa-fw fa-chevron-circle-down"></i>
-            <span>[[mi:style_options]]</span>
-        </div>
-        <div class="card-body collapse mi-style-options">
+    <details class="card mb-2">
+        <summary class="card-header">[[mi:style_options]]</summary>
+        <div class="card-body">
 
 			<!-- IMPORT admin/widgets/partials/style-colors-check.tpl -->
 
@@ -60,15 +54,12 @@
 			<!-- IMPORT admin/widgets/partials/style-avatar-borders.tpl -->
 
         </div>
-    </div>
+    </details>
 
-    <div class="card mb-2">
-        <div class="card-header pointer" data-bs-target=".mi-map-options" data-bs-toggle="collapse">
-			<i class="fa fa-fw fa-chevron-circle-down"></i>
-            <span>[[mi:map_options]]</span>
-        </div>
+    <details class="card mb-2">
+        <summary class="card-header">[[mi:map_options]]</summary>
 
-        <div class="card-body collapse mi-map-options">
+        <div class="card-body">
             <div class="form-check mb-3">
 	<input class="form-check-input" type="checkbox" name="mapshow">
 	<label class="form-check-label">Attach mini map.</label>
@@ -113,6 +104,6 @@
                 <input class="form-control" type="text" name="mapz" placeholder="0">
             </div>
         </div>
-    </div>
+    </details>
 
 </div>

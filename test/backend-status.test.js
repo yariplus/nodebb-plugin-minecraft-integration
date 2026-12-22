@@ -129,7 +129,10 @@ test('a backend not heard from in two minutes is gone', async () => {
 
   const st = await status('5')
   assert.deepStrictEqual(st.backends, [])
-  assert.strictEqual(db.store.get('mi:server:5:backends')['paper-5'], undefined)
+
+  // Its report is removed when another backend sends one.
+  await backendStatus('5', 'paper-6')
+  assert.deepStrictEqual(Object.keys(db.store.get('mi:server:5:backends')), ['paper-6'])
 })
 
 test('hidden plugins stay hidden, and an offline server shows no backends', async () => {

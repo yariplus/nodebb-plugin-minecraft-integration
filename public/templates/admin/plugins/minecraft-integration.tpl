@@ -171,6 +171,7 @@
 					</thead>
 					<tbody id="miTableUsers"></tbody>
 				</table>
+				<p class="form-text px-2">[[mi:help_table_users]]</p>
 			</div>
 		</div>
 
@@ -207,6 +208,7 @@
 					</thead>
 					<tbody id="miTablePlayers"></tbody>
 				</table>
+				<p class="form-text px-2">[[mi:help_table_players]]</p>
 			</div>
 		</div>
 

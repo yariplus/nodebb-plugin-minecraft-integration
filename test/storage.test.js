@@ -107,15 +107,17 @@ test('scoreboards keep only the latest entries, with checked names', async () =>
   const now = Date.now()
   await call(Servers.setScoreboard, '7', [
     { name: 'kills', displayname: 'Kills', entries: [{ id: '069a79f4-44e9-4726-a5be-fca90e38aaf5', name: 'Notch', score: 3 }, null, { id: 'x', name: 'jeb_', score: 9 }] },
-    { name: 'bad name', entries: [] },
+    { name: ' bad name', entries: [] },
+    { name: 'bad\nname', entries: [] },
+    { name: 'two words', entries: [] },
     { name: 'a:b', entries: [] },
     { name: 'x'.repeat(65), entries: [] },
     null,
     { name: { toString: () => 'obj' }, entries: [] },
   ], now)
 
-  assert.deepStrictEqual(keysOf('mi:server:7:').sort(), ['mi:server:7:objective:kills', 'mi:server:7:objectives'])
-  assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:server:7:objectives', 0, -1), ['kills'])
+  assert.deepStrictEqual(keysOf('mi:server:7:').sort(), ['mi:server:7:objective:kills', 'mi:server:7:objective:two words', 'mi:server:7:objectives'])
+  assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:server:7:objectives', 0, -1), ['kills', 'two words'])
 
   const entries = await call(Servers.getScoreboards, '7', 'kills', 10)
   assert.deepStrictEqual(entries.map(e => [e.name, e.id]), [['jeb_', 'x'], ['Notch', '069a79f444e94726a5befca90e38aaf5']])
@@ -125,7 +127,7 @@ test('scoreboards keep only the latest entries, with checked names', async () =>
   // An objective no longer sent is unlisted after the ping expiry.
   db.sortedSetAdd('mi:server:7:objectives', now - 400 * 24 * HOUR, 'gone')
   await call(Servers.setScoreboard, '7', [], now)
-  assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:server:7:objectives', 0, -1), ['kills'])
+  assert.deepStrictEqual(await call(db.getSortedSetRange, 'mi:server:7:objectives', 0, -1), ['kills', 'two words'])
 })
 
 test('chat keeps the newest messages that are read', async () => {

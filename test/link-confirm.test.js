@@ -69,3 +69,15 @@ test('a used key does not link again', async () => {
   assert.match(where, /\/m\/link\/k1$/)
   assert.deepStrictEqual(playersOf(8), [])
 })
+
+test('a key past its hour does not link, though the database still has it', async () => {
+  settings.maxPlayersPerUser = 0
+  db.setObject('mi:playerkey:k4', { id: A, name: 'Alice', expires: Date.now() - 1 })
+  db.setObject('mi:playerkey:k5', { id: B, name: 'Bob', expires: Date.now() + 60000 })
+  await h.tick()
+
+  assert.match(await confirm(9, 'k4'), /\/m\/link\/k4$/)
+  assert.deepStrictEqual(playersOf(9), [])
+  assert.match(await confirm(9, 'k5'), /\/user\/user9\/minecraft/)
+  assert.deepStrictEqual(playersOf(9), [B])
+})

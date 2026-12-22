@@ -51,10 +51,22 @@ test('a joining player hears about unread notifications once, unless turned off'
   await h.tick(300)
   assert.strictEqual(emitted.length, 1)
 
+  // Later on they do, though the database has not removed the mark yet.
+  db.setObjectField('mi:yuuid:aaa:join-notice', 'at', Date.now() - 16000)
+  N.onPlayerJoin('0', 'aaa', 'Notch')
+  await h.tick(300)
+  assert.strictEqual(emitted.length, 2)
+
   db.delete('mi:yuuid:aaa:join-notice')
   emitted.length = 0
   settings.gameNotifications = 0
   N.onPlayerJoin('0', 'aaa', 'Notch')
   await h.tick(200)
   assert.strictEqual(emitted.length, 0)
+})
+
+test('the characters the forum writes as entities are shown as themselves', () => {
+  assert.strictEqual(N.toPlainText('a &#x3D; b &#x2F; &#x60;c&#x60; 100&#37; &lsqb;x&rsqb; &#44; &apos;'), "a = b / `c` 100% [x] , '")
+  // Decoded once, and nothing that would break the line.
+  assert.strictEqual(N.toPlainText('&amp;lt;b&amp;gt; &unknown; x&#10;y&#xd800;&#x110000;'), '&lt;b&gt; &unknown; xy')
 })

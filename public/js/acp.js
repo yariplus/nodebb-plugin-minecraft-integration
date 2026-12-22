@@ -24,6 +24,39 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     }
   }
 
+  // Calls back once: with what start is called back with, or with an error
+  // that has disconnected set if the connection is lost before that. The
+  // forum answers only over the connection it was asked on.
+  function untilDisconnect (start, next) {
+    let ended = false
+
+    const end = (err, result) => {
+      if (ended) return
+      ended = true
+      socket.off('disconnect', lost)
+      next(err, result)
+    }
+    const lost = () => end(Object.assign(new Error(`[[global:reconnecting-message, ${config.siteTitle}]]`), { disconnected: true }))
+
+    socket.on('disconnect', lost)
+    start(end, lost)
+  }
+
+  // For what the admin does: not sent without a connection, since it would
+  // be sent, unseen, when there is one again.
+  const whileConnected = (start, next) => untilDisconnect((end, lost) => (socket.connected ? start(end) : lost()), next)
+  const ask = (event, data, next) => whileConnected(end => socket.emit('admin.MinecraftIntegration.' + event, data, end), next)
+
+  // For what the page shows: asked for again once there is a connection.
+  function load (start, next) {
+    untilDisconnect(start, (err, result) => {
+      if (err && err.disconnected) return $(window).one('action:reconnected.mi', () => load(start, next))
+      next(err, result)
+    })
+  }
+
+  const read = (event, data, next) => load(end => socket.emit('admin.MinecraftIntegration.' + event, data, end), next)
+
   // NodeBB only translates admin/* namespaces when rendering ACP pages on the
   // server, so the [[mi:...]] keys in the page are translated here first.
   miACP.init = function () {
@@ -100,7 +133,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     // Lists, under the setting that allows them, the forum groups servers
     // asked to link that it doesn't list.
     function showRefusedGroups () {
-      socket.emit('admin.MinecraftIntegration.getRefusedGroups', {}, function (err, names) {
+      read('getRefusedGroups', {}, function (err, names) {
         const $refused = $('.mi-refused-groups')
         if (err || !Array.isArray(names) || !names.length) return $refused.addClass('hidden')
 
@@ -184,9 +217,26 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $(e.delegateTarget).find('.panel-body').collapse('toggle')
     }
 
+    // A server's text fields, by their name in its config.
+    var SERVER_FIELDS = { name: 'name', address: 'address', slug: 'slug', APIKey: 'api-key', avatarCDN: 'server-avatar-cdn' }
+
     // What is stored for a server's fields, see validate.
-    function rememberSaved ($server) {
-      $server.find('input[name]').each(function (i, el) { $(el).data('saved', $(el).val()) })
+    function rememberSaved ($server, config) {
+      Object.keys(SERVER_FIELDS).forEach(function (key) {
+        var $field = $server.find('[name="' + SERVER_FIELDS[key] + '"]')
+        $field.data('saved', config ? String(config[key] || '') : $field.val())
+      })
+    }
+
+    // Shows what the forum stored where it differs from what was sent, such
+    // as a number over the limit or a new API key. Not in a field that was
+    // changed again before the forum answered.
+    function showSaved ($container, fields, sent, saved) {
+      Object.keys(fields).forEach(function (key) {
+        var $field = $container.find('[name="' + fields[key] + '"]')
+        if (!$field.length || $field.is(':checkbox') || saved[key] === undefined || saved[key] === null) return
+        if ($field.val() === String(sent[key] || '') && $field.val() !== String(saved[key])) $field.val(String(saved[key]))
+      })
     }
 
     // Add a server config to the list.
@@ -235,7 +285,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     }
 
     function regenKey ($input, noSelect) {
-      socket.emit('plugins.MinecraftIntegration.getKey', { }, function (err, data) {
+      whileConnected(end => socket.emit('plugins.MinecraftIntegration.getKey', { }, end), function (err, data) {
         if (err || !data || !data.key) return alerts.error(err || 'Could not make a new key.')
         $input.val(data.key)
         if (noSelect) return
@@ -248,7 +298,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
       // Servers
       $tabServers.on('click', '#mia-add-server', function (e) {
-        addServer()
+        // Not loaded yet.
+        if ($serverTemplate) addServer()
       }).on('click', '.save', function (e) {
         var $server = $(this).closest('.panel')
 
@@ -268,12 +319,16 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         // A second click must not add a new server twice.
         var $button = $(this).prop('disabled', true)
 
-        socket.emit('admin.MinecraftIntegration.setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err, result) {
+        ask('setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err, result) {
           $button.prop('disabled', false)
           if (err) return alerts.error(err)
 
           if (result && result.sid !== undefined) $server.attr('data-sid', result.sid)
-          rememberSaved($server)
+          if (result && result.config) {
+            showSaved($server, SERVER_FIELDS, config, result.config)
+            $server.find('a').first().text($server.find('[name="name"]').val())
+          }
+          rememberSaved($server, result && result.config)
           alerts.success('Saved settings for ' + config.name)
           log('Save settings', config)
           loadServerStates()
@@ -302,9 +357,9 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         var $message = $('<div><p>Are you sure?</p><p class="strong"></p><p class="text-danger strong">This cannot be undone.</p></div>')
         $message.find('.strong').first().text('This will delete all data from ' + name + ' (SID:' + sid + ').')
 
-        bootbox.confirm($message.html(), function (result) {
+        confirmOnce($message.html(), function (result) {
           if (result) {
-            socket.emit('admin.MinecraftIntegration.deleteServer', {sid: sid}, function (err) {
+            ask('deleteServer', {sid: sid}, function (err) {
               if (err) return alerts.error(err)
               $server.remove()
             })
@@ -317,10 +372,24 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         e.preventDefault()
         if (!validateFields($tabSettings)) return
 
-        settings.save('minecraft-integration', $form, function (err) {
+        var $button = $(this).prop('disabled', true)
+        var fields = {}
+        var sent = {}
+
+        $form.find('[name]').each(function (i, el) {
+          fields[el.name] = el.name
+          sent[el.name] = $(el).val()
+        })
+
+        whileConnected(end => settings.save('minecraft-integration', $form, end), function (err) {
+          $button.prop('disabled', false)
           if (err) return alerts.error(err)
           showRefusedGroups()
           alerts.success('Settings saved.')
+
+          read('getSettings', {}, function (err, saved) {
+            if (!err && saved) showSaved($form, fields, sent, saved)
+          })
         })
       }).on('focus', '.form-control', function () {
         var parent = $(this).closest('.input-row')
@@ -339,12 +408,16 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         setDefaultAvatar('')
       })
 
+      // Without a submit button in it, a form with one text field is sent by
+      // the Enter key, which loads the page again.
+      $form.on('submit', function (e) { e.preventDefault() })
+
       // Avatars
       $tabAvatars.on('click', '.mi-btn-delete-avatar', function (e) {
         var $this = $(this).closest('tr')
 
-        socket.emit('admin.MinecraftIntegration.deleteAvatar', {name: $this.attr('data-player')}, function (err) {
-          if (err) return log(err)
+        ask('deleteAvatar', {name: $this.attr('data-player')}, function (err) {
+          if (err) return alerts.error(err)
           $this.fadeOut(600, () => $this.remove())
         })
       }).on('click', '.mi-btn-refresh-avatar', function (e) {
@@ -352,8 +425,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           $avatar = $this.closest('tr').find('.mi-avatar')
 
         $avatar.fadeOut(600, function () {
-          socket.emit('admin.MinecraftIntegration.refreshAvatar', {name: $this.closest('tr').attr('data-player')}, function (err, data) {
-            if (err) log(err)
+          ask('refreshAvatar', {name: $this.closest('tr').attr('data-player')}, function (err, data) {
+            if (err) alerts.error(err)
             else $avatar.attr('src', 'data:image/png;base64,' + data.base64)
             $avatar.fadeIn(600)
           })
@@ -364,10 +437,15 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $avatarCDN.on('change', () => {
         const size = $avatarVariables.find('[name="avatarSize"]').val()
 
-        socket.emit('admin.MinecraftIntegration.getAvatarCDN', {cdn: $avatarCDN.val()}, (err, cdn) => {
+        const chosen = $avatarCDN.val()
+
+        ask('getAvatarCDN', {cdn: chosen}, (err, cdn) => {
+          // Another source was chosen meanwhile.
+          if ($avatarCDN.val() !== chosen) return
           if (err || !cdn) return $avatarVariables.empty()
 
           app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn}, html => {
+            if ($avatarCDN.val() !== chosen) return
             $avatarVariables.empty().append(html)
             if (size) $avatarVariables.find('[name="avatarSize"]').val(size)
           })
@@ -378,16 +456,16 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $tabPlayers.on('click', '.mi-btn-delete-player', function (e) {
         var $this = $(this).closest('tr')
 
-        socket.emit('admin.MinecraftIntegration.deletePlayer', {id: $this.attr('data-uuid')}, function (err) {
-          if (err) return log(err)
+        ask('deletePlayer', {id: $this.attr('data-uuid')}, function (err) {
+          if (err) return alerts.error(err)
           $this.fadeOut(600, () => $this.remove())
         })
       }).on('click', '.mi-btn-refresh-player', function (e) {
         var $this = $(this).closest('tr'),
           $name = $this.find('.name').first()
 
-        socket.emit('admin.MinecraftIntegration.refreshPlayer', {id: $this.attr('data-uuid')}, function (err, profile) {
-          if (err) return log(err)
+        ask('refreshPlayer', {id: $this.attr('data-uuid')}, function (err, profile) {
+          if (err) return alerts.error(err)
           $name.fadeOut(600, function () {
             $name.text(profile.name)
             $name.fadeIn(600)
@@ -399,11 +477,11 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $tabUsers.on('click', '.mi-btn-delete-user', function (e) {
         var $this = $(this).closest('tr')
 
-        bootbox.confirm('Unlink all of this user\'s players? Their forum account won\'t be deleted.', function (result) {
+        confirmOnce('Unlink all of this user\'s players? Their forum account won\'t be deleted.', function (result) {
           if (!result) return
 
-          socket.emit('admin.MinecraftIntegration.deleteUser', {uid: $this.attr('data-uid')}, function (err) {
-            if (err) return log(err)
+          ask('deleteUser', {uid: $this.attr('data-uid')}, function (err) {
+            if (err) return alerts.error(err)
             $this.fadeOut(600, () => $this.remove())
           })
         })
@@ -411,9 +489,11 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
       // Maintenance
       $tabMaintenance.on('click', '#mi-btn-reset-avatars', function (e) {
-        bootbox.confirm('Are you sure?<br/><br/>This will remove all avatars from the database.', function (result) {
+        confirmOnce('Are you sure?<br/><br/>This will remove all avatars from the database.', function (result) {
           if (result) {
-            socket.emit('admin.MinecraftIntegration.resetAvatars', { }, function () {
+            ask('resetAvatars', { }, function (err) {
+              if (err) return alerts.error(err)
+              $elTableAvatars.find('tr[data-player]').remove()
               alerts.alert({
                 type: 'info',
                 alert_id: 'mi-alert-avatars',
@@ -422,6 +502,19 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
             })
           }
         })
+      })
+    }
+
+    // A double click asks once.
+    let confirming = false
+
+    function confirmOnce (message, callback) {
+      if (confirming) return
+      confirming = true
+
+      bootbox.confirm(message, result => {
+        confirming = false
+        callback(result)
       })
     }
 
@@ -442,8 +535,12 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       })
 
       $(window).off('hashchange.mi').on('hashchange.mi', showTabFromHash)
-      // Not on the other ACP pages.
-      $(window).one('action:ajaxify.start', () => $(window).off('hashchange.mi'))
+      // Not on the other ACP pages, where a dialog of this one would still
+      // delete what it asks about.
+      $(window).one('action:ajaxify.start', () => {
+        $(window).off('hashchange.mi action:reconnected.mi')
+        if (confirming) bootbox.hideAll()
+      })
 
       if (location.hash) showTabFromHash()
     }
@@ -454,7 +551,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     // Nothing can be saved before the stored settings are shown.
     const $saveSettings = $tabSettings.find('.save').prop('disabled', true)
 
-    settings.load('minecraft-integration', $form, function (err, values) {
+    load(end => settings.load('minecraft-integration', $form, end), function (err, values) {
       if (err) return alerts.error(err)
 
       log('Got settings.')
@@ -465,8 +562,11 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
 
     showRefusedGroups()
 
-    socket.emit('admin.MinecraftIntegration.getServersConfig', [], function (err, servers) {
-      if (err) return console.log('Error getting servers:')
+    // Nor a server added before the others are listed.
+    const $addServer = $('#mia-add-server').prop('disabled', true)
+
+    read('getServersConfig', [], function (err, servers) {
+      if (err) return alerts.error(err)
 
       log('Got server configurations.')
       log(servers)
@@ -477,6 +577,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         benchpress.render('admin/plugins/server', {}).then(template => {
           translator.translate(template, translatedTemplate => {
             $serverTemplate = $($.parseHTML(translatedTemplate))
+            $addServer.prop('disabled', false)
             servers.forEach(addServer)
             startServerStates()
           })
@@ -495,6 +596,12 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       var $server = $serverList.find('.panel[data-sid="' + state.sid + '"]')
       if (!$server.length) return
 
+      // The texts are translated one after the other. Of two states shown at
+      // once, only the newer one's are.
+      var shown = ($server.data('mi-shown') || 0) + 1
+      $server.data('mi-shown', shown)
+      function isNewest () { return $server.data('mi-shown') === shown }
+
       var kind = state.disabled ? 'disabled' : !state.isServerOnline ? 'offline' : state.source === 'ping' ? 'ping' : 'connected'
       var classes = { connected: 'text-bg-success', ping: 'text-bg-warning', offline: 'text-bg-danger', disabled: 'text-bg-secondary' }
       var $badge = $server.find('.mi-server-state')
@@ -509,6 +616,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       }
 
       translate('[[mi:acp_state_' + kind + ']]').then(function (text) {
+        if (!isNewest()) return
         $badge.removeClass('text-bg-success text-bg-warning text-bg-danger text-bg-secondary').addClass(classes[kind]).text(text).prop('hidden', false)
       })
 
@@ -517,11 +625,14 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       })
 
       translate(parts.join('')).then(function (text) {
+        if (!isNewest()) return
         $detail.text(text)
         if (state.timestamp) {
           var $time = $('<span class="timeago"></span>').attr('title', new Date(state.timestamp).toISOString())
-          translator.translate('[[mi:acp_state_last_status, %1]]').then(function (label) {
-            var pieces = label.split('%1')
+          // A % would be escaped.
+          translator.translate('[[mi:acp_state_last_status, @time@]]').then(function (label) {
+            if (!isNewest()) return
+            var pieces = label.split('@time@')
             $detail.append(text ? ' · ' : '', document.createTextNode(pieces[0]), $time, document.createTextNode(pieces[1] || ''))
             $time.timeago()
           })
@@ -540,6 +651,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       if (status && status.sid !== undefined) {
         showServerState({
           sid: status.sid,
+          disabled: !!status.disabled,
           isServerOnline: !!status.isServerOnline,
           source: status.source || (status.isServerOnline ? 'plugin' : ''),
           onlinePlayers: status.onlinePlayers || 0,
@@ -589,7 +701,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     // Populate tables.
     // Names, prefixes and pictures come from players and users, so they are
     // set as text and attributes, never as HTML.
-    socket.emit('admin.MinecraftIntegration.getUsers', { }, function (err, users) {
+    read('getUsers', { }, function (err, users) {
       if (err) return log(err)
 
       users.forEach(user => {
@@ -619,7 +731,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       })
     })
 
-    socket.emit('admin.MinecraftIntegration.getAvatars', { }, function (err, avatars) {
+    read('getAvatars', { }, function (err, avatars) {
       if (err) return log(err)
 
       avatars.forEach(avatar => {
@@ -636,7 +748,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       })
     })
 
-    socket.emit('admin.MinecraftIntegration.getPlayers', { }, function (err, players) {
+    read('getPlayers', { }, function (err, players) {
       if (err) return log(err)
 
       players.forEach(function (player) {
@@ -646,8 +758,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
         $row.attr('data-uuid', player.id)
         $cells.eq(0).text(formatUuid(player.id))
         $row.find('.name').text(player.name)
-        // Without the Minecraft format codes.
-        $row.find('.prefix').text(String(player.prefix || '').replace(/[\u00a7&][0-9a-fk-or]/gi, '') || 'No Prefix')
+        $row.find('.prefix').text(player.prefix || 'No Prefix')
         $cells.eq(3).text(player.playtime || '')
         $cells.eq(4).text(player.lastonline ? new Date(parseInt(player.lastonline, 10)).toLocaleString() : '')
 

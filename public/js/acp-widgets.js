@@ -22,8 +22,9 @@
   // The text of some HTML, without running anything in it.
   const toText = html => new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || ''
 
-  // Minecraft format codes, such as "§a".
-  const stripFormatCodes = text => String(text || '').replace(/(\\u00A7|[§&])[0-9a-fk-or]/gi, '')
+  // Minecraft format codes, such as "§a". A capital after an & is text, as in
+  // "R&D".
+  const stripFormatCodes = text => String(text || '').replace(/(\\u00A7|§)[0-9a-fk-orA-FK-OR]|&[0-9a-fk-or]/g, '')
 
   $(window).on('action:ajaxify.end', function (event, data) {
     const url = data.url.split('?')[0].split('#')[0]
@@ -85,10 +86,10 @@
 
       if (!title) return $title.text(widgetName)
 
-      title = title.replace(/\{\{motd\}\}/, () => $panel.data('motd') || '')
-      title = title.replace(/\{\{name\}\}/, () => $panel.data('name') || '')
+      // The name and MOTD have no format codes any more.
+      title = stripFormatCodes(title).replace(/\{\{(motd|name)\}\}/g, (match, field) => $panel.data(field) || '')
 
-      $title.text(widgetName + ' - ' + stripFormatCodes(title))
+      $title.text(widgetName + ' - ' + title)
     }
 
     function initPanel ($panel) {
@@ -98,19 +99,15 @@
       if (!$server.val()) $server.val('0')
 
       loadServer($panel)
-
-      if (!$panel.data('mi-init')) {
-        $panel.data('mi-init', true)
-        $body.on('input', '[name="title"]', () => formatTitle($panel))
-        $body.on('change', '[name="sid"]', () => loadServer($panel))
-      }
-
-      addPreview($panel, $body)
+      addPreview($body)
     }
+
+    // How many times each widget's preview was asked for.
+    const previews = new WeakMap()
 
     // A Preview button under the widget's settings. It shows the widget as
     // it would look with the settings in the form, saved or not.
-    function addPreview ($panel, $body) {
+    function addPreview ($body) {
       if ($body.find('.mi-widget-preview').length) return
 
       const $preview = $('<div class="mi-widget-preview mt-3 pt-3 border-top">' +
@@ -124,39 +121,59 @@
       })
 
       $body.append($preview)
+    }
 
-      $preview.on('click', '.mi-widget-preview-btn', function () {
-        const data = {}
+    function showPreview ($panel) {
+      const $preview = $panel.find('.mi-widget-preview')
+      const data = {}
 
-        // The same fields NodeBB saves for the widget. Scoped to this
-        // widget's own fields, not the preview's.
-        $body.find('input[name], select[name], textarea[name]').each(function () {
-          const $field = $(this)
+      // The same fields NodeBB saves for the widget. Scoped to this
+      // widget's own fields, not the preview's.
+      $panel.find('>.card-body').find('input[name], select[name], textarea[name]').each(function () {
+        const $field = $(this)
 
-          if ($field.closest('.mi-widget-preview').length) return
-          if ($field.is(':checkbox, :radio') && !$field.prop('checked')) return
+        if ($field.closest('.mi-widget-preview').length) return
+        if ($field.is(':checkbox, :radio') && !$field.prop('checked')) return
 
-          data[$field.attr('name')] = String($field.val() === null ? '' : $field.val())
-        })
+        data[$field.attr('name')] = String($field.val() === null ? '' : $field.val())
+      })
 
-        socket.emit('admin.MinecraftIntegration.previewWidget', { widget: $panel.data('widget'), data: data }, function (err, result) {
-          const $pane = $preview.find('.mi-widget-preview-pane')
-          const $empty = $preview.find('.mi-widget-preview-empty')
+      const asked = (previews.get($preview[0]) || 0) + 1
+      previews.set($preview[0], asked)
 
-          if (err) {
-            $pane.addClass('d-none')
-            return $empty.removeClass('d-none').text(err.message)
-          }
+      socket.emit('admin.MinecraftIntegration.previewWidget', { widget: $panel.data('widget'), data: data }, function (err, result) {
+        // Asked for again meanwhile, maybe with other settings.
+        if (previews.get($preview[0]) !== asked) return
 
-          const html = (result && result.html) || ''
+        const $pane = $preview.find('.mi-widget-preview-pane')
+        const $empty = $preview.find('.mi-widget-preview-empty')
 
-          $pane.toggleClass('d-none', !html)
-          $empty.toggleClass('d-none', !!html)
-          $pane.find('.card-header').toggleClass('d-none', !(result && result.title)).text((result && result.title) || '')
-          $pane.find('.card-body').html(html)
-        })
+        if (err) {
+          $pane.addClass('d-none')
+          return $empty.removeClass('d-none').text(err.message)
+        }
+
+        const html = (result && result.html) || ''
+
+        $pane.toggleClass('d-none', !html)
+        $empty.toggleClass('d-none', !!html)
+        $pane.find('.card-header').toggleClass('d-none', !(result && result.title)).text((result && result.title) || '')
+        $pane.find('.card-body').html(html)
       })
     }
+
+    // Bound once, here, rather than on each panel: NodeBB's "Clone widgets
+    // from" copies a panel with its handlers, which would then change the
+    // panel they were made for.
+    const onPanel = handle => function () {
+      const $panel = $(this).closest('[data-widget]')
+      if (isOurs($panel.data('widget'))) handle($panel)
+    }
+
+    $('.widget-area')
+      .on('input', '[name="title"]', onPanel(formatTitle))
+      .on('change', '[name="sid"]', onPanel(loadServer))
+      .on('click', '.mi-widget-preview-btn', onPanel(showPreview))
 
     // Init widget panels on drop.
     $('.widget-area').on('mouseup', '> .card > .card-header', function (e) {
