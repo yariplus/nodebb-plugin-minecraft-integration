@@ -110,7 +110,7 @@ test('the scores\' bars and the forum\'s default text colour are there without t
   assert(html.includes('class="score" style="color:#12ab34"'), html)
   await h.call((d, n) => h.load('lib/servers').setServerStatus('0', { sid: '0', timestamp: 1, tps: 20 }, Math.floor(Date.now() / 60000) * 60000, n))
   ;({ html } = await h.call(Widgets.renderTPSGraph, { ...locals, data: { sid: '0' } }))
-  assert(html.includes('style="color: #12ab34; --mi-chart-label: #12ab34;"'), html)
+  assert(html.includes('style="--mi-chart-color: #12ab34; --mi-chart-label: #12ab34;"'), html)
   Config.getDefaultColors = getDefaultColors
 })
 

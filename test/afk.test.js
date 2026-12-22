@@ -49,8 +49,8 @@ test('the server page marks away players', async () => {
   // NodeBB's tx helper translates as the page renders. Here it leaves the key, to be checked.
   benchpress.registerHelper('tx', key => `[[${key}]]`)
   const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/mi/server.tpl'), 'utf8'), page)
-  assert.match(html, /mi-afk[^>]*>\s*<img[^>]*avatar\/Notch[\s\S]*?Notch <span class="text-secondary">\(\[\[mi:afk\]\]\)<\/span>/)
-  assert(!/jeb_ <span class="text-secondary">/.test(html))
+  assert.match(html, /mi-afk[^>]*>\s*<img[^>]*avatar\/Notch[\s\S]*?<bdi>Notch<\/bdi> <span class="text-secondary">\(\[\[mi:afk\]\]\)<\/span>/)
+  assert(!/jeb_<\/bdi> <span class="text-secondary">/.test(html))
 })
 
 test('brackets in what the server page shows stay brackets', async () => {

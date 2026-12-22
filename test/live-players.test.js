@@ -72,6 +72,26 @@ test('a player\'s playtime and prefix follow the statuses and the quit', async (
   assert(!db.store.has(`yuuid:${STEVE}`) && !db.store.has(`yuuid:${'c'.repeat(32)}`))
 })
 
+test('only the server a player joined last changes what is stored of them', async () => {
+  const stored = async () => { await h.tick(); const { displayName, playtime } = await db.getObject(`yuuid:${ALEX}`); return `${displayName} ${playtime}` }
+  // Server 1 is the proxy, with an entry of its own, in front of 2 and 0.
+  await join('1', '.Alex', ALEX, { instance: 'proxy-1' })
+  await join('2', '.Alex', ALEX, { instance: 'two', displayName: '[King] Alex', playtime: 1000 })
+  await status('2', [{ name: '.Alex', id: ALEX, displayName: '[King] Al', playtime: 2000 }])
+  await status('1', [{ name: '.Alex', id: ALEX, displayName: '.Alex', server: 'two' }])
+  assert.strictEqual(await stored(), '[King] Al 2000')
+
+  // Changes servers: the new one's join comes before the old one's quit.
+  await join('0', '.Alex', ALEX, { instance: 'zero', displayName: 'Al', playtime: 50 })
+  await quit('2', '.Alex', ALEX, { displayName: '[King] Al', playtime: 2500 })
+  assert.strictEqual(await stored(), 'Al 50')
+
+  // A server that shuts down sends its players' joins again, as quits.
+  await status('0', [{ name: '.Alex', id: ALEX, displayName: 'Al', playtime: 90 }])
+  await quit('0', '.Alex', ALEX, { instance: 'zero', displayName: 'Al', playtime: 50 })
+  assert.strictEqual(await stored(), 'Al 90')
+})
+
 test('a player deleted in the ACP is off the lists of play times and scores', async () => {
   const { deletePlayer } = h.load('lib/players')
   await status('0', [{ name: '.Steve', id: STEVE, playtime: 5 }, { name: '.Alex', id: ALEX, playtime: 7 }], { objectives: [{ name: 'kills', entries: [{ id: STEVE, name: '.Steve', score: 3 }, { id: ALEX, name: '.Alex', score: 2 }] }] })

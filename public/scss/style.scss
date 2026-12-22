@@ -180,10 +180,19 @@
 }
 
 .mi-avatar {
-  width: 48px;
-  height: 48px;
   border-width: 3px;
   display: inline-block;
+
+  &:not([width]) {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+// What players and servers are called, and say, reads in its own direction on
+// a right-to-left forum: a dot or line at an end of a name would change sides.
+.mi-player-name, .mi-chat-name, .mi-link-player, .mi-motd, .mi-tooltip .tooltip-inner, .table-plugin-list li, .table-mod-list li {
+  unicode-bidi: plaintext;
 }
 
 // A player who is away from the keyboard.
@@ -271,14 +280,14 @@
       display: block;
       height: 32px;
       width: 100%;
-      background: color-mix(in srgb, currentColor 10%, transparent);
+      background: color-mix(in srgb, currentColor 5%, transparent);
       position: relative;
     }
 
     .tally {
       vertical-align: middle;
       height: 32px;
-      background: color-mix(in srgb, var(--bs-info) 45%, transparent);
+      background: color-mix(in srgb, var(--bs-info) 20%, transparent);
       z-index: 1;
     }
     .score {
@@ -330,6 +339,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
 
   // Bootstrap's display classes would win over the hidden attribute.
   &[hidden] {
@@ -383,8 +394,9 @@
   opacity: 0.75;
 }
 
-// Charts drawn by lib/charts.js. The line has the wrapper's text colour;
-// set `color` on .mi-chart-wrapper to change it.
+// Charts drawn by lib/charts.js, in the colour of the text around them, which
+// can be a coloured card's. --mi-chart-color and --mi-chart-label on
+// .mi-chart-wrapper change the line's and the text's.
 .mi-chart-wrapper {
   position: relative;
   padding: 0.5rem;
@@ -403,16 +415,16 @@
       flex: 1 1 0;
       padding: 0.125rem 0.25rem;
       font-size: 0.75rem;
-      color: var(--bs-body-color);
-      border-color: color-mix(in srgb, var(--bs-body-color) 30%, transparent);
+      color: inherit;
+      border-color: color-mix(in srgb, currentColor 30%, transparent);
       background: transparent;
 
       &:hover {
-        background: color-mix(in srgb, var(--bs-body-color) 8%, transparent);
+        background: color-mix(in srgb, currentColor 8%, transparent);
       }
 
       &.active {
-        background: color-mix(in srgb, var(--bs-body-color) 18%, transparent);
+        background: color-mix(in srgb, currentColor 18%, transparent);
       }
     }
   }
@@ -440,7 +452,7 @@
 
   .mi-chart-line {
     fill: none;
-    stroke: currentColor;
+    stroke: var(--mi-chart-color, currentColor);
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
@@ -448,7 +460,7 @@
   }
 
   .mi-chart-area {
-    fill: currentColor;
+    fill: var(--mi-chart-color, currentColor);
     fill-opacity: 0.12;
     stroke: none;
   }
@@ -456,7 +468,7 @@
   .mi-chart-grid,
   .mi-chart-axis,
   .mi-chart-crosshair {
-    stroke: var(--bs-border-color, #ccc);
+    stroke: color-mix(in srgb, currentColor 15%, transparent);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
     shape-rendering: crispEdges;
@@ -464,29 +476,24 @@
 
   .mi-chart-axis,
   .mi-chart-crosshair {
-    stroke: var(--bs-secondary-color, #777);
+    stroke: color-mix(in srgb, currentColor 60%, transparent);
   }
 
+  // Pale, as the value of a long bar is written on it.
   .mi-chart-bar {
-    fill: currentColor;
-    opacity: 0.85;
+    fill: color-mix(in srgb, currentColor 25%, transparent);
   }
 
   .mi-chart-label {
     // Hebrew and Arabic still read from right to left.
     unicode-bidi: plaintext;
-    fill: var(--mi-chart-label, var(--bs-secondary-color, #777));
+    fill: var(--mi-chart-label, currentColor);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
 
-  // After the labels' own rule, which would win otherwise.
-  .mi-chart-bar-value-inside {
-    fill: var(--bs-body-bg, #fff);
-  }
-
   .mi-chart-dot {
-    fill: currentColor;
+    fill: var(--mi-chart-color, currentColor);
     stroke: var(--bs-body-bg, #fff);
     stroke-width: 2;
   }

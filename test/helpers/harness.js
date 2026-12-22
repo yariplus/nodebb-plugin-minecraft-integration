@@ -103,7 +103,7 @@ module.exports = function (options = {}) {
     getSortedSetRevRangeByScoreWithScores: (k, a, b, max, min, n) => done(n, page(sortedEntries(k).filter(inRange(min, max)).reverse().map(([value, score]) => ({ value, score })), a, b)),
 
     setAdd: (k, v, n) => { if (!store.has(k)) store.set(k, new Set()); store.get(k).add(String(v)); done(n) },
-    setsRemove: (ks, v, n) => { ks.forEach(k => { if (store.has(k)) store.get(k).delete(String(v)) }); done(n) },
+    setRemove: (k, v, n) => { [].concat(k).forEach(k => { if (store.has(k)) [].concat(v).forEach(v => store.get(k).delete(String(v))) }); done(n) },
     isSetMember: (k, v, n) => done(n, store.has(k) && store.get(k).has(String(v))),
     isSetMembers: (k, vs, n) => done(n, vs.map(v => store.has(k) && store.get(k).has(String(v)))),
   }

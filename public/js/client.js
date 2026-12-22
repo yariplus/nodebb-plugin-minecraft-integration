@@ -69,6 +69,9 @@ $(() => {
     socket.emit(`plugins.MinecraftIntegration.${event}`, data, answer)
   }
 
+  // The class is for the names in it, see the stylesheet.
+  const addTooltip = $elements => $elements.tooltip({ customClass: 'mi-tooltip' })
+
   let charts = []
 
   // Whether the unlink dialog is open, or opening.
@@ -81,6 +84,24 @@ $(() => {
 
     console.log(`[Minecraft Integration] ${memo}`)
     if (object) console.dir(object)
+  }
+
+  // Shows a chat box's newest message, unless the reader scrolled up.
+  function followChat ($box) {
+    if (!$box.is(':visible')) return
+    if ($box.data('mi-following')) $box.scrollTop($box[0].scrollHeight)
+    $box.data('mi-size', sizeOfChat($box[0]))
+  }
+
+  const sizeOfChat = ({ clientWidth, clientHeight, scrollHeight }) => [clientWidth, clientHeight, scrollHeight].join()
+
+  // The browser scrolls the box as well, to keep its place when the text wraps
+  // at another width.
+  function onChatScroll ($box) {
+    if (!$box.is(':visible')) return
+    const size = sizeOfChat($box[0])
+    if ($box.data('mi-size') === size) $box.data('mi-following', $box[0].scrollHeight - $box.scrollTop() - $box.innerHeight() < 30)
+    $box.data('mi-size', size)
   }
 
   function prepareChat (widget) {
@@ -97,16 +118,12 @@ $(() => {
     $chatwidget.data('mi-prepared', true)
 
     $chatbox.find('.timeago').timeago()
-    $chatbox.scrollTop(100000)
-
-    // One in a sidebar that is closed can't be scrolled until it is opened.
-    if (!$chatbox.is(':visible')) {
-      new window.IntersectionObserver((entries, observer) => {
-        if (!entries.some(entry => entry.isIntersecting)) return
-        observer.disconnect()
-        $chatbox.scrollTop(100000)
-      }).observe($chatbox[0])
-    }
+    $chatbox.data('mi-following', true)
+    $chatbox.on('scroll', () => onChatScroll($chatbox))
+    followChat($chatbox)
+    // One in a sidebar that is closed can't be scrolled until it is opened,
+    // which gives it a size.
+    new window.ResizeObserver(() => followChat($chatbox)).observe($chatbox[0])
 
     // Until the forum answers, or for ten seconds, a message is not sent
     // again: a second Enter would send it twice.
@@ -282,8 +299,10 @@ $(() => {
     const dot = hover.querySelector('.mi-chart-dot')
     const width = svg.viewBox.baseVal.width
     let current = -1
+    let hiding
 
     function show (index) {
+      clearTimeout(hiding)
       const point = points[index]
       const box = svg.getBoundingClientRect()
       const scale = box.width / width
@@ -310,6 +329,7 @@ $(() => {
     }
 
     function hide () {
+      clearTimeout(hiding)
       current = -1
       hover.setAttribute('visibility', 'hidden')
       $tip.prop('hidden', true)
@@ -330,8 +350,15 @@ $(() => {
     $(svg).attr('tabindex', 0)
       .off('.mi-hover')
       .on('pointermove.mi-hover pointerdown.mi-hover', e => show(nearest(e.clientX)))
-      .on('pointerleave.mi-hover blur.mi-hover', hide)
-      .on('focus.mi-hover', () => show(points.length - 1))
+      .on('pointerleave.mi-hover', e => {
+        // A finger that is lifted leaves as well, before the reading is read.
+        if (e.originalEvent.pointerType === 'mouse') return hide()
+        clearTimeout(hiding)
+        hiding = setTimeout(hide, 5000)
+      })
+      .on('blur.mi-hover', hide)
+      // With the keyboard. A click or tap has shown the reading under it.
+      .on('focus.mi-hover', () => { if (svg.matches(':focus-visible')) show(points.length - 1) })
       .on('keydown.mi-hover', e => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
 
@@ -350,7 +377,7 @@ $(() => {
 
       // Wrap avatar in profile link if user is registered.
       wrapAvatar($avatar)
-      $avatar.tooltip()
+      addTooltip($avatar)
     })
     setBorders(widget.el)
   }
@@ -380,18 +407,17 @@ $(() => {
   // update changes what the next click shows without closing an open popover.
   function setListPopover ($icon, html, customClass) {
     // The icon of a server that lists nothing is hidden.
-    $icon.prop('hidden', !html)
+    $icon.prop('hidden', !html).data('mi-latest-list', html)
     if (!html) hideLists($icon)
     if (!$icon.length || !html) return
 
-    $icon.data('mi-list', html)
     if ($icon.data('mi-list-bound')) return
 
     $icon.data('mi-list-bound', true)
     $icon.popover({
       container: 'body',
       html: true,
-      content () { return $(this).data('mi-list') },
+      content () { return $(this).data('mi-latest-list') },
       placement: 'bottom',
       trigger: 'click',
       customClass,
@@ -421,14 +447,18 @@ $(() => {
 
       // Wrap avatar in profile link if user is registered.
       wrapAvatar($avatar)
-      $avatar.tooltip()
+      addTooltip($avatar)
     })
 
-    widget.el.find('.has-tooltip').tooltip()
+    addTooltip(widget.el.find('.has-tooltip'))
 
     // The lists the widget was rendered with, until a status update arrives.
+    // One in the theme's sidebar has had some when the page changes.
     widget.el.find('[data-popover][data-mi-list]').each((i, icon) => {
       const $icon = $(icon)
+      const latest = $icon.data('mi-latest-list')
+      if (latest !== undefined) return setListPopover($icon, latest, $icon.attr('data-popover'))
+
       const list = widget.el.find(`template.${$icon.attr('data-mi-list')}`)[0]
       if (list && list.content.querySelector('li')) setListPopover($icon, list.innerHTML.trim(), $icon.attr('data-popover'))
     })
@@ -441,7 +471,7 @@ $(() => {
   }
 
   function prepareScores (widget) {
-    widget.el.find('.mi-avatar').tooltip()
+    addTooltip(widget.el.find('.mi-avatar'))
   }
 
   function prepareTPSGraph (widget) {
@@ -751,9 +781,6 @@ $(() => {
       showAvatars: $widget.attr('data-avatars') === '1',
       showTimes: $widget.attr('data-times') === '1',
     }, $messages => {
-      // Follow new messages only if the reader is at the bottom already.
-      const atBottom = $box[0].scrollHeight - $box.scrollTop() - $box.innerHeight() < 30
-
       const before = shown()
       $messages.filter('.mi-chat-message').each((i, el) => {
         const cid = el.getAttribute('data-cid')
@@ -763,7 +790,7 @@ $(() => {
       $box.append($messages)
       $messages.find('.timeago').timeago()
       $box.children('.mi-chat-message').slice(0, -MAX_CHATS).remove()
-      if (atBottom) $box.scrollTop($box[0].scrollHeight)
+      followChat($box)
     })
   }
 
@@ -869,7 +896,7 @@ $(() => {
       $new.each((i, el) => {
         // Wrap avatar in profile link if user is registered.
         wrapAvatar($(el))
-        $(el).tooltip()
+        addTooltip($(el))
       })
       setBorders($widget)
     })
@@ -913,7 +940,7 @@ $(() => {
       const title = afk ? `${player.name} (${text})` : player.name
       // Bootstrap keeps the first title as the avatar's aria-label, so it is set too.
       $avatar.tooltip('dispose')
-      $avatar.attr({ title, 'aria-label': title }).tooltip()
+      addTooltip($avatar.attr({ title, 'aria-label': title }))
     }))
   }
 

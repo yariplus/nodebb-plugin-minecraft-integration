@@ -61,6 +61,17 @@ test('a player no server has reported is looked up only so many times a minute',
   assert.strictEqual(await get({ name: 'Seen' }), 200)
 })
 
+test('another spelling of a name a server has reported is no other question', async () => {
+  const { db } = h
+  const [id, bedrock] = ['b'.repeat(32), `${'0'.repeat(16)}0009000000000abc`]
+  await db.setObject('mi:players:seen:names', { [id]: 'Spelled', [bedrock]: '.Bed' })
+  await db.setObject('mi:players:seen:byname', { spelled: id, '.bed': bedrock })
+  fetched.length = 0
+
+  for (const name of ['sPELLED', 'SPELLED', 'Spelled', 'spelled', '.BED', '.bed']) assert.strictEqual(await get({ name }), 200)
+  assert.deepStrictEqual(fetched.filter(url => /users\/profiles/.test(url)), ['https://api.mojang.com/users/profiles/minecraft/Spelled'])
+})
+
 test('the first answer has the profile', async () => {
   const { db } = h
   const id = 'e'.repeat(32)

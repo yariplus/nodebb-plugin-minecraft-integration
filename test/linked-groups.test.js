@@ -20,6 +20,7 @@ const Groups = {
   update: async (name, values) => { Object.assign(groups.get(name).data, values) },
   isMemberOfGroups: async (member, names) => names.map(name => groups.has(name) && groups.get(name).members.has(String(member))),
   isMember: async (uid, name) => groups.has(name) && groups.get(name).members.has(String(uid)),
+  isMembers: async (uids, name) => uids.map(uid => groups.has(name) && groups.get(name).members.has(String(uid))),
   getMembers: async name => [...(groups.has(name) ? groups.get(name).members : [])],
   // The forum fires its hooks as it changes a group.
   join: async (name, uid) => { groups.get(name).members.add(String(uid)); joins.push(['join', name, uid]); if (hooks.join) await hooks.join({ groupNames: [name], uid, caller }) },
@@ -175,6 +176,26 @@ test('a rank made on the server after it connected is linked by a sync', async (
   assert.deepStrictEqual((await db.getSortedSetRange('mi:server:0:linked-ranks', 0, -1)).sort(), [...before, 'newcomer'].sort())
   assert(!groups.has('Unlinked'))
 
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: before.map(name => ({ name })) })
+})
+
+test('a sync that links a rank offers the server who is in its forum group already', async () => {
+  const before = await db.getSortedSetRange('mi:server:0:linked-ranks', 0, -1)
+  groups.set('Crew', { data: { private: 0 }, members: new Set(['5', '6']) })
+  h.settings.linkableGroups += '\nCrew'
+  emitted.length = 0
+
+  // The server didn't know the group, and has only Bob in the rank.
+  await LG.syncRankMembers('0', [{ name: 'Crew', linked: true, members: [{ id: B, name: 'Bob' }] }])
+  assert.deepStrictEqual(members('Crew').sort(), ['5', '6'])
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => e.d), [{ id: A, name: 'Alice', rank: 'crew', member: true }])
+
+  // Its next sync is what counts.
+  await LG.syncRankMembers('0', [{ name: 'Crew', linked: true, members: [] }])
+  assert.deepStrictEqual(members('Crew'), ['6'])
+
+  h.settings.linkableGroups = h.settings.linkableGroups.replace('\nCrew', '')
+  await db.delete(`mi:yuuid:${A}:granted`)
   await h.call(LG.writeLinkedRanks, { sid: '0', ranks: before.map(name => ({ name })) })
 })
 
