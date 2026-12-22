@@ -50,6 +50,11 @@ test('a backend adds its details and leaves the proxy\'s alone', async () => {
   assert.strictEqual(st.version, 'Velocity 4.3.1')
   assert.deepStrictEqual(st.players.map(p => p.name), ['Notch'])
 
+  // Posts show the backend's placeholders too.
+  const { getPlaceholdersSocket } = h.load('lib/placeholders')
+  assert.deepStrictEqual((await h.call(getPlaceholdersSocket, { sids: ['1'] }))['1'], st.placeholders)
+  assert.strictEqual(st.placeholders.server_name, 'Lobby')
+
   // Beside its server in the proxy's list.
   assert.deepStrictEqual(st.servers, [
     { name: 'lobby', players: 1, tps: '19.5', gametype: 'FLAT', map: 'world' },

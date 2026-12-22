@@ -148,6 +148,32 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       if ($style.length && $style.val() === null) $style.val($style.find('option[selected]').val() || $style.find('option').first().val())
     }
 
+    // The source whose fields are shown.
+    let shownSource = $avatarCDN.val()
+
+    // Shows the fields of the chosen avatar source, with these values.
+    function showAvatarVariables (values) {
+      const chosen = $avatarCDN.val()
+
+      ask('getAvatarCDN', {cdn: chosen}, (err, cdn) => {
+        // Another source was chosen meanwhile.
+        if ($avatarCDN.val() !== chosen) return
+        if (err) {
+          alerts.error(err)
+          return $avatarCDN.val(shownSource)
+        }
+
+        app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn || {}}, html => {
+          if ($avatarCDN.val() !== chosen) return
+          shownSource = chosen
+          $avatarVariables.empty().append(html)
+          if (values.avatarSize) $avatarVariables.find('[name="avatarSize"]').val(values.avatarSize)
+          if (values.avatarStyle) $avatarVariables.find('[name="avatarStyle"]').val(values.avatarStyle)
+          fixAvatarStyle()
+        })
+      })
+    }
+
     // Rules for the fields that can be wrong. Each returns the language key
     // of its error message, or nothing when the value is fine.
     function isAddress (value) {
@@ -220,6 +246,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     // The settings the form was filled with, sent with it when it is saved:
     // only what was changed here is stored, see lib/form-changes.js.
     var loadedSettings = null
+    var saves = 0
     var $loaded = $('<input type="hidden" name="loaded">').appendTo($form)
 
     // A server's text fields, by their name in its config.
@@ -387,12 +414,16 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       $tabSettings.on('click', '.save', function (e) {
         e.preventDefault()
         if (!validateFields($tabSettings)) return
+        // Such as a number over the limit. NodeBB's settings module checks
+        // this too, but doesn't call back then.
+        if (!$form[0].reportValidity()) return
 
         var $button = $(this).prop('disabled', true)
         var fields = {}
         var sent = {}
 
         $form.find('[name]').each(function (i, el) {
+          if (el === $loaded[0]) return
           fields[el.name] = el.name
           sent[el.name] = $(el).is(':checkbox') ? ($(el).is(':checked') ? 'on' : 'off') : $(el).val()
         })
@@ -404,10 +435,16 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           showRefusedGroups()
           alerts.success('Settings saved.')
 
+          loadedSettings = $.extend({}, loadedSettings, sent)
+          const save = ++saves
+
           read('getSettings', {}, function (err, saved) {
-            if (err || !saved) return
+            // Saved again meanwhile.
+            if (err || !saved || save !== saves) return
             showSaved($form, fields, sent, saved)
             loadedSettings = saved
+            setDefaultAvatar($form.find('[name="defaultAvatar"]').val())
+            if ($avatarCDN.val() !== shownSource) showAvatarVariables(saved)
           })
         })
       }).on('focus', '.form-control', function () {
@@ -453,23 +490,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       })
 
       // Another source has its own styles. The size is kept.
-      $avatarCDN.on('change', () => {
-        const size = $avatarVariables.find('[name="avatarSize"]').val()
-
-        const chosen = $avatarCDN.val()
-
-        ask('getAvatarCDN', {cdn: chosen}, (err, cdn) => {
-          // Another source was chosen meanwhile.
-          if ($avatarCDN.val() !== chosen) return
-          if (err || !cdn) return $avatarVariables.empty()
-
-          app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn}, html => {
-            if ($avatarCDN.val() !== chosen) return
-            $avatarVariables.empty().append(html)
-            if (size) $avatarVariables.find('[name="avatarSize"]').val(size)
-          })
-        })
-      })
+      $avatarCDN.on('change', () => showAvatarVariables({ avatarSize: $avatarVariables.find('[name="avatarSize"]').val() }))
 
       // Players
       $tabPlayers.on('click', '.mi-btn-delete-player', function (e) {
@@ -577,6 +598,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       loadedSettings = values
       setDefaultAvatar(values.defaultAvatar || '')
       fixAvatarStyle()
+      shownSource = $avatarCDN.val()
       $saveSettings.prop('disabled', false)
     })
 

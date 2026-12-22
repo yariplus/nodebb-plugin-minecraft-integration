@@ -184,6 +184,13 @@ test('a page that was open for long saves only what was changed in it', async ()
   const { showPrefixes, webChatDelay, linkableGroups } = await db.getObject(HASH)
   assert.deepStrictEqual([showPrefixes, webChatDelay, linkableGroups], ['on', '7', 'Veterans\nBuilders\nOld\nAdded'])
 
+  // Saved while the fields of another avatar source are still loading.
+  await Config.saveFields({ avatarSize: '48', avatarStyle: 'helm' })
+  const { avatarSize, avatarStyle, ...rest } = await Config.getFields()
+  await h.call(Admin.saveSettings, { values: { ...rest, loaded: JSON.stringify(rest) } })
+  const kept = await db.getObject(HASH)
+  assert.deepStrictEqual([kept.avatarSize, kept.avatarStyle], ['48', 'helm'])
+
   await save({ linkableGroups: 'Trusted\nBuilders\nMine' })
   assert.strictEqual((await db.getObject(HASH)).linkableGroups, 'Veterans\nBuilders\nAdded\nMine')
 })

@@ -49,6 +49,10 @@ test('posts show placeholder values, escaped, but not inside code or tags', asyn
   db.setObject('mi:server:0', { placeholders: JSON.stringify({ server_online: '3', vault_eco_balance: '<b>$1.2k</b>' }) })
   db.setObject('mi:server:1', { placeholders: JSON.stringify({ server_online: '9' }) })
   db.setObject('mi:server:2', { placeholders: 'not json' })
+  db.setObject('mi:server:3', { placeholders: JSON.stringify({ server_online: '7' }) })
+  db.setObject('mi:server:1:config', { name: 'One', address: 'x' })
+  db.setObject('mi:server:2:config', { name: 'Two', address: 'x' })
+  db.setObject('mi:server:3:config', { name: 'Off', address: 'x', disable: 1 })
   await h.tick()
 
   const out = await parse('<p>%mi:server_online% / %mi:1:server_online% %mi:vault_eco_balance% [%mi:nope%] %mi:2:server_online%</p>' +
@@ -72,10 +76,12 @@ test('posts without placeholders are left alone, and at most 100 are filled in',
 })
 
 test('the getPlaceholders socket call answers each valid server', async () => {
-  const values = await h.call(P.getPlaceholdersSocket, { sids: ['0', 1, '1', 'x', -1, 2] })
+  const values = await h.call(P.getPlaceholdersSocket, { sids: ['0', 1, '1', 'x', -1, 2, 3, 44] })
 
-  assert.deepStrictEqual(Object.keys(values).sort(), ['0', '1', '2'])
+  assert.deepStrictEqual(Object.keys(values).sort(), ['0', '1', '2', '3', '44'])
   assert.strictEqual(values[1].server_online, '9')
   assert.deepStrictEqual(values[2], {})
+  // Disabled, and one there is none of.
+  assert.deepStrictEqual([values[3], values[44]], [{}, {}])
   assert.deepStrictEqual(await h.call(P.getPlaceholdersSocket, {}), {})
 })

@@ -62,6 +62,13 @@ test('a user confirming two keys at once gets no more players than allowed', asy
   assert.strictEqual(db.store.get(`mi:playerkey:${kept[0]}`).claimed, undefined)
 })
 
+test('a key with a character no key has is not looked up', async () => {
+  const { getObject } = db
+  db.getObject = async key => { assert(!key.includes('\u0000')); return getObject(key) }
+  assert.match(await confirm(8, 'a\u0000b'), /\/m\/link\/a%00b$/)
+  db.getObject = getObject
+})
+
 test('a used key does not link again', async () => {
   settings.maxPlayersPerUser = 0
   const where = await confirm(8, 'k1')

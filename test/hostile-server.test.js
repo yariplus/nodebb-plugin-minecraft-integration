@@ -130,7 +130,7 @@ test('a status keeps only the fields the forum uses, at the game\'s lengths', as
   assert.deepStrictEqual(st.players.map(p => p.name), ['Notch'])
   assert.strictEqual(st.pluginList.length, 500)
   assert.strictEqual(st.pluginList[0].version.length, 64)
-  assert.strictEqual(st.motd.length, 1024)
+  assert.strictEqual(st.motd.length, 4096)
   assert.strictEqual(st.version.length, 256)
   assert(!st.icon)
   assert.strictEqual(st.maxPlayers, 0)
@@ -229,7 +229,7 @@ test('a server that keeps sending after its status is not read further', async (
 
     const parsed = SLP.toStatus(response)
     assert.strictEqual(parsed.version.length, 256)
-    assert.strictEqual(parsed.motd.length, 1024)
+    assert.strictEqual(parsed.motd.length, 4096)
     assert.strictEqual(parsed.players.length, 50)
   } finally {
     await srv.close()

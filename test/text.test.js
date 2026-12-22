@@ -24,12 +24,21 @@ test('an & and a capital after a letter are text, other codes are codes', () => 
     ['[&6VIP&r]', '[VIP]'],
     ['\\u00A7cRed', 'Red'],
     ['fish & chips', 'fish & chips'],
+    ['§x§F§f§8§8§0§0Orange &#ff8800too &x&f&f&8&8&0&0and §#ff8800this', 'Orange too and this'],
+    ['&#12 is #1', '&#12 is #1'],
   ]) assert.strictEqual(stripFormatCodes(text), stripped)
 
   assert.strictEqual(parseFormatCodes('R&D'), 'R&amp;D')
   assert.match(parseFormatCodes('&CRed'), /^<span style="[^"]*color:#FF5555;">Red<\/span>$/)
   assert.deepStrictEqual(findFormatCodes('R&D &l&6x'), ['l', '6'])
-  assert.strictEqual(h.load('lib/linked-groups').badge('R&D &6Team', 'x').labelColor, '#ffaa00')
+  const { badge } = h.load('lib/linked-groups')
+  assert.strictEqual(badge('R&D &6Team', 'x').labelColor, '#ffaa00')
+
+  // Any colour, as servers write it since 1.16.
+  assert.match(parseFormatCodes('§x§f§f§8§8§0§0§lHi'), /color:#ff8800;.*Hi/)
+  assert.deepStrictEqual(findFormatCodes('&#FF8800x§l'), ['#ff8800', 'l'])
+  assert.deepStrictEqual(badge('&#ffee88[VIP]', 'vip'), { userTitle: 'VIP', labelColor: '#ffee88', textColor: '#000000' })
+  assert.strictEqual(badge('§x§1§0§1§0§8§0VIP', 'vip').textColor, '#ffffff')
 })
 
 test('an & a player typed in chat stays one', async () => {
@@ -98,6 +107,7 @@ test('placeholders are filled in before the link previews, and only on this foru
   assert(priority > 5 && priority < 10)
 
   db.setObject('mi:server:0', { placeholders: JSON.stringify({ online: '3' }) })
+  db.setObject('mi:server:0:config', { name: 'S', address: 'x' })
   const parse = async type => (await h.call(Placeholders.parsePost, { type, postData: { content: '<p>%mi:online% on</p>' } })).postData.content
 
   assert.match(await parse('default'), /^<p><span class="mi-placeholder"[^>]*>3<\/span> on<\/p>$/)

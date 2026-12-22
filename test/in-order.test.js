@@ -103,7 +103,20 @@ test('the first requests after a restart all find the server of their key', asyn
   assert.deepStrictEqual(await Promise.all(['key1', 'key1', 'key2', 'nope'].map(lookUp)), ['1', '1', '2', 'Invalid API Key'])
 })
 
-test('server 0 can be deleted', async () => {
-  await h.call(Servers.deleteServer, { sid: '0' })
+test('server 0 can be deleted, with what it still sent meanwhile', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  await new Promise((resolve, reject) => Servers.deleteServer({ sid: '0' }, err => (err ? reject(err) : resolve())))
   assert(!(await db.getSortedSetRange('mi:servers', 0, -1)).includes('0'))
+
+  await db.setObject('mi:server:0', { tps: '20' })
+  t.mock.timers.tick(10000)
+  t.mock.timers.reset()
+  await h.tick(50)
+  assert(!db.store.has('mi:server:0'))
+})
+
+test('a server without a config, left in the list by an older version, is taken off it', async () => {
+  await db.sortedSetAdd('mi:servers', 0, '0')
+  await h.call((d, next) => Servers.removeStaleData(next))
+  assert.deepStrictEqual(await db.getSortedSetRange('mi:servers', 0, -1), ['1', '2', '3'])
 })

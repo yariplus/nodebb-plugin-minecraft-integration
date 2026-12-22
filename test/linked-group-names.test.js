@@ -8,7 +8,8 @@ const { db, emitted, logs, stubs } = h
 const groups = new Map()
 let hooks = {}
 let created = 0
-let crash = false
+// Called after a group was made.
+let made = null
 const member = (name, uid) => groups.has(name) && groups.get(name).members.has(String(uid))
 const add = (name, ...uids) => groups.set(name, { data: {}, members: new Set(uids.map(String)) })
 stubs['./src/slugify'] = name => String(name).toLowerCase()
@@ -25,7 +26,7 @@ stubs['./src/groups'] = {
     await h.tick(5)
     if (groups.has(data.name)) throw new Error('[[error:group-already-exists]]')
     groups.set(data.name, { data: { ...data }, members: new Set() })
-    if (crash) throw new Error('stopped')
+    if (made) await made(data.name)
   },
   update: async (name, values) => { Object.assign(groups.get(name).data, values) },
   isMemberOfGroups: async (uid, names) => names.map(name => member(name, uid)),
@@ -80,14 +81,47 @@ test('servers that link the same new rank at once share its group', async () => 
 })
 
 test('a group whose link was not stored before the forum stopped is linked the next time', async () => {
-  crash = true
+  // The next write is the link.
+  const { setObjectField } = db
+  made = () => { db.setObjectField = (key, field, value, next) => next(new Error('stopped')) }
   await link('0', 'vip', 'Donor')
-  crash = false
+  made = null
+  db.setObjectField = setObjectField
   assert(!(await linkedBy('0')).includes('donor'))
 
   await link('0', 'vip', 'Donor')
   assert.deepStrictEqual((await linkedBy('0')).sort(), ['donor', 'vip'])
   assert.deepStrictEqual(await h.call(LG.getRefusedGroups), [])
+})
+
+test('a group another process made meanwhile is linked, one a user made is not', async () => {
+  // As when another process was first: its group is there, and create fails.
+  made = () => { throw new Error('[[error:group-already-exists]]') }
+  await link('0', 'vip', 'donor', 'Helper')
+  assert((await linkedBy('0')).includes('helper'))
+
+  made = name => { groups.get(name).data.description = 'My own group'; throw new Error('[[error:group-already-exists]]') }
+  await link('0', 'vip', 'donor', 'Artist')
+  made = null
+  assert(!(await linkedBy('0')).includes('artist'))
+  await link('0', 'vip', 'donor', 'Artist')
+  assert(!(await linkedBy('0')).includes('artist'))
+
+  groups.delete('Artist'); groups.delete('Helper')
+  await h.tick()
+})
+
+test('a rank whose name is the group of another rank does not take it', async () => {
+  // The group made for Donor is renamed to a name a rank has too.
+  groups.set('Patron', groups.get('Donor')); groups.delete('Donor')
+  await LG.onGroupRename({ old: 'Donor', new: 'Patron' })
+
+  await link('0', 'vip', 'donor', 'patron')
+  assert.deepStrictEqual((await linkedBy('0')).sort(), ['donor', 'vip'])
+  assert(logs.some(([level, text]) => level === 'warn' && text.includes('Rank "patron" was not linked: the forum group Patron is the one of rank "donor"')))
+
+  groups.set('Donor', groups.get('Patron')); groups.delete('Patron')
+  await LG.onGroupRename({ old: 'Patron', new: 'Donor' })
 })
 
 test('a group with a $ in its name keeps its link after a rename', async () => {

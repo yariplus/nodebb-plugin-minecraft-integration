@@ -40,6 +40,7 @@ module.exports = function (options = {}) {
     set: (k, v, n) => { store.set(k, v); done(n) },
     delete: (k, n) => { store.delete(k); done(n) },
     deleteAll: (ks, n) => { ks.forEach(k => store.delete(k)); done(n) },
+    rename: (from, to, n) => { if (store.has(from)) { store.set(to, store.get(from)); store.delete(from) } done(n) },
     expire: (k, t, n) => done(n),
     // The harness keeps lists as arrays.
     type: (k, n) => {

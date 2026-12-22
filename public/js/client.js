@@ -128,12 +128,6 @@ $(() => {
     })
   }
 
-  function prepareDirectory (widget) {
-  }
-
-  function prepareGallery (widget) {
-  }
-
   // Loads the map again. Its address is kept in data-src, so that it is
   // not loaded while the server is offline.
   function reloadMap ($widget) {
@@ -476,8 +470,6 @@ $(() => {
 
   const prepareWidget = {
     'mi-chat': prepareChat,
-    'mi-directory': prepareDirectory,
-    'mi-gallery': prepareGallery,
     'mi-map': prepareMap,
     'mi-ping-graph': prepareLineGraph,
     'mi-players-graph': preparePlayersGraph,
@@ -628,7 +620,12 @@ $(() => {
       if (err) return log('Could not load what was missed.', err)
 
       updates.statuses.forEach(onStatus)
-      updates.chats.forEach(({ sid, chats }) => serverWidgets(sid, 'mi-chat').each((i, el) => showChats($(el), sid, chats)))
+      // From the oldest message a widget shows: it may be set to show few.
+      updates.chats.forEach(({ sid, chats }) => serverWidgets(sid, 'mi-chat').each((i, el) => {
+        const shown = new Set($(el).find('.mi-chat-message').get().map(message => message.getAttribute('data-cid')))
+        const oldest = chats.findIndex(chat => shown.has(String(chat.cid)))
+        showChats($(el), sid, chats.slice(Math.max(0, oldest)))
+      }))
     })
   }
 
@@ -869,6 +866,10 @@ $(() => {
 
     playerWidgets(data.sid).each((i, el) => {
       const $widget = $(el)
+      const $online = $widget.find('.online-players')
+      const online = parseInt($online.text(), 10) || 0
+
+      if (data.onlinePlayers !== undefined) $online.text(data.onlinePlayers)
 
       // Add the player only if they are not already listed.
       const $found = findAvatar($widget, player.id)
@@ -876,7 +877,7 @@ $(() => {
       // Already listed: the status came before the join, and counted them.
       if (($found.length && $found.css('display') !== 'none') || avatarsBeingAdded($widget).has(player.id)) return
 
-      $widget.find('.online-players').text((parseInt($widget.find('.online-players').text(), 10) || 0) + 1)
+      if (data.onlinePlayers === undefined) $online.text(online + 1)
 
       if ($found.length) {
         $found.css('display', 'inline-block')
@@ -914,12 +915,16 @@ $(() => {
       const $widget = $(el)
       const $avatar = findAvatar($widget, data.player.id)
       const wasAdded = avatarsBeingAdded($widget).delete(data.player.id)
+      const $online = $widget.find('.online-players')
+      const online = parseInt($online.text(), 10) || 0
+
+      if (data.onlinePlayers !== undefined) $online.text(data.onlinePlayers)
 
       // Without avatars there is only the count.
       if (wasAdded || !$widget.find('.mi-avatars').length || ($avatar.length && $avatar.css('display') !== 'none')) {
         // Don't leave its tooltip behind.
         $avatar.css('display', 'none').tooltip('hide')
-        $widget.find('.online-players').text(Math.max(0, (parseInt($widget.find('.online-players').text(), 10) || 0) - 1))
+        if (data.onlinePlayers === undefined) $online.text(Math.max(0, online - 1))
         setBorders($widget)
       }
     })

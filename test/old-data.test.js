@@ -40,6 +40,42 @@ test('lists, name texts, HTML prefixes and minutes are converted once', async ()
   assert(db.store.has('mi:name:Notch') && db.store.has('mi:server:0:pings'))
 })
 
+test('a forum stopped at any moment of the conversion of playtimes ends with the same ones', async () => {
+  const D = 'd'.repeat(32)
+  const setUp = async () => {
+    db.store.clear()
+    db.sortedSetAdd('mi:servers', 1, '0')
+    db.setObject(`yuuid:${A}`, { name: 'Notch', playtime: 90 }); db.setObject(`yuuid:${D}`, { name: 'Dinner', playtime: 30 })
+    db.sortedSetAdd('yuuid:playtime', 90, A); db.sortedSetAdd('yuuid:playtime', 30, D)
+    db.sortedSetAdd('mi:server:0:players:playtime', 60000, A)
+    await h.tick()
+  }
+  const playtimes = async () => ({
+    players: (await db.getObjects([`yuuid:${A}`, `yuuid:${D}`])).map(player => player.playtime),
+    server: await db.sortedSetScores('mi:server:0:players:playtime', [A, D]),
+  })
+
+  // Fails each write from the given one on, as a stopped forum makes none.
+  const writes = ['set', 'delete', 'setObjectField', 'sortedSetAdd', 'sortedSetRemove']
+  const originals = Object.fromEntries(writes.map(name => [name, db[name]]))
+  const stopAt = count => {
+    writes.forEach(name => { db[name] = (...args) => (count-- > 0 ? originals[name](...args) : Promise.reject(new Error('stopped'))) })
+  }
+
+  let stops = 0
+  for (let finished = false; !finished; stops++) {
+    await setUp()
+    stopAt(stops)
+    finished = await convert().then(() => true, err => { assert.strictEqual(err.message, 'stopped') })
+    Object.assign(db, originals)
+
+    await convert()
+    assert.deepStrictEqual(await playtimes(), { players: [90 * 60000, 30 * 60000], server: [91 * 60000, 30 * 60000] }, `stopped at write ${stops}`)
+    assert(!db.store.has('mi:cleanup:playtimes') && !(await db.sortedSetCard('yuuid:playtime')))
+  }
+  assert(stops > 6)
+})
+
 test('the avatar size of a version that kept it beside the other settings is taken over', async () => {
   await db.setObject('settings:minecraft-integration', { _: JSON.stringify({ avatarSize: '64', avatarCDN: 'minotar' }) })
   await Config.loadSettings()
