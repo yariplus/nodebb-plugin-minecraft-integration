@@ -52,6 +52,20 @@ test('a changed key stops working, and the new one works', async () => {
   assert.strictEqual((await lookup('key-new')).sid, '1')
 })
 
+test('a server\'s new key works at once after it is saved', async () => {
+  const { setServerConfig } = h.load('lib/controllers/controllers-admin')
+  assert((await lookup('key-saved')).err.invalidKey)
+
+  await h.call(setServerConfig, { sid: '1', config: { name: 'One', APIKey: 'key-saved' } })
+  assert.strictEqual((await lookup('key-saved')).sid, '1')
+
+  // Saved through another process of the forum.
+  assert((await lookup('key-other')).err.invalidKey)
+  await db.setObjectField('mi:server:1:config', 'APIKey', 'key-other')
+  h.stubs['./src/pubsub'].publish('mi:server-configs-changed', {})
+  assert.strictEqual((await lookup('key-other')).sid, '1')
+})
+
 test('a database error is not an invalid key', async () => {
   Servers.resetKeyIndex()
   const getObjects = db.getObjects
