@@ -191,7 +191,7 @@
 
 // What players and servers are called, and say, reads in its own direction on
 // a right-to-left forum: a dot or line at an end of a name would change sides.
-.mi-player-name, .mi-chat-name, .mi-link-player, .mi-motd, .mi-tooltip .tooltip-inner, .table-plugin-list li, .table-mod-list li {
+.mi-player-name, .mi-chat-name, .mi-link-player, .mi-motd, .mi-server-motd, .mi-tooltip .tooltip-inner, .table-plugin-list li, .table-mod-list li, .mi-server-plugins li {
   unicode-bidi: plaintext;
 }
 
@@ -216,6 +216,10 @@
 
     .widget-table {
         margin-bottom: 0px;
+        // As the card it is in, whose colours an admin can choose.
+        --bs-table-bg: transparent;
+        --bs-table-color: initial;
+        --bs-table-border-color: color-mix(in srgb, currentColor 15%, transparent);
 
         .td-label {
             padding-left: 16px;

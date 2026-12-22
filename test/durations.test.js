@@ -18,6 +18,7 @@ test('writes playtimes in the visitor\'s language, and shorter where there is li
   assert.strictEqual(formatPlaytime(time, 'de'), '21 Tage, 7 Stunden, 12 Minuten')
   assert.strictEqual(formatPlaytime(time, 'pt-BR'), '21 dias, 7 horas, 12 minutos')
   assert.strictEqual(formatPlaytime(time, 'nb'), '21 dager, 7 timer, 12 minutter')
+  assert.strictEqual(formatPlaytime(time, 'nn-NO'), '21 dagar, 7 timar, 12 minutt')
   assert.strictEqual(formatPlaytime(time, 'tlh'), '21 days, 7 hours, 12 minutes')
 
   assert.strictEqual(formatPlaytime(time, 'en-US', true), '21d 7h')

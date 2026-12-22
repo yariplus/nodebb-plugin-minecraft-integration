@@ -51,7 +51,7 @@
 					{{{ each players }}}
 					<span class="d-inline-flex align-items-center gap-1{{{ if players.afk }}} mi-afk{{{ end }}}">
 						<img src="{config.relative_path}/api/minecraft-integration/sid/{sid}/avatar/{players.name}/64" alt="" class="mi-avatar not-responsive" width="24" height="24">
-						<bdi>{{players.name}}</bdi>{{{ if players.afk }}} <span class="text-secondary">({{tx("mi:afk")}})</span>{{{ end }}}
+						<bdi>{{players.name}}</bdi>{{{ if players.afk }}} <span class="opacity-75">({{tx("mi:afk")}})</span>{{{ end }}}
 					</span>
 					{{{ end }}}
 				</div>

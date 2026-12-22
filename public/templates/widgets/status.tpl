@@ -39,7 +39,7 @@
 						</span>
 						<!-- ENDIF showPlayerCount -->
 
-						<i class="fa fa-circle-info text-secondary has-tooltip mi-status-source" data-bs-placement="top" title="{{tx("mi:status_from_ping")}}" aria-label="{{tx("mi:status_from_ping")}}" {{{ if !fromPing }}}hidden{{{ end }}}></i>
+						<i class="fa fa-circle-info opacity-75 has-tooltip mi-status-source" data-bs-placement="top" title="{{tx("mi:status_from_ping")}}" aria-label="{{tx("mi:status_from_ping")}}" {{{ if !fromPing }}}hidden{{{ end }}}></i>
 
 					</span>
 				</td>
@@ -67,7 +67,7 @@
 				<td>
 					<ul class="list-unstyled mb-0 mi-proxy-servers" style="color:{colorText}">
 						{{{ each servers }}}
-						<li class="ps-3" data-server="{./name}"><span class="mi-proxy-server-name">{./name}</span>{{{ if !./uncounted }}} <span class="text-secondary">(<span class="mi-proxy-server-players">{./players}</span>)</span>{{{ end }}}{{{ if ./tps }}} <span class="text-secondary mi-proxy-server-tps" title="{./map}">TPS {./tps}</span>{{{ end }}}</li>
+						<li class="ps-3" data-server="{./name}"><span class="mi-proxy-server-name">{./name}</span>{{{ if !./uncounted }}} <span class="opacity-75">(<span class="mi-proxy-server-players">{./players}</span>)</span>{{{ end }}}{{{ if ./tps }}} <span class="opacity-75 mi-proxy-server-tps" title="{./map}">TPS {./tps}</span>{{{ end }}}</li>
 						{{{ end }}}
 					</ul>
 				</td>

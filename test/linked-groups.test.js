@@ -199,6 +199,41 @@ test('a sync that links a rank offers the server who is in its forum group alrea
   await h.call(LG.writeLinkedRanks, { sid: '0', ranks: before.map(name => ({ name })) })
 })
 
+test('a large forum group is offered in parts', async t => {
+  const before = await db.getSortedSetRange('mi:server:0:linked-ranks', 0, -1)
+  const ids = Array.from({ length: 401 }, (x, i) => 'c'.repeat(28) + String(i).padStart(4, '0'))
+  for (const id of ids) {
+    db.sortedSetAdd('uid:5:yuuids', 1, id)
+    db.setObjectField(`yuuid:${id}`, 'name', `P${id.slice(-4)}`)
+  }
+  groups.set('Crew', { data: { private: 0 }, members: new Set(['5']) })
+  h.settings.linkableGroups += '\nCrew'
+  emitted.length = 0
+  const offered = () => emitted.filter(e => e.ev === 'eventSetRank' && e.d.rank === 'crew' && e.d.name.startsWith('P')).length
+
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const sync = LG.syncRankMembers('0', [{ name: 'Crew', linked: true, members: [{ id: A, name: 'Alice' }, { id: B, name: 'Bob' }] }])
+  const turns = async (max, until) => { for (let i = 0; i < max && !until(); i++) await new Promise(resolve => setImmediate(resolve)) }
+  await turns(100000, () => offered() === 400)
+  await turns(100, () => false)
+  assert.strictEqual(offered(), 400)
+
+  t.mock.timers.tick(10000)
+  t.mock.timers.reset()
+  await sync
+  assert.strictEqual(offered(), 401)
+  assert.deepStrictEqual(members('Crew'), ['5'])
+
+  h.settings.linkableGroups = h.settings.linkableGroups.replace('\nCrew', '')
+  for (const id of ids) {
+    db.sortedSetRemove('uid:5:yuuids', id)
+    for (const key of [`yuuid:${id}`, `mi:yuuid:${id}:ranks`, `mi:yuuid:${id}:granted`]) await db.delete(key)
+  }
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: before.map(name => ({ name })) })
+  await LG.syncUser(5)
+  emitted.length = 0
+})
+
 test('a rank with too many members to keep them all only adds players', async () => {
   await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: ['vip'] })
   assert(members('VIP').includes('5'))

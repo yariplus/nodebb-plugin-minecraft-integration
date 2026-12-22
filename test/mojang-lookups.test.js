@@ -70,6 +70,13 @@ test('another spelling of a name a server has reported is no other question', as
 
   for (const name of ['sPELLED', 'SPELLED', 'Spelled', 'spelled', '.BED', '.bed']) assert.strictEqual(await get({ name }), 200)
   assert.deepStrictEqual(fetched.filter(url => /users\/profiles/.test(url)), ['https://api.mojang.com/users/profiles/minecraft/Spelled'])
+
+  // The player has another name now.
+  await db.setObjectField('mi:players:seen:names', id, 'Renamed')
+  await db.delete('mi:name:Spelled')
+  fetched.length = 0
+  for (const name of ['sPELLED', 'SPELLED', 'spelled']) await get({ name })
+  assert.deepStrictEqual(fetched.filter(url => /users\/profiles/.test(url)), ['https://api.mojang.com/users/profiles/minecraft/spelled'])
 })
 
 test('the first answer has the profile', async () => {

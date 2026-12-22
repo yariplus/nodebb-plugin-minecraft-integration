@@ -252,7 +252,7 @@ $(() => {
       if (!chart) {
         $wrapper.attr('data-points', '[]')
         require(['translator'], translator => translator.translate('[[mi:no_data]]', text => {
-          $body.prepend($('<p class="mi-chart-empty text-muted text-center my-3"></p>').text(text))
+          $body.prepend($('<p class="mi-chart-empty opacity-75 text-center my-3"></p>').text(text))
         }))
         return
       }
@@ -330,6 +330,8 @@ $(() => {
 
     function hide () {
       clearTimeout(hiding)
+      // The graph has been drawn again, and the reading shown is the new one's.
+      if (!svg.isConnected) return
       current = -1
       hover.setAttribute('visibility', 'hidden')
       $tip.prop('hidden', true)
@@ -689,8 +691,8 @@ $(() => {
         const $item = $('<li class="ps-3"></li>')
           .attr('data-server', server.name)
           .append($('<span class="mi-proxy-server-name"></span>').text(server.name))
-        if (!server.uncounted) $item.append(' ', $('<span class="text-secondary"></span>').append('(', $('<span class="mi-proxy-server-players"></span>').text(server.players), ')'))
-        if (server.tps) $item.append(' ', $('<span class="text-secondary mi-proxy-server-tps"></span>').attr('title', server.map || '').text(`TPS ${server.tps}`))
+        if (!server.uncounted) $item.append(' ', $('<span class="opacity-75"></span>').append('(', $('<span class="mi-proxy-server-players"></span>').text(server.players), ')'))
+        if (server.tps) $item.append(' ', $('<span class="opacity-75 mi-proxy-server-tps"></span>').attr('title', server.map || '').text(`TPS ${server.tps}`))
         return $item
       }))
     })
