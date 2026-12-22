@@ -49,8 +49,10 @@ module.exports = function (options = {}) {
     exists: (k, n) => done(n, Array.isArray(k) ? k.map(x => store.has(x)) : store.has(k)),
 
     getObject: (k, n) => done(n, store.has(k) ? { ...store.get(k) } : null),
+    getObjectKeys: (k, n) => done(n, store.has(k) ? Object.keys(store.get(k)) : []),
     getObjects: (ks, n) => done(n, ks.map(k => store.has(k) ? { ...store.get(k) } : null)),
     getObjectField: (k, f, n) => done(n, store.has(k) ? store.get(k)[f] : null),
+    getObjectFields: (k, fs, n) => done(n, Object.fromEntries(fs.map(f => [f, (store.get(k) || {})[f] ?? null]))),
     getObjectsFields: (ks, fs, n) => done(n, ks.map(k => {
       const o = store.get(k) || {}
       return Object.fromEntries(fs.map(f => [f, o[f] === undefined ? null : o[f]]))
@@ -82,6 +84,7 @@ module.exports = function (options = {}) {
     getSortedSetRevRange: (k, a, b, n) => done(n, range(sortedEntries(k).reverse().map(e => e[0]), a, b)),
     getSortedSetRangeByScore: (k, a, b, min, max, n) => done(n, page(sortedEntries(k).filter(inRange(min, max)).map(e => e[0]), a, b)),
     getSortedSetRevRangeByScore: (k, a, b, max, min, n) => done(n, page(sortedEntries(k).filter(inRange(min, max)).reverse().map(e => e[0]), a, b)),
+    getSortedSetRevRangeByScoreWithScores: (k, a, b, max, min, n) => done(n, page(sortedEntries(k).filter(inRange(min, max)).reverse().map(([value, score]) => ({ value, score })), a, b)),
 
     setAdd: (k, v, n) => { if (!store.has(k)) store.set(k, new Set()); store.get(k).add(String(v)); done(n) },
     isSetMember: (k, v, n) => done(n, store.has(k) && store.get(k).has(String(v))),

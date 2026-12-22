@@ -50,7 +50,7 @@ One ping is stored per minute, and kept for a day.
 
 For a proxy, `isProxy` is true and `servers` lists the servers behind it as `[{name, players}]`, `players` being how many are on it. Each player in `players` then has the `server` it is on. A proxy's status can list its servers in `servers`, by name, so that those with nobody on them are shown too; otherwise they are taken from the players' `server`.
 
-The proxies of one network can share a server's API key. Each then sends an `instance` id with its status and joins, and the status shows the players and servers of every instance that sent a status in the last two minutes, each player once. `maxPlayers` is the sum of theirs and the plugins and mods are those of all of them. The MOTD, icon, version, TPS, game type and map are those of one instance, the first by id, so that they don't change with whichever reported last. An instance that shuts down sends the write event `stop` with its `instance`, and stops counting at once. Without an `instance`, a status replaces the one before.
+The proxies of one network can share a server's API key. Each then sends an `instance` id with its status and joins, and the status shows the players and servers of every instance that sent a status in the last two minutes, each player once. `maxPlayers` is the sum of theirs and the plugins and mods are those of all of them. The MOTD, icon, version, TPS, game type and map are those of one instance, the first by id, so that they don't change with whichever reported last. An instance that shuts down sends the write event `stop` with its `instance`, and stops counting at once; when it was the last one, the server is offline at once. Without an `instance`, a status replaces the one before.
 
 A server that shuts down can name the players who were online in its `stop`, as `players`, a list of up to 1000 player ids (with or without dashes) or `{id, name}`, instead of sending a `quit` for each: they are taken off the server's players at once, and the forum's pages are told they quit. A standalone server can send `stop` with `players` and no `instance`.
 
@@ -101,7 +101,7 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 
 Player ids are Minecraft UUIDs without dashes. A Bedrock player who joins through Geyser and Floodgate has the id Floodgate gives them, which starts with sixteen zeros, and a name that usually starts with `.`; the forum takes their joins and quits without looking them up at Mojang.
 
-Player ids are Minecraft UUIDs without dashes. As the forum user routes below, these need the forum's privilege to view the user list, and without it answer 403.
+As the forum user routes below, these need the forum's privilege to view the user list, and without it answer 403.
 
 | Route | Answer |
 | --- | --- |

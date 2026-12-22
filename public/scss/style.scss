@@ -221,13 +221,6 @@
     padding: 8px;
   }
 
-  &[data-widget="mi-players-graph"],
-  &[data-widget="mi-ping-graph"],
-  &[data-widget="mi-top-graph"],
-  &[data-widget="mi-tps-graph"], {
-    background-color: #ffffff;
-  }
-
   &[data-widget="mi-chat"] {
     border: 3px lightgray ridge;
 
@@ -462,14 +455,15 @@
     opacity: 0.85;
   }
 
-  .mi-chart-bar-value-inside {
-    fill: var(--bs-body-bg, #fff);
-  }
-
   .mi-chart-label {
-    fill: var(--bs-secondary-color, #777);
+    fill: var(--mi-chart-label, var(--bs-secondary-color, #777));
     font-size: 12px;
     font-variant-numeric: tabular-nums;
+  }
+
+  // After the labels' own rule, which would win otherwise.
+  .mi-chart-bar-value-inside {
+    fill: var(--bs-body-bg, #fff);
   }
 
   .mi-chart-dot {

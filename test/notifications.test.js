@@ -58,3 +58,9 @@ test('a joining player hears about unread notifications once, unless turned off'
   await h.tick(200)
   assert.strictEqual(emitted.length, 0)
 })
+
+test('the characters the forum writes as entities are shown as themselves', () => {
+  assert.strictEqual(N.toPlainText('a &#x3D; b &#x2F; &#x60;c&#x60; 100&#37; &lsqb;x&rsqb; &#44; &apos;'), "a = b / `c` 100% [x] , '")
+  // Decoded once, and nothing that would break the line.
+  assert.strictEqual(N.toPlainText('&amp;lt;b&amp;gt; &unknown; x&#10;y&#xd800;&#x110000;'), '&lt;b&gt; &unknown; xy')
+})

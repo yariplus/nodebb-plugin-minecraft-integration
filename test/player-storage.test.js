@@ -53,3 +53,23 @@ test('a name another player had is asked from Mojang again, once a minute', asyn
   assert.strictEqual(await check('c'.repeat(32)), B)
   assert.strictEqual(asked, 1)
 })
+
+test('Bedrock players have their names in lists, and Mojang is not asked for them', async t => {
+  const Servers = h.load('lib/servers')
+  const asked = []
+  t.mock.method(global, 'fetch', async url => { asked.push(String(url)); throw new Error('offline') })
+
+  const floodgate = '0'.repeat(16) + 'f'.repeat(16)
+  const pocket = 'd'.repeat(32)
+  const java = 'e'.repeat(32)
+  await db.setObject(`yuuid:${pocket}`, { name: 'Pocket Pete' })
+  // Only seen in a status: it never sent a join.
+  await db.setObject('mi:players:seen:names', { [floodgate]: '.Fred', [java]: 'Jane' })
+  await db.sortedSetAdd('mi:server:0:players:playtime', [3, 2, 1], [`pocket:${pocket}`, floodgate, java])
+
+  const top = await new Promise((resolve, reject) => Servers.getTopPlayersByPlaytimes('0', 5, (err, players) => (err ? reject(err) : resolve(players))))
+  await h.tick()
+  assert.deepStrictEqual(top.map(player => [player.id, player.name]), [[`pocket:${pocket}`, 'Pocket Pete'], [floodgate, '.Fred'], [java, 'Jane']])
+  assert.strictEqual(asked.length, 1)
+  assert(asked[0].includes(java))
+})
