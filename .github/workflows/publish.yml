@@ -59,6 +59,10 @@ jobs:
 
       # A prerelease (1.2.3-beta.1) goes to the `next` dist-tag, so that only
       # users who ask for it get it. Anything else is `latest`.
+      # Stops the release if the package is missing a file the plugin needs.
+      - name: Check the package
+        run: node .github/check-package.js
+
       - name: Stage on npm
         run: |
           version="$(node -p "require('./package.json').version")"
