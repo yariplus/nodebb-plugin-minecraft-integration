@@ -42,6 +42,39 @@ test('a name Mojang does not know is asked once, and not again right after', asy
   assert.deepStrictEqual(fetched, ['https://api.mojang.com/users/profiles/minecraft/NoSuchPlayer'])
 })
 
+test('a player no server has reported is looked up only so many times a minute', async () => {
+  fetched.length = 0
+  const { db } = h
+  const id = i => String(i).padStart(32, 'f')
+  await db.setObject('mi:players:seen:names', { [id(99)]: 'Seen' })
+  await db.setObject('mi:players:seen:byname', { seen: id(99) })
+
+  const answers = []
+  for (let i = 0; i < 15; i++) answers.push(await get({ id: id(i) }))
+  // One was taken by the name above.
+  assert.deepStrictEqual(answers, [...Array(9).fill(404), ...Array(6).fill(429)])
+  assert.strictEqual(await get({ name: 'MadeUp' }), 429)
+  assert.strictEqual(fetched.length, 9)
+
+  // Mojang has neither, but a server does.
+  assert.strictEqual(await get({ id: id(99) }), 200)
+  assert.strictEqual(await get({ name: 'Seen' }), 200)
+})
+
+test('the first answer has the profile', async () => {
+  const { db } = h
+  const id = 'e'.repeat(32)
+  await db.setObject(`yuuid:${id}`, { id, name: 'OldName' })
+  const { fetch } = global
+  const body = JSON.stringify({ id, name: 'NewName', properties: [{ name: 'textures', value: 'x' }] })
+  global.fetch = async () => new global.Response(body)
+
+  const [first, second] = await Promise.all([1, 2].map(() => Players.lookUpPlayer({ id }, () => false)))
+  assert.deepStrictEqual(first, { id, name: 'NewName', properties: [{ name: 'textures', value: 'x' }] })
+  assert.deepStrictEqual(second, first)
+  global.fetch = fetch
+})
+
 test('the list of failed lookups is kept to its limit', () => {
   for (let i = 0; i < 1500; i++) Players.failedProfiles.add(`id${i}`)
 

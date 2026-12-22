@@ -70,6 +70,7 @@ module.exports = function (options = {}) {
       store.set(k, { ...(store.get(k) || {}), ...o })
       done(n)
     },
+    setObjectBulk: (data, n) => { data.forEach(([k, o]) => store.set(k, { ...(store.get(k) || {}), ...o })); done(n) },
     setObjectField: (k, f, v, n) => { const o = store.get(k) || {}; o[f] = v; store.set(k, o); done(n) },
     deleteObjectField: (k, f, n) => { const o = store.get(k); if (o) delete o[f]; done(n) },
     deleteObjectFields: (k, fs, n) => { const o = store.get(k); if (o) fs.forEach(f => delete o[f]); done(n) },
@@ -102,6 +103,7 @@ module.exports = function (options = {}) {
     getSortedSetRevRangeByScoreWithScores: (k, a, b, max, min, n) => done(n, page(sortedEntries(k).filter(inRange(min, max)).reverse().map(([value, score]) => ({ value, score })), a, b)),
 
     setAdd: (k, v, n) => { if (!store.has(k)) store.set(k, new Set()); store.get(k).add(String(v)); done(n) },
+    setsRemove: (ks, v, n) => { ks.forEach(k => { if (store.has(k)) store.get(k).delete(String(v)) }); done(n) },
     isSetMember: (k, v, n) => done(n, store.has(k) && store.get(k).has(String(v))),
     isSetMembers: (k, vs, n) => done(n, vs.map(v => store.has(k) && store.get(k).has(String(v)))),
   }

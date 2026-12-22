@@ -124,6 +124,46 @@ test('a rank whose name is the group of another rank does not take it', async ()
   await LG.onGroupRename({ old: 'Patron', new: 'Donor' })
 })
 
+test('a rank renamed to the name its group was given keeps the group', async () => {
+  await link('0', 'vip', 'donor', 'Mason'); await link('1', 'vip', 'builder', 'Mason')
+  groups.set('Architect', groups.get('Mason')); groups.delete('Mason')
+  await LG.onGroupRename({ old: 'Mason', new: 'Architect' })
+
+  // Renamed on one server only: the other still has the group's rank.
+  await link('0', 'vip', 'donor', 'Architect')
+  assert.deepStrictEqual((await linkedBy('0')).sort(), ['donor', 'vip'])
+  assert.strictEqual(await db.getObjectField('mi:linked-groups', 'mason'), 'Architect')
+
+  await link('1', 'vip', 'builder', 'Architect')
+  assert.deepStrictEqual((await linkedBy('1')).sort(), ['architect', 'builder', 'vip'])
+  await link('0', 'vip', 'donor', 'Architect')
+  assert.deepStrictEqual((await linkedBy('0')).sort(), ['architect', 'donor', 'vip'])
+  assert(!await db.getObjectField('mi:linked-groups', 'mason'))
+  assert.strictEqual(await db.getObjectField('mi:linked-groups:by-group', 'Architect'), 'architect')
+
+  await link('0', 'vip', 'donor'); await link('1', 'vip', 'builder')
+  groups.delete('Architect'); await LG.onGroupsDestroy({ groups: [{ name: 'Architect' }] })
+})
+
+test('two ranks never share a group an admin listed', async () => {
+  // Both names have the same slug on the forum.
+  const { getGroupNameByGroupSlug } = Groups
+  Groups.getGroupNameByGroupSlug = async slug => [...groups.keys()].find(name => name.toLowerCase().replace(/ /g, '-') === slug.replace(/ /g, '-')) || null
+  add('Gold Tier'); h.settings.linkableGroups = '123\nGold Tier'
+
+  await link('0', 'vip', 'donor', 'gold tier', 'gold-tier')
+  assert.deepStrictEqual((await linkedBy('0')).sort(), ['donor', 'gold tier', 'vip'])
+  // From before this was refused.
+  db.setObjectField('mi:linked-groups', 'gold-tier', 'Gold Tier')
+  await link('0', 'vip', 'donor', 'gold-tier', 'gold tier')
+  assert.deepStrictEqual((await linkedBy('0')).sort(), ['donor', 'gold tier', 'vip'])
+  assert(!await db.getObjectField('mi:linked-groups', 'gold-tier'))
+
+  Groups.getGroupNameByGroupSlug = getGroupNameByGroupSlug
+  await link('0', 'vip', 'donor')
+  groups.delete('Gold Tier'); await LG.onGroupsDestroy({ groups: [{ name: 'Gold Tier' }] })
+})
+
 test('a group with a $ in its name keeps its link after a rename', async () => {
   groups.set('$Donors$', groups.get('Donor')); groups.delete('Donor')
   await LG.onGroupRename({ old: 'Donor', new: '$Donors$' })

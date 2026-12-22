@@ -99,3 +99,31 @@ test('only the names of the players seen last are kept', async () => {
   await h.load('lib/players').pruneSeenNames(3.7)
   assert.strictEqual(Object.keys(await db.getObject('mi:players:seen:names')).length, 4)
 })
+
+test('names stored while the list is made shorter do not lose it', async () => {
+  const id = i => String(i).padStart(32, '0')
+  const { rename } = db
+  const { pruneSeenNames } = h.load('lib/players')
+  const names = () => db.getObject('mi:players:seen:names')
+  const newest = { [id(2497)]: 'Player2497', [id(2498)]: 'Player2498', [id(2499)]: 'Player0' }
+
+  // As MongoDB, which doesn't rename to a key that exists.
+  let clashes = 2
+  db.rename = async (from, to) => {
+    if (clashes-- > 0) await db.setObjectField(to, id(7), 'Player7')
+    if (db.store.has(to)) throw new Error('E11000 duplicate key error')
+    return rename(from, to)
+  }
+  await db.setObjectField('mi:players:seen:names', id(2), 'Player2')
+  await pruneSeenNames(3)
+  assert.deepStrictEqual(await names(), newest)
+
+  // Left by a forum that stopped before the rename, with a name stored since.
+  await db.rename('mi:players:seen:names', 'mi:players:seen:names:new')
+  await db.setObjectField('mi:players:seen:names', id(3), 'Player3')
+  await pruneSeenNames(4)
+  assert.deepStrictEqual(await names(), { ...newest, [id(3)]: 'Player3' })
+  assert(!db.store.has('mi:players:seen:names:new'))
+
+  db.rename = rename
+})

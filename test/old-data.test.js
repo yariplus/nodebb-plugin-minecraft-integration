@@ -76,6 +76,30 @@ test('a forum stopped at any moment of the conversion of playtimes ends with the
   assert(stops > 6)
 })
 
+test('playtimes left over from a conversion that failed do not replace those of players who played on', async () => {
+  db.store.clear()
+  db.sortedSetAdd('mi:servers', 1, '0')
+  db.setObject(`yuuid:${A}`, { name: 'Notch', playtime: 90 }); db.setObject(`yuuid:${B}`, { name: 'jeb_', playtime: 30 }); db.setObject(`yuuid:${C}`, { name: 'Grumm', playtime: 10 })
+  db.sortedSetAdd('yuuid:playtime', 90, A); db.sortedSetAdd('yuuid:playtime', 30, B); db.sortedSetAdd('yuuid:playtime', 10, C)
+  await h.tick()
+
+  const { sortedSetRemove } = db
+  db.sortedSetRemove = () => Promise.reject(new Error('The database is away.'))
+  await assert.rejects(convert(), /away/)
+  db.sortedSetRemove = sortedSetRemove
+
+  // The forum runs on. One player plays, and another is deleted in the ACP.
+  await db.setObjectField(`yuuid:${A}`, 'playtime', 95 * 60000)
+  await db.sortedSetAdd('mi:server:0:players:playtime', 95 * 60000, A)
+  await db.delete(`yuuid:${C}`)
+
+  await convert()
+  assert.strictEqual(await db.getObjectField(`yuuid:${A}`, 'playtime'), 95 * 60000)
+  assert.strictEqual(await db.getObjectField(`yuuid:${B}`, 'playtime'), 30 * 60000)
+  assert(!db.store.has(`yuuid:${C}`))
+  assert.deepStrictEqual([...db.store.get('mi:server:0:players:playtime')].sort(), [[A, 95 * 60000], [B, 30 * 60000]])
+})
+
 test('the avatar size of a version that kept it beside the other settings is taken over', async () => {
   await db.setObject('settings:minecraft-integration', { _: JSON.stringify({ avatarSize: '64', avatarCDN: 'minotar' }) })
   await Config.loadSettings()

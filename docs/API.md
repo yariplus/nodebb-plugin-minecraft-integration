@@ -87,7 +87,7 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 { "timestamp": 1797115920000, "humanTime": "5:52 PM", "tps": 20, "count": 1, "players": [{ "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch" }] }
 ```
 
-`count` is how many players were online. For a status from a Server List Ping, `players` is only the sample the server listed. Only the newest 30 pings of a reply have `players`, and only while the reply lists at most 10,000 players in all; the others have the count only.
+`tps` of a proxy's ping is the lowest of its backends', and null when none has sent it, as for a Server List Ping, which has no TPS. `count` is how many players were online. For a status from a Server List Ping, `players` is only the sample the server listed. Only the newest 30 pings of a reply have `players`, and only while the reply lists at most 10,000 players in all; the others have the count only.
 
 ### Chat message
 
@@ -105,8 +105,8 @@ As the forum user routes below, these need the forum's privilege to view the use
 
 | Route | Answer |
 | --- | --- |
-| `/players/name/:name` | In `data`: the player's Mojang profile. 404 if there is no such player, or the name can't be a Minecraft name. A name Mojang doesn't know isn't asked again for a minute. |
-| `/players/uuid/:id` | In `data`: the same, by id, with or without dashes. |
+| `/players/name/:name` | In `data`: the player's Mojang profile. 404 if there is no such player, or the name can't be a Minecraft name. A name Mojang doesn't know isn't asked again for a minute, and at most 10 names and ids that no server has reported are asked for each minute; the answer to more is 429. |
+| `/players/uuid/:id` | In `data`: the same, by id, with or without dashes. A player Mojang doesn't have, such as a Bedrock player, has no `properties`. |
 | `/players/uid/:uid` | In `data`: the players linked to the forum user with that uid. The primary one has `isPrimary: true`. |
 | `/players/seen/:time` | In `data`: the players seen on any server at or after `:time`, a time in milliseconds, most recent first, at most 200: `[{id, name, lastSeen}]`. A player is seen when they join, when they quit, and each minute they are online. `/players/seen/0` gives the 200 seen most recently. Recorded from the version that added this route on. |
 
@@ -204,7 +204,7 @@ A player is listed when any user they are linked to is in the group. With `id`, 
 
 `/api/user/:userslug/minecraft` is the data of the Minecraft tab on a user's profile. As the forum's other profile tabs, it needs the privilege to view users, except for one's own profile.
 
-With the profile's own data, it has `players`: `[{id, name, isPrimary, prefix, playtime, lastonline}]`. `prefix` is HTML made from the player's in-game prefix, its text escaped; `playtime` is the play time the player's server last reported, in words in the visitor's language; `lastonline` is when the player was last seen on any server, as an ISO 8601 time. Each is an empty string when the forum has none.
+With the profile's own data, it has `players`: `[{id, name, isPrimary, prefix, playtime, lastonline}]`. `prefix` is HTML made from the player's in-game prefix, its text escaped; `playtime` is the play time the player's server last reported, with its status each minute or when the player joined or quit, in words in the visitor's language; `lastonline` is when the player was last seen on any server, as an ISO 8601 time. Each is an empty string when the forum has none.
 
 ## Vote clicks
 
@@ -220,7 +220,7 @@ The latency graph's readings are how long the server took to answer the forum's 
 
 ## Write API
 
-The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. They don't take a forum session, a NodeBB API token or a CSRF token, only the key, and are turned away for a banned IP but not in maintenance mode. A missing or wrong key, or the key of a server turned off with **Disable Server**, is answered with status 401, a write that fails with status 400, and a database error while checking the key with status 500, all as `{error}`. A key just set in the ACP may take up to five seconds to work. A write always goes to the server the key belongs to.
+The routes the Minecraft server plugin uses to send data are not part of this document. They need the server's API key. They don't take a forum session, a NodeBB API token or a CSRF token, only the key, and are turned away for a banned IP but not in maintenance mode. A missing or wrong key, or the key of a server turned off with **Disable Server**, is answered with status 401, a write that fails with status 400, and a database error while checking the key with status 500, all as `{error}`. A write always goes to the server the key belongs to.
 
 ## Placeholders
 
