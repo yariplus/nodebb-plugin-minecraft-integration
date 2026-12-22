@@ -1,0 +1,5 @@
+{
+  "adminPages": ["/admin/plugins/minecraft-integration/servers"],
+  "pages": ["/user/admin/minecraft"],
+  "emptyWidgets": ["mi-ping-graph", "mi-top-graph", "mi-scoreboard-list"]
+}
