@@ -21,3 +21,4 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - run: npm install --no-audit --no-fund
       - run: npm test
+      - run: node .github/check-package.js
