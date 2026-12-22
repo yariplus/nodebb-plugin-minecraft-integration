@@ -149,14 +149,14 @@ test('events NodeBB passes on in another order than they came are handled in the
   await Promise.all([three(), one(), two()])
   assert.deepStrictEqual(handled, ['one', 'two', 'three'])
 
-  // One that isn't passed on holds up the others for two seconds, and is
+  // One that isn't passed on holds up the others for five seconds, and is
   // handled if it comes after all.
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const [four, five] = ['four', 'five'].map(come)
   const waiting = five()
   await new Promise(resolve => setImmediate(resolve))
   assert.strictEqual(handled.length, 3)
-  t.mock.timers.tick(2000)
+  t.mock.timers.tick(5000)
   t.mock.timers.reset()
   await Promise.all([waiting, four()])
   assert.deepStrictEqual(handled.slice(3), ['five', 'four'])

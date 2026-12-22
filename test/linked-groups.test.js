@@ -245,9 +245,12 @@ test('a sync that links two ranks keeps the members of both, whatever the server
   const asked = () => emitted.filter(e => e.ev === 'eventSetRank')
   const server = setInterval(() => {
     for (const { d } of asked().slice(answered)) {
-      // An admin takes someone out, and renames a group, while others are
-      // still offered.
-      if (!answered++) answers.push(Groups.leave('Team', 39), rename('Team', 'The Team'))
+      // While others are still offered, an admin takes someone out, and
+      // renames a group, and someone else unlinks their player.
+      if (!answered++) {
+        db.sortedSetRemove('uid:38:yuuids', idOf('38')); db.sortedSetRemove(`yuuid:${idOf('38')}:uids`, '38')
+        answers.push(Groups.leave('Team', 39), rename('Team', 'The Team'))
+      }
       const ranks = has[d.id] = (has[d.id] || []).filter(rank => rank !== d.rank).concat(d.member ? d.rank : [])
       answers.push(h.call(LG.writePlayerRanks, { sid: '0', id: d.id, name: d.name, ranks }))
     }
@@ -267,9 +270,11 @@ test('a sync that links two ranks keeps the members of both, whatever the server
   Groups.isMember = isMember
   await Promise.all(answers)
 
-  assert.deepStrictEqual(members('Crew').sort(), uids)
-  assert.deepStrictEqual(members('The Team').sort(), uids.slice(0, -1))
+  assert.deepStrictEqual(members('Crew').sort(), uids.filter(uid => uid !== '38'))
+  assert.deepStrictEqual(members('The Team').sort(), uids.slice(0, -2))
   assert(!asked().some(e => e.d.id === idOf('39') && e.d.rank === 'team' && e.d.member))
+  assert(!asked().some(e => e.d.id === idOf('38')))
+  assert.deepStrictEqual(await read(db.getObject, `mi:yuuid:${idOf('38')}:granted`), {})
 
   h.settings.linkableGroups = h.settings.linkableGroups.replace(/\nCrew\n(The )?Team/, '')
   for (const uid of uids) {
