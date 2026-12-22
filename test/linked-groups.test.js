@@ -43,6 +43,12 @@ const A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
 const read = (fn, ...args) => new Promise(resolve => fn(...args, (err, value) => resolve(value)))
 const members = name => [...(groups.get(name) || { members: [] }).members]
+// A sync a minute after what came before it: its list was made since.
+const syncLater = async ranks => {
+  const key = 'mi:server:0:rank-changes'
+  for (const { value, score } of await db.getSortedSetRangeWithScores(key, 0, -1)) await db.sortedSetAdd(key, score - 60000, value)
+  await LG.syncRankMembers('0', ranks)
+}
 
 test.before(async () => {
   db.sortedSetAdd('mi:servers', 0, '0'); db.sortedSetAdd('mi:servers', 1, '1')
@@ -161,10 +167,27 @@ test('a user with no linked player is left in the group an admin gave them', asy
 })
 
 test('syncing every member catches up players who are offline', async () => {
-  await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, members: [{ id: B, name: 'Bob' }] }, { name: 'Member', members: [{ id: A, name: 'Alice' }] }])
+  await syncLater([{ name: 'VIP', linked: true, members: [{ id: B, name: 'Bob' }] }, { name: 'Member', members: [{ id: A, name: 'Alice' }] }])
   assert(members('VIP').includes('5'))
 
   await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, members: [] }])
+  assert(!members('VIP').includes('5'))
+})
+
+test('a rank that changed after the server made its list counts over the list', async () => {
+  const vip = members => [{ name: 'VIP', linked: true, members }]
+
+  await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: ['vip'] })
+  await LG.syncRankMembers('0', vip([]))
+  assert(members('VIP').includes('5'))
+
+  await h.call(LG.writePlayerRanks, { sid: '0', id: A, name: 'Alice', ranks: [] })
+  await LG.syncRankMembers('0', vip([{ id: A, name: 'Alice' }]))
+  assert(!members('VIP').includes('5'))
+
+  await syncLater(vip([{ id: A, name: 'Alice' }]))
+  assert(members('VIP').includes('5'))
+  await syncLater(vip([]))
   assert(!members('VIP').includes('5'))
 })
 
@@ -190,8 +213,11 @@ test('a sync that links a rank offers the server who is in its forum group alrea
   assert.deepStrictEqual(members('Crew').sort(), ['5', '6'])
   assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventSetRank').map(e => e.d), [{ id: A, name: 'Alice', rank: 'crew', member: true }])
 
-  // Its next sync is what counts.
+  // A list made before the server heard of it takes nobody out. Its next is
+  // what counts.
   await LG.syncRankMembers('0', [{ name: 'Crew', linked: true, members: [] }])
+  assert.deepStrictEqual(members('Crew').sort(), ['5', '6'])
+  await syncLater([{ name: 'Crew', linked: true, members: [] }])
   assert.deepStrictEqual(members('Crew'), ['6'])
 
   h.settings.linkableGroups = h.settings.linkableGroups.replace('\nCrew', '')
@@ -219,13 +245,18 @@ test('a sync that links two ranks keeps the members of both, whatever the server
   const asked = () => emitted.filter(e => e.ev === 'eventSetRank')
   const server = setInterval(() => {
     for (const { d } of asked().slice(answered)) {
-      // An admin takes someone out while others are still offered.
-      if (!answered++) answers.push(Groups.leave('Team', 39))
+      // An admin takes someone out, and renames a group, while others are
+      // still offered.
+      if (!answered++) answers.push(Groups.leave('Team', 39), rename('Team', 'The Team'))
       const ranks = has[d.id] = (has[d.id] || []).filter(rank => rank !== d.rank).concat(d.member ? d.rank : [])
       answers.push(h.call(LG.writePlayerRanks, { sid: '0', id: d.id, name: d.name, ranks }))
     }
   }, 0)
 
+  const rename = async (old, name) => {
+    groups.set(name, groups.get(old)); groups.delete(old)
+    await LG.onGroupRename({ old, new: name })
+  }
   const ranks = ['Crew', 'Team'].map(name => ({ name, linked: true, members: [] }))
   const { isMember } = Groups
   // As slow as a database.
@@ -237,10 +268,10 @@ test('a sync that links two ranks keeps the members of both, whatever the server
   await Promise.all(answers)
 
   assert.deepStrictEqual(members('Crew').sort(), uids)
-  assert.deepStrictEqual(members('Team').sort(), uids.slice(0, -1))
+  assert.deepStrictEqual(members('The Team').sort(), uids.slice(0, -1))
   assert(!asked().some(e => e.d.id === idOf('39') && e.d.rank === 'team' && e.d.member))
 
-  h.settings.linkableGroups = h.settings.linkableGroups.replace('\nCrew\nTeam', '')
+  h.settings.linkableGroups = h.settings.linkableGroups.replace(/\nCrew\n(The )?Team/, '')
   for (const uid of uids) {
     db.sortedSetRemove('yuuid:linked', idOf(uid)); db.sortedSetRemove('mi:uid:linked', uid)
     for (const key of [`uid:${uid}:yuuids`, `yuuid:${idOf(uid)}:uids`, `yuuid:${idOf(uid)}`, `mi:yuuid:${idOf(uid)}:ranks`, `mi:yuuid:${idOf(uid)}:granted`]) await db.delete(key)
@@ -254,10 +285,10 @@ test('a rank with too many members to keep them all only adds players', async ()
   assert(members('VIP').includes('5'))
 
   // Alice is not among the members kept.
-  await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, truncated: true, members: [] }])
+  await syncLater([{ name: 'VIP', linked: true, truncated: true, members: [] }])
   assert(members('VIP').includes('5'))
 
-  await LG.syncRankMembers('0', [{ name: 'VIP', linked: true, members: [] }])
+  await syncLater([{ name: 'VIP', linked: true, members: [] }])
   assert(!members('VIP').includes('5'))
 })
 

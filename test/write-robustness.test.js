@@ -117,6 +117,58 @@ test('a busy server is not disconnected for the events it sends', async () => {
   assert.strictEqual(countUntilFlood(visitor), 100)
 })
 
+test('the events of a connection are handled in the order they came', async () => {
+  const socket = { rooms: new Set(), handshake: { address: '127.0.0.1' }, join () {}, leave () {} }
+  const handled = []
+  const write = (name, key) => new Promise(resolve => M.writeSocket.call({ method: (d, n) => { handled.push(name); n() } }, socket, { key }, err => { if (err) handled.push(name); resolve() }))
+
+  // The database takes longest for the first.
+  const { getObject } = db
+  let wait = 40
+  db.getObject = (key, next) => { setTimeout(getObject, wait, key, next); wait -= 15 }
+  await Promise.all([write('one', 'key1'), write('two', 'key1'), write('three', 'not a key'), write('four', 'key1')])
+  db.getObject = getObject
+
+  assert.deepStrictEqual(handled, ['one', 'two', 'three', 'four'])
+})
+
+test('events NodeBB passes on in another order than they came are handled in the order they came', async t => {
+  let noteEvent
+  const socket = { rooms: new Set(), handshake: { address: '127.0.0.1' }, join () {}, leave () {}, prependAny: listener => { noteEvent = listener } }
+  M.writeEvents.add('plugins.MinecraftIntegration.join')
+  M.noteArrivals(socket)
+
+  const handled = []
+  const come = name => {
+    const data = { key: 'key1' }
+    noteEvent('plugins.MinecraftIntegration.join', data)
+    return () => new Promise(resolve => M.writeSocket.call({ method: (d, n) => { handled.push(name); n() } }, socket, data, resolve))
+  }
+
+  const [one, two, three] = ['one', 'two', 'three'].map(come)
+  await Promise.all([three(), one(), two()])
+  assert.deepStrictEqual(handled, ['one', 'two', 'three'])
+
+  // One that isn't passed on holds up the others for two seconds, and is
+  // handled if it comes after all.
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const [four, five] = ['four', 'five'].map(come)
+  const waiting = five()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.strictEqual(handled.length, 3)
+  t.mock.timers.tick(2000)
+  t.mock.timers.reset()
+  await Promise.all([waiting, four()])
+  assert.deepStrictEqual(handled.slice(3), ['five', 'four'])
+
+  // What visitors send isn't noted.
+  noteEvent('plugins.MinecraftIntegration.getGraph', { key: 'x' })
+  noteEvent('plugins.MinecraftIntegration.join', null)
+  noteEvent('user.x')
+  await come('six')()
+  assert.strictEqual(handled.pop(), 'six')
+})
+
 test('online status and graph minutes go by the forum\'s clock', async () => {
   // A server whose clock is ten minutes behind.
   const behind = Date.now() - 10 * 60 * 1000
