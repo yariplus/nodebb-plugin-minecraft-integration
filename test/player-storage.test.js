@@ -19,15 +19,17 @@ test('the id of a name is kept for a day, in seconds', () => {
   assert.strictEqual(h.load('lib/config').getPlayerExpiry(), 24 * 60 * 60)
 })
 
-test('a stored profile gives only the id and name', async () => {
+test('a stored profile gives its id, name and properties', async () => {
   const Players = h.load('lib/players')
-  await db.setObject(`mi:profile:${A}`, { id: A, name: 'Alice', properties: '[object Object]', expireAt: new Date() })
+  const textures = [{ name: 'textures', value: 'x' }]
+  db.sortedSetAdd('uid:7:yuuids', 1, A)
 
-  const [player] = await new Promise((resolve, reject) => {
-    db.sortedSetAdd('uid:7:yuuids', 1, A)
-    Players.getPlayersByUid(7, (err, players) => (err ? reject(err) : resolve(players)))
-  })
-  assert.deepStrictEqual(player, { id: A, name: 'Alice' })
+  for (const [stored, expected] of [[JSON.stringify(textures), textures], [textures, textures], ['[object Object]', []], [undefined, []]]) {
+    await db.delete(`mi:profile:${A}`)
+    await db.setObject(`mi:profile:${A}`, { id: A, name: 'Alice', properties: stored, expireAt: new Date() })
+    const [player] = await new Promise((resolve, reject) => Players.getPlayersByUid(7, (err, players) => (err ? reject(err) : resolve(players))))
+    assert.deepStrictEqual(player, { id: A, name: 'Alice', properties: expected })
+  }
 })
 
 test('a name another player had is asked from Mojang again, once a minute', async t => {
