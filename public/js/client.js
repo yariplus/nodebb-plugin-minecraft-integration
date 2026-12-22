@@ -692,9 +692,14 @@ $(() => {
       // Add the player only if they are not already listed.
       const $found = $widget.find(`.mi-avatar[data-uuid="${player.id}"]`)
 
-      $widget.find('.online-players').text(parseInt($widget.find('.online-players').text(), 10) + 1)
+      // Already listed: the status came before the join, and counted them.
+      if ($found.length && $found.css('display') !== 'none') return
+
+      $widget.find('.online-players').text((parseInt($widget.find('.online-players').text(), 10) || 0) + 1)
 
       if ($found.length) return $found.css('display', 'inline-block')
+      // Set to show no avatars.
+      if (!$widget.find('.mi-avatars').length) return
 
       // Each widget gets its own picture, from the route the widget uses.
       app.parseAndTranslate('partials/playerAvatars', {players: [player], pocket: avatarRoute($widget), sid: data.sid}, $avatar => {
@@ -741,9 +746,10 @@ $(() => {
           // Remove the player who is no longer on the server.
           const $avatar = $widget.find(`.mi-avatar[data-uuid="${data.player.id}"]`)
 
-          if ($avatar.length && $avatar.css('display') === 'inline-block') {
+          // Without avatars there is only the count.
+          if ($avatar.css('display') !== 'none' && ($avatar.length || !$widget.find('.mi-avatars').length)) {
             $avatar.css('display', 'none')
-            $widget.find('.online-players').text(parseInt($widget.find('.online-players').text(), 10) - 1)
+            $widget.find('.online-players').text(Math.max(0, (parseInt($widget.find('.online-players').text(), 10) || 0) - 1))
           }
 
           // Don't leave tooltips behind.

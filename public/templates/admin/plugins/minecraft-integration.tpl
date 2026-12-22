@@ -28,7 +28,7 @@
 			<div class="card">
 				<div class="card-body">
 
-					<form id="minecraft-integration" autocomplete="off">
+					<form id="minecraft-integration" autocomplete="off" data-socket-get="admin.MinecraftIntegration.getSettings" data-socket-set="admin.MinecraftIntegration.saveSettings">
 
 						<!-- IMPORT admin/plugins/avatarSelectCDN.tpl -->
 
@@ -129,15 +129,15 @@
 						<div class="row input-row mb-3">
 							<div class="col-12 col-sm-7 input-field">
 								<label for="webChatDelay" class="form-label">[[mi:web_chat_delay]]</label>
-								<input id="webChatDelay" name="webChatDelay" class="form-control" type="number" min="0" max="3600" step="0.5">
+								<input id="webChatDelay" name="webChatDelay" class="form-control" type="number" min="0" max="3600" step="any">
 							</div>
 							<div class="col-sm-5 help-text" data-help="[[mi:help_web_chat_delay]]"></div>
 						</div>
 
 						<div class="row input-row mb-3">
               <div class="col-12 col-sm-7 input-field">
-                <label for="log-level" class="form-label">[[mi:log_level]]</label>
-                <select name="log-level" class="form-select">
+                <label for="logLevel" class="form-label">[[mi:log_level]]</label>
+                <select id="logLevel" name="logLevel" class="form-select">
                   <option value="none">None</option>
                   <option value="error">Error</option>
                   <option value="warn">Warn</option>
@@ -241,7 +241,7 @@
 			<img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
 		</form>
 		<a href="https://www.patreon.com/yariplus">
-			<img src="https://s3.amazonaws.com/patreon_public_assets/toolbox/patreon.png" width="82px" class="ptr">
+			Support me on Patreon
 		</a>
 	</div>
 	<p>Having trouble using this plugin? <a href="https://github.com/yariplus/nodebb-plugin-minecraft-integration/issues/new">Open an issue here.</a></p>
