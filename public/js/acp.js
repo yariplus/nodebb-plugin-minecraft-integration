@@ -1,6 +1,6 @@
 /* globals app, config, socket, bootbox, $ */
 
-define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function (translator, alerts) {
+define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts'], function (settings, translator, alerts) {
   var miACP = {}
   var $form
   var $tabServers
@@ -109,74 +109,10 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       })
     }
 
-    // Fills the Settings tab. The values are the plugin's settings as the
-    // server holds them, see admin.MinecraftIntegration.getSettings.
-    function populateFields (values) {
-      values = values || {}
-
-      const flag = (name, on) => $(`[name="${name}"]`).prop('checked', on ? parseInt(values[name], 10) !== 0 : parseInt(values[name], 10) === 1)
-
-      $('[name="avatarCDN"]').val(values.avatarCDN || 'mojang')
-      flag('showDisplayNames')
-      flag('showPrefixes')
-      flag('requireLink')
-      flag('gameNotifications', true)
-      flag('allowSharedPlayers', true)
-      flag('useDefaultColors')
-      $('[name="maxPlayersPerUser"]').val(parseInt(values.maxPlayersPerUser, 10) > 0 ? parseInt(values.maxPlayersPerUser, 10) : 0)
-      $('[name="linkableGroups"]').val(typeof values.linkableGroups === 'string' ? values.linkableGroups : '')
-      $('[name="log-level"]').val(values.logLevel || 'info')
-      ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => $(`[name="${name}"]`).val(values[name] || '#000000'))
-      $('[name="webChatDelay"]').val(parseFloat(values.webChatDelay) >= 0 ? values.webChatDelay : 3)
-      setDefaultAvatar(values.defaultAvatar || '')
-      setAvatarVariables(values.avatarVariables)
-    }
-
-    function setAvatarVariables (vars) {
-      if (!vars || typeof vars !== 'object') return
-
-      for (const key in vars) {
-        const $el = $avatarVariables.find(`[name="${key}"]`)
-        const val = $el.attr('type') === 'number' ? parseInt(vars[key], 10) || '' : vars[key]
-        // A style the source does not have keeps the source's default.
-        if ($el.is('select') && !$el.find('option').filter((i, option) => option.value === val).length) continue
-        $el.val(val)
-      }
-    }
-
-    function readAvatarVariables () {
-      const vars = {}
-
-      $avatarVariables.find('[name]').each((i, el) => {
-        const $el = $(el)
-        vars[$el.attr('name')] = $el.attr('type') === 'number' ? parseInt($el.val(), 10) || '' : $el.val()
-      })
-
-      return vars
-    }
-
-    // The Settings tab's values, as admin.MinecraftIntegration.saveSettings takes them.
-    function readFields () {
-      const checked = name => $(`[name="${name}"]`).prop('checked') ? 1 : 0
-      const values = {
-        avatarCDN: $('[name="avatarCDN"]').val() || 'mojang',
-        showDisplayNames: checked('showDisplayNames'),
-        showPrefixes: checked('showPrefixes'),
-        requireLink: checked('requireLink'),
-        gameNotifications: checked('gameNotifications'),
-        maxPlayersPerUser: parseInt($('[name="maxPlayersPerUser"]').val(), 10) > 0 ? parseInt($('[name="maxPlayersPerUser"]').val(), 10) : 0,
-        allowSharedPlayers: checked('allowSharedPlayers'),
-        linkableGroups: String($('[name="linkableGroups"]').val() || ''),
-        logLevel: $('[name="log-level"]').val() || 'info',
-        useDefaultColors: checked('useDefaultColors'),
-        webChatDelay: parseFloat($('[name="webChatDelay"]').val()) >= 0 ? parseFloat($('[name="webChatDelay"]').val()) : 3,
-        defaultAvatar: $('[name="defaultAvatar"]').val() || '',
-        avatarVariables: readAvatarVariables(),
-      }
-
-      ;['defaultColorMOTD', 'defaultColorLabels', 'defaultColorText'].forEach(name => { values[name] = $(`[name="${name}"]`).val() || '#000000' })
-
-      return values
+    // The source's default, for a style stored for another source.
+    function fixAvatarStyle () {
+      const $style = $avatarVariables.find('select')
+      if ($style.length && $style.val() === null) $style.val($style.find('option[selected]').val() || $style.find('option').first().val())
     }
 
     // Rules for the fields that can be wrong. Each returns the language key
@@ -329,7 +265,11 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
           disable: $server.find('[name=disable]').is(':checked') ? 1 : 0,
         }
 
+        // A second click must not add a new server twice.
+        var $button = $(this).prop('disabled', true)
+
         socket.emit('admin.MinecraftIntegration.setServerConfig', {sid: $server.attr('data-sid'), config: config}, function (err, result) {
+          $button.prop('disabled', false)
           if (err) return alerts.error(err)
 
           if (result && result.sid !== undefined) $server.attr('data-sid', result.sid)
@@ -377,12 +317,8 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
         e.preventDefault()
         if (!validateFields($tabSettings)) return
 
-        const $button = $(this).prop('disabled', true)
-
-        socket.emit('admin.MinecraftIntegration.saveSettings', readFields(), function (err, values) {
-          $button.prop('disabled', false)
+        settings.save('minecraft-integration', $form, function (err) {
           if (err) return alerts.error(err)
-          if (values) populateFields(values)
           showRefusedGroups()
           alerts.success('Settings saved.')
         })
@@ -401,12 +337,6 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
       }).on('click', '#defaultAvatarReset', function () {
         $('#defaultAvatarFile').val('')
         setDefaultAvatar('')
-      }).on('click', '#mia-delete', function (e) {
-        bootbox.confirm('Are you sure?<p class="text-danger strong">This will delete all data from all Minecraft servers.</p>', function (result) {
-          if (result) {
-            socket.emit('admin.settings.resetMinecraftIntegration')
-          }
-        })
       })
 
       // Avatars
@@ -432,14 +362,14 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
 
       // Another source has its own styles. The size is kept.
       $avatarCDN.on('change', () => {
-        const vars = readAvatarVariables()
+        const size = $avatarVariables.find('[name="avatarSize"]').val()
 
         socket.emit('admin.MinecraftIntegration.getAvatarCDN', {cdn: $avatarCDN.val()}, (err, cdn) => {
           if (err || !cdn) return $avatarVariables.empty()
 
           app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn}, html => {
             $avatarVariables.empty().append(html)
-            setAvatarVariables({ size: vars.size })
+            if (size) $avatarVariables.find('[name="avatarSize"]').val(size)
           })
         })
       })
@@ -521,13 +451,16 @@ define('admin/plugins/minecraft-integration', ['translator', 'alerts'], function
     makeButtons()
     setupTabs()
 
-    // The page shows the fields of the forum's avatar source, so the stored
-    // values fit them.
-    socket.emit('admin.MinecraftIntegration.getSettings', {}, function (err, values) {
+    // Nothing can be saved before the stored settings are shown.
+    const $saveSettings = $tabSettings.find('.save').prop('disabled', true)
+
+    settings.load('minecraft-integration', $form, function (err, values) {
       if (err) return alerts.error(err)
 
       log('Got settings.')
-      populateFields(values)
+      setDefaultAvatar(values.defaultAvatar || '')
+      fixAvatarStyle()
+      $saveSettings.prop('disabled', false)
     })
 
     showRefusedGroups()

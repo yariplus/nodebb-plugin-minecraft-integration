@@ -1,0 +1,53 @@
+// What is stored about players, on databases that differ in what they take.
+const test = require('node:test')
+const assert = require('node:assert')
+const h = require('./helpers/harness')()
+
+const { db } = h
+const A = 'a'.repeat(32)
+const B = 'b'.repeat(32)
+
+test('a player named as a field of MongoDB\'s documents is not stored by name', async () => {
+  const Players = h.load('lib/players')
+  await new Promise((resolve, reject) => Players.markSeen([{ id: A, name: '_key' }, { id: B, name: 'Bob' }], err => (err ? reject(err) : resolve())))
+
+  assert.deepStrictEqual({ ...await db.getObject('mi:players:seen:byname') }, { bob: B })
+  assert.strictEqual(await db.getObjectField('mi:players:seen:names', A), '_key')
+})
+
+test('the id of a name is kept for a day, in seconds', () => {
+  assert.strictEqual(h.load('lib/config').getPlayerExpiry(), 24 * 60 * 60)
+})
+
+test('a stored profile gives only the id and name', async () => {
+  const Players = h.load('lib/players')
+  await db.setObject(`mi:profile:${A}`, { id: A, name: 'Alice', properties: '[object Object]', expireAt: new Date() })
+
+  const [player] = await new Promise((resolve, reject) => {
+    db.sortedSetAdd('uid:7:yuuids', 1, A)
+    Players.getPlayersByUid(7, (err, players) => (err ? reject(err) : resolve(players)))
+  })
+  assert.deepStrictEqual(player, { id: A, name: 'Alice' })
+})
+
+test('a name another player had is asked from Mojang again, once a minute', async t => {
+  const Players = h.load('lib/players')
+  let asked = 0
+  t.mock.method(global, 'fetch', async () => {
+    asked++
+    return new global.Response(JSON.stringify({ id: B, name: 'Taken' }), { status: 200, headers: { 'content-type': 'application/json' } })
+  })
+  const check = id => new Promise((resolve, reject) => Players.checkUuidOfName('Taken', id, (err, uuid) => (err ? reject(err) : resolve(uuid))))
+
+  await db.setObject('mi:name:Taken', { uuid: A })
+  assert.strictEqual(await check(A), A)
+  assert.strictEqual(asked, 0)
+
+  // The stored id is the old owner's.
+  assert.strictEqual(await check(B), B)
+  assert.strictEqual(asked, 1)
+
+  // An offline server's id never matches.
+  assert.strictEqual(await check('c'.repeat(32)), B)
+  assert.strictEqual(asked, 1)
+})

@@ -37,12 +37,15 @@ function load (params, next) {
 
   Routes(app, middleware, router)
   Admin.init()
-  Config.init()
   Widgets.init(app)
   Privileges.init()
 
-  // Add a default server to a forum that has none. One that was deleted is
-  // not added again while other servers exist.
+  Config.init().then(() => addDefaultServer(next), next)
+}
+
+// Adds a default server to a forum that has none. One that was deleted is
+// not added again while other servers exist.
+function addDefaultServer (next) {
   db.sortedSetCard('mi:servers', (err, count) => {
     if (err) return next(err)
 

@@ -13,7 +13,7 @@ const path = require('path')
 
 const PLUGIN_DIR = path.join(__dirname, '../..')
 
-module.exports = function () {
+module.exports = function (options = {}) {
   const store = new Map()
   const logs = []
   const emitted = []
@@ -109,8 +109,24 @@ module.exports = function () {
 
   const stubs = {
     './src/database': db,
-    './src/meta': { config: {} },
-    './src/pubsub': { on () {} },
+    './src/meta': {
+      config: {},
+      // As NodeBB's: a save adds to the stored fields and tells every process.
+      settings: {
+        get: async hash => ({ ...(store.get(`settings:${hash}`) || {}) }),
+        set: async (hash, values, quiet) => {
+          stubs['./src/meta'].settings.saves.push({ hash, values, quiet })
+          await db.setObject(`settings:${hash}`, values)
+          stubs['./src/pubsub'].publish(`action:settings.set.${hash}`, values)
+        },
+        saves: [],
+      },
+    },
+    './src/pubsub': {
+      listeners: {},
+      on (event, fn) { (this.listeners[event] = this.listeners[event] || []).push(fn) },
+      publish (event, data) { (this.listeners[event] || []).forEach(fn => fn(data)) },
+    },
     './src/socket.io/admin': { settings: {} },
     './src/socket.io': {
       in: room => ({ emit: (ev, d) => emitted.push({ room, ev, d }) }),
@@ -127,7 +143,6 @@ module.exports = function () {
         give: async (privileges, group) => { stubs['./src/privileges'].given.push({ privileges, group }) },
       },
     },
-    './src/settings': function () { this.get = () => undefined; this.sync = f => f && f() },
     './src/translator': {
       translate: (text, lang, next) => {
         if (typeof lang === 'function') next = lang
@@ -165,22 +180,9 @@ module.exports = function () {
     dir: PLUGIN_DIR,
     load: rel => {
       const Config = require(path.join(PLUGIN_DIR, 'lib/config'))
-      if (!Config.settings) {
-        // As NodeBB's Settings: set(object) replaces them all, persist(cb) saves.
-        Config.settings = {
-          get: k => (k === undefined ? settings : settings[k]),
-          sync: f => f && f(),
-          set: (k, v) => {
-            if (k && typeof k === 'object') {
-              Object.keys(settings).forEach(key => delete settings[key])
-              Object.assign(settings, k)
-            } else {
-              settings[k] = v
-            }
-          },
-          persist: f => setImmediate(() => f && f()),
-        }
-      }
+      // Tests set the plugin's settings in h.settings, except those of the
+      // settings themselves.
+      if (!options.realSettings) Config.settings.get = k => (k === undefined ? settings : settings[k])
       return require(path.join(PLUGIN_DIR, rel))
     },
     // Calls fn(data, callback) and resolves with its result.
