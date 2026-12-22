@@ -35,10 +35,27 @@ test('an & and a capital after a letter are text, other codes are codes', () => 
   assert.strictEqual(badge('R&D &6Team', 'x').labelColor, '#ffaa00')
 
   // Any colour, as servers write it since 1.16.
-  assert.match(parseFormatCodes('§x§f§f§8§8§0§0§lHi'), /color:#ff8800;.*Hi/)
+  assert.match(parseFormatCodes('§x§f§f§8§8§0§0§lHi'), /font-weight: bold; color:#ff8800;">Hi/)
   assert.deepStrictEqual(findFormatCodes('&#FF8800x§l'), ['#ff8800', 'l'])
   assert.deepStrictEqual(badge('&#ffee88[VIP]', 'vip'), { userTitle: 'VIP', labelColor: '#ffee88', textColor: '#000000' })
   assert.strictEqual(badge('§x§1§0§1§0§8§0VIP', 'vip').textColor, '#ffffff')
+})
+
+test('each piece of text has the format of the codes before it', () => {
+  const pieces = text => [...parseFormatCodes(text).matchAll(/<span style="([^"]*)">([^<]*)<\/span>|([^<]+)/g)].map(m => m[3] || [m[2], m[1].replace(/font-(style|weight): normal;/g, '').trim()])
+
+  assert.deepStrictEqual(pieces('Plain §c§lRed §nand §mboth§a green §ror §onot'), [
+    'Plain ',
+    ['Red ', 'font-weight: bold; color:#FF5555;'],
+    ['and ', 'font-weight: bold; text-decoration: underline; color:#FF5555;'],
+    ['both', 'font-weight: bold; text-decoration: underline line-through; color:#FF5555;'],
+    [' green ', 'color:#55FF55;'],
+    ['or ', ''],
+    ['not', 'font-style: italic;'],
+  ])
+  // Not one in another: a name in many colours has a code for each letter.
+  assert.doesNotMatch(parseFormatCodes('§aa§bb§c c§ld'), /<span[^>]*>[^<]*<span/)
+  assert.strictEqual(parseFormatCodes('§a§b§l'), '')
 })
 
 test('an & a player typed in chat stays one', async () => {

@@ -145,7 +145,14 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     // The source's default, for a style stored for another source.
     function fixAvatarStyle () {
       const $style = $avatarVariables.find('select')
-      if ($style.length && $style.val() === null) $style.val($style.find('option[selected]').val() || $style.find('option').first().val())
+      if ($style.length && $style.val() === null) $style.val(getDefaultStyle())
+    }
+
+    // The style the forum uses when none is set, or one the source shown
+    // does not have.
+    function getDefaultStyle () {
+      const $options = $avatarVariables.find('select option')
+      return $options.filter('[selected]').val() || $options.first().val()
     }
 
     // The source whose fields are shown.
@@ -427,7 +434,11 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           fields[el.name] = el.name
           sent[el.name] = $(el).is(':checkbox') ? ($(el).is(':checked') ? 'on' : 'off') : $(el).val()
         })
-        $loaded.val(JSON.stringify(loadedSettings))
+        // A style that is not set is shown as the default one, which is no change.
+        const loaded = $.extend({}, loadedSettings)
+        const hasStyle = $avatarVariables.find('select option').get().some(option => option.value === loaded.avatarStyle)
+        if (!hasStyle && loaded.avatarCDN === shownSource) loaded.avatarStyle = getDefaultStyle()
+        $loaded.val(JSON.stringify(loaded))
 
         whileConnected(end => settings.save('minecraft-integration', $form, end), function (err) {
           $button.prop('disabled', false)
