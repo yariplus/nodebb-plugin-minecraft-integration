@@ -53,8 +53,12 @@ Whoever has a server's API key can report any player as online or joined on it. 
 
 - isn't sent the forum notifications of its players, or how many are unread. Players who are on a trusted server still get theirs there.
 - doesn't set the prefix, display name, group and play time the forum keeps for a player. Prefixes and names it set while it was trusted are no longer shown on posts and profiles, until the player joins a trusted server.
+- can't link players. `/link` there tells the player to use it on another server, and links it gave out before that weren't confirmed no longer work. Players who are linked already stay linked.
+- can't use linked groups. The groups of its players no longer count on the forum, and it isn't told of changes made there. When you turn **Trusted** off, users leave the groups that only this server gave them, if a trusted server links the group too. A group no trusted server links keeps its members; check those yourself.
 
-Its own page, widgets, chat, `/link` and linked groups work as before. **Forum Groups Servers Can Link** in the settings limits the groups.
+Its own page, widgets and chat work as before. When you turn **Trusted** on again, the server links its groups the next time it connects, or when `/nodebb syncgroups` is run there. Its players' groups count again once it has sent them: when a player joins, when their groups change, or with `/nodebb syncgroups`.
+
+For the trusted servers, **Forum Groups Servers Can Link** in the settings limits the groups.
 
 ### Without the plugin
 
