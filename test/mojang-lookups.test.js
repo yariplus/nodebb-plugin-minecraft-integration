@@ -79,6 +79,19 @@ test('another spelling of a name a server has reported is no other question', as
   assert.deepStrictEqual(fetched.filter(url => /users\/profiles/.test(url)), ['https://api.mojang.com/users/profiles/minecraft/spelled'])
 })
 
+test('a Bedrock name is found if a server has reported it, and never asked of Mojang', async () => {
+  const { db } = h
+  const id = `${'0'.repeat(16)}0009000000000def`
+  await db.setObjectField('mi:players:seen:names', id, '.ゲーマー 太郎')
+  await db.setObjectField('mi:players:seen:byname', '.ゲーマー 太郎', id)
+  fetched.length = 0
+
+  assert.strictEqual(await get({ name: '.ゲーマー 太郎' }), 200)
+  // Not counted against the limit on unknown names, which is used up by now.
+  assert.strictEqual(await get({ name: '.Nobody 太郎' }), 404)
+  assert.deepStrictEqual(fetched, [])
+})
+
 test('the first answer has the profile', async () => {
   const { db } = h
   const id = 'e'.repeat(32)
