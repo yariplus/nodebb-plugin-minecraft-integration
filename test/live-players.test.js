@@ -215,13 +215,30 @@ test('a quit comes after the status sent before it, and not after one that alrea
   await Promise.all([status('4', [{ name: '.Steve', id: STEVE }]), quit('4', '.Steve', STEVE)])
   assert.deepStrictEqual([quits(), await members('4')], [[['.Steve', STEVE, 0]], []])
 
-  // The status comes while Mojang is asked about the player.
   await fresh('4')
-  await db.sortedSetAdd('mi:server:4:players', 0, `Notch:${NOTCH}`)
-  const asked = mojang(t, () => status('4', []))
-  await quit('4', 'Notch', NOTCH)
-  assert.strictEqual(asked.length, 1)
+  await db.sortedSetAdd('mi:server:4:players', 0, `.Steve:${STEVE}`)
+  await Promise.all([status('4', []), quit('4', '.Steve', STEVE)])
   assert.deepStrictEqual([quits(), await seen()], [[], []])
+})
+
+test('a listed player quits at once, whatever Mojang answers', async t => {
+  const { fetch } = global
+  t.after(() => { global.fetch = fetch })
+  let asked = 0
+  const answers = {
+    down: async () => { throw new Error('Mojang is down') },
+    unknown: async () => new global.Response('', { status: 404 }),
+    another: async () => new global.Response(JSON.stringify({ id: ALEX, name: 'Notch' })),
+  }
+
+  for (const [name, answer] of Object.entries(answers)) {
+    global.fetch = () => { asked++; return answer() }
+    await fresh('4')
+    await status('4', [{ name: 'Notch', id: NOTCH }])
+    asked = 0
+    await quit('4', 'Notch', NOTCH)
+    assert.deepStrictEqual([quits(), await members('4'), asked], [[['Notch', NOTCH, 0]], [], 0], name)
+  }
 })
 
 test('a proxy\'s listed player quits, and one no longer listed is quietly forgotten', async () => {
