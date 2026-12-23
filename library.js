@@ -11,6 +11,7 @@ const { getKey } = require('./lib/utils')
 const Updater = require('./lib/updater')
 const Servers = require('./lib/servers')
 const Players = require('./lib/players')
+const LinkedGroups = require('./lib/linked-groups')
 const { convertOldData } = require('./lib/old-data')
 const Logger = require('./lib/logger')
 const Routes = require('./lib/routes')
@@ -83,6 +84,7 @@ function started (next) {
   // removes or repairs, once, in the background, data that older versions
   // left behind.
   if (nconf.get('runJobs')) {
+    LinkedGroups.forgetUntrustedServers()
     convertOldData(err => err && Logger.error('The data of older versions could not be converted:', err))
     setTimeout(Updater.updateServers, 10000)
     setTimeout(prunePlayerData, 120000)
