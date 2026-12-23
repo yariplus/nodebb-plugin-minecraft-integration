@@ -219,3 +219,10 @@ test('the pictures are those of the points looked up one by one', async () => {
     }
   }
 })
+
+test('a drawing that fails at once does not hold up the next', async () => {
+  const failing = new Promise((resolve, reject) => drawInTurn('throws', '192.0.2.1', () => { throw new Error('Broken.') }, err => (err ? reject(err) : resolve())))
+
+  await assert.rejects(failing, /Broken/)
+  assert.strictEqual(await ask('after', '192.0.2.1'), 'after')
+})
