@@ -15,33 +15,15 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  # Stops the release if the package doesn't work on a fresh NodeBB.
-  test-package:
-    uses: ./.github/workflows/test-package.yml
-    permissions:
-      contents: read
-
-  publish:
-    needs: test-package
+  tag:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-          package-manager-cache: false
-
-      # npm stage needs npm 11.15 or later. The major is pinned so a new
-      # npm can't change how releases are made without a change here.
-      - name: Update npm
-        run: npm install -g npm@^11.15.0
+          persist-credentials: false
 
       - name: Check the tag
         run: |
@@ -55,8 +37,28 @@ jobs:
             exit 1
           fi
 
+  # Stops the release if the package doesn't work on a fresh NodeBB.
+  test-package:
+    needs: tag
+    uses: ./.github/workflows/test-package.yml
+    permissions:
+      contents: read
+
+  test:
+    needs: tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
       - name: Install
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Test
         run: npm test
@@ -64,12 +66,38 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # A prerelease (1.2.3-beta.1) goes to the `next` dist-tag, so that only
-      # users who ask for it get it. Anything else is `latest`.
       # Stops the release if the package is missing a file the plugin needs.
       - name: Check the package
         run: node .github/check-package.js
 
+  # The only job that can get access to npm. It must not install the plugin's
+  # dependencies, run its scripts or tests, or use files or caches from the
+  # other jobs, since any of those could change what is released. The package
+  # has no build step, so it is made straight from the tagged commit.
+  publish:
+    needs: [tag, test-package, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      # npm stage needs npm 11.15 or later. The exact version is pinned so a new
+      # npm can't run here, or change how releases are made, without a change here.
+      - name: Update npm
+        run: npm install -g --ignore-scripts npm@11.21.3
+
+      # A prerelease (1.2.3-beta.1) goes to the `next` dist-tag, so that only
+      # users who ask for it get it. Anything else is `latest`.
       - name: Stage on npm
         run: |
           version="$(node -p "require('./package.json').version")"
@@ -78,4 +106,4 @@ jobs:
             *) tag=latest ;;
           esac
           echo "Staging $version as $tag"
-          npm stage publish --tag "$tag"
+          npm stage publish --ignore-scripts --tag "$tag"
