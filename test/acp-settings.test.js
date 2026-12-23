@@ -12,7 +12,36 @@ const Config = h.load('lib/config')
 
 const acp = fs.readFileSync(path.join(h.dir, 'public/js/acp.js'), 'utf8')
 
-const template = name => fs.readFileSync(path.join(h.dir, 'public/templates/admin/plugins', name), 'utf8')
+const views = path.join(h.dir, 'public/templates')
+const template = name => fs.readFileSync(path.join(views, 'admin', name), 'utf8')
+
+test('the admin search finds no pages that don\'t exist', () => {
+  // NodeBB lists every admin template outside a partials folder as a page.
+  const listed = fs.readdirSync(path.join(views, 'admin'), { recursive: true })
+    .map(file => file.split(path.sep).join('/'))
+    .filter(file => file.endsWith('.tpl') && !`/${file}`.includes('/partials/'))
+  assert.deepStrictEqual(listed, ['plugins/minecraft-integration.tpl'])
+})
+
+test('no widget has the template of another plugin\'s', () => {
+  // All plugins' templates are built into one folder, and the last of a name
+  // wins: NodeBB's own Chat widget is widgets/chat.tpl too.
+  assert(!fs.existsSync(path.join(views, 'widgets')))
+  assert(!fs.existsSync(path.join(views, 'admin/partials/widgets')))
+})
+
+test('every template that another one or a script names exists', () => {
+  const read = file => fs.readFileSync(file, 'utf8')
+  const files = (dir, ext) => fs.readdirSync(path.join(h.dir, dir), { recursive: true }).filter(f => f.endsWith(ext)).map(f => path.join(h.dir, dir, f))
+  const named = [
+    ...files('public/templates', '.tpl').flatMap(f => [...read(f).matchAll(/<!-- IMPORT (\S+)\.tpl -->/g)]),
+    ...[...files('lib', '.js'), ...files('public/js', '.js')].flatMap(f => [...read(f).matchAll(/'(admin\/(?:partials|plugins)\/[\w/-]+)(?:\.tpl)?'/g)]),
+  ].map(m => m[1])
+  assert(named.length > 30)
+  // NodeBB's own.
+  const core = ['partials/account/header', 'partials/account/footer']
+  for (const name of new Set(named)) if (!core.includes(name)) assert(fs.existsSync(path.join(views, `${name}.tpl`)), name)
+})
 
 test('settings are kept with settings.load and settings.save, not NodeBB\'s older framework', () => {
   assert.match(acp, /settings\.load\('minecraft-integration', \$form/)
@@ -26,7 +55,7 @@ test('settings are kept with settings.load and settings.save, not NodeBB\'s olde
 })
 
 test('every setting has a field on the page, by its name', () => {
-  const names = [...template('minecraft-integration.tpl').matchAll(/ name="(\w+)"/g), ...template('avatarSelectCDN.tpl').matchAll(/ name="(\w+)"/g)].map(m => m[1])
+  const names = [...template('plugins/minecraft-integration.tpl').matchAll(/ name="(\w+)"/g), ...template('partials/minecraft-integration/avatarSelectCDN.tpl').matchAll(/ name="(\w+)"/g)].map(m => m[1])
   for (const cdn of Object.values(Config.cdns)) {
     for (const variable of Object.values(cdn.variables || {})) names.push(variable.field)
   }
@@ -37,7 +66,7 @@ test('every setting has a field on the page, by its name', () => {
 
 test('the form\'s own load and save sockets exist', () => {
   Admin.init()
-  const found = [...template('minecraft-integration.tpl').matchAll(/data-socket-[gs]et="admin\.(\w+)\.(\w+)"/g)]
+  const found = [...template('plugins/minecraft-integration.tpl').matchAll(/data-socket-[gs]et="admin\.(\w+)\.(\w+)"/g)]
   assert.strictEqual(found.length, 2)
   for (const [, group, name] of found) assert.strictEqual(typeof stubs['./src/socket.io/admin'][group][name], 'function')
 })

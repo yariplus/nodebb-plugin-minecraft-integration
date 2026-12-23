@@ -1,4 +1,4 @@
-<!-- IMPORT admin/widgets/partials/server-select.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/server-select.tpl -->
 
 <label class="form-label">Map Plugin</label>
 <select class="form-select" name="mapplugin">
@@ -44,6 +44,6 @@
     <input class="form-control" type="text" name="mapz" placeholder="0">
 </div>
 
-<!-- IMPORT admin/widgets/partials/style-colors-check.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/style-colors-check.tpl -->
 
-<!-- IMPORT admin/widgets/partials/style-color-title.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/style-color-title.tpl -->

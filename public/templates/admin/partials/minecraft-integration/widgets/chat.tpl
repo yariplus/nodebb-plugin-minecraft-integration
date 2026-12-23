@@ -1,4 +1,4 @@
-<!-- IMPORT admin/widgets/partials/server-select.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/server-select.tpl -->
 
 <div class="mb-3">
   <label class="form-label">[[mi:chat_amount]]</label>

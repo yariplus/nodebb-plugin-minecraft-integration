@@ -1,4 +1,4 @@
-<!-- IMPORT admin/widgets/partials/server-select.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/server-select.tpl -->
 
 <div class="mb-3">
   <label class="form-label">[[mi:use_statistic]]</label>
@@ -41,7 +41,7 @@
   </select>
 </div>
 
-<!-- IMPORT admin/widgets/partials/style-colors-check.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/style-colors-check.tpl -->
 
 <div class="mb-3">
   <label class="form-label">[[mi:color_text]]</label>

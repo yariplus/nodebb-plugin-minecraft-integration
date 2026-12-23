@@ -170,7 +170,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
           return $avatarCDN.val(shownSource)
         }
 
-        app.parseAndTranslate('admin/plugins/avatarVariables', {avatar: cdn || {}}, html => {
+        app.parseAndTranslate('admin/partials/minecraft-integration/avatarVariables', {avatar: cdn || {}}, html => {
           if ($avatarCDN.val() !== chosen) return
           shownSource = chosen
           $avatarVariables.empty().append(html)
@@ -628,7 +628,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       // Make this parse the template properly.
       // app.parseAndTranslate leaves non-admin namespaces untranslated in the ACP.
       require(['benchpress'], benchpress => {
-        benchpress.render('admin/plugins/server', {}).then(template => {
+        benchpress.render('admin/partials/minecraft-integration/server', {}).then(template => {
           translator.translate(template, translatedTemplate => {
             $serverTemplate = $($.parseHTML(translatedTemplate))
             $addServer.prop('disabled', false)

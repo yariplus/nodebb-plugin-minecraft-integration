@@ -1,4 +1,4 @@
-<!-- IMPORT admin/widgets/partials/server-select.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/server-select.tpl -->
 
 <p>
 To enable a vote link, paste the server's vote link into the appropriate box.

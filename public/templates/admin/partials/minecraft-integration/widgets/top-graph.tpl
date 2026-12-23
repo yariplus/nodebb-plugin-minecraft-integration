@@ -1,4 +1,4 @@
-<!-- IMPORT admin/widgets/partials/server-select.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/server-select.tpl -->
 
 <label class="form-label">[[mi:max_players]]</label>
 <select class="form-select" name="showTopPlayers">
@@ -36,7 +36,7 @@
 
 <br>
 
-<!-- IMPORT admin/widgets/partials/style-colors-check.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/style-colors-check.tpl -->
 
 <label class="form-label">[[mi:graph_color_min]]</label>
 <input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorStart" />
