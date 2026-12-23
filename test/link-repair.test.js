@@ -11,7 +11,7 @@ stubs['./src/user'] = { exists: async uid => ['2', '3', '5'].includes(String(uid
 const groupsFile = path.join(h.dir, 'lib/linked-groups.js')
 require.cache[groupsFile] = { id: groupsFile, filename: groupsFile, loaded: true, exports: { onLink: async () => {}, onUnlink: async () => {}, syncUser: async () => {} } }
 
-const { repairLinks } = h.load('lib/players')
+const { repairLinks, getLinkProblem } = h.load('lib/players')
 
 const A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
@@ -48,4 +48,17 @@ test('half removed links and those of deleted users are repaired once', async ()
   db.sortedSetAdd('mi:uid:linked', 1, 99)
   await run()
   assert((await members('mi:uid:linked')).includes('99'))
+})
+
+test('a player whose account was deleted while the plugin was off can be linked again', async () => {
+  link(GONE, 4, 500)
+  db.sortedSetAdd('mi:uid:linked', 500, 4)
+  link(B, 3, 200)
+  await h.tick()
+
+  h.settings.allowSharedPlayers = 0
+  assert.strictEqual(await getLinkProblem(B, 2), 'player-taken')
+  assert.strictEqual(await getLinkProblem(GONE, 2), null)
+  assert.deepStrictEqual(await members(`yuuid:${GONE}:uids`), [])
+  assert(!(await members('mi:uid:linked')).includes('4'))
 })

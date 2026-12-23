@@ -1,8 +1,6 @@
 /* globals app, ajaxify, config, requirejs, socket, $ */
 
 $(() => {
-  console.log('Loading Minecraft Integration...')
-
   // The widgets on this page: [{el, sid, type}].
   let widgets = []
   // app.alertError/app.alertSuccess were removed from NodeBB; use the alerts module.
@@ -608,8 +606,6 @@ $(() => {
     const events = missedEvents || []
     missedEvents = null
     events.forEach(({ handle, data }) => handle(data))
-
-    resizeEnd()
   })
 
   // The events since the visitor left for another page: [{handle, data}].
@@ -1017,32 +1013,6 @@ $(() => {
 
     if (!waitingAvatars.length) setTimeout(lookUpUsers, 50)
     waitingAvatars.push({ id, $avatar })
-  }
-
-  // Delay window resize response based on delta delay.
-  ((() => {
-    const delta = 10
-    let rtime = new Date()
-    let timeout = false
-    $(window).resize(() => {
-      rtime = new Date()
-      if (timeout === false) {
-        timeout = true
-        setTimeout(resizeend, delta)
-      }
-    })
-    function resizeend () {
-      if (new Date() - rtime < delta) {
-        setTimeout(resizeend, delta)
-      } else {
-        timeout = false
-        // Do thing.
-        resizeEnd()
-      }
-    }
-  })())
-
-  function resizeEnd () {
   }
 
   $(document).on('mouseenter mouseleave focusin focusout', '.mi-serveraddresscopy', function (e) {

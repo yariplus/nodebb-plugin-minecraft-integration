@@ -42,7 +42,6 @@
     "async": "3.2.6",
     "benchpressjs": "2.5.5",
     "eslint": "^10.0.0",
-    "jsesc": "3.1.0",
     "validator": "13.15.35"
   },
   "nbbpm": {
