@@ -7,7 +7,7 @@ const { db } = h
 const { setServerConfig } = h.load('lib/controllers/controllers-admin')
 
 const save = data => h.call(setServerConfig, data)
-const config = (name, more) => ({ name, address: 'mc.example.com', APIKey: `key-${name}`, ...more })
+const config = (name, more) => ({ name, address: 'mc.example.com', APIKey: `key-${name}-0123456789`, ...more })
 
 test('new servers never take the id of one that exists, also past ten servers', async () => {
   // Servers 0 to 11, as an older version may have made them.
@@ -81,11 +81,11 @@ test('an editor that was open for long saves only what was changed in it', async
   const { sid, config: loaded } = await save({ config: config('Shared', { slug: 'shared' }) })
 
   // Meanwhile another admin makes a new key and disables the server.
-  await save({ sid, config: { ...loaded, APIKey: 'key-new', disable: 1 }, loaded })
+  await save({ sid, config: { ...loaded, APIKey: 'key-new-0123456789', disable: 1 }, loaded })
   const result = await save({ sid, config: { ...loaded, name: 'Shared Two' }, loaded })
 
-  assert.deepStrictEqual([result.config.name, result.config.APIKey, result.config.disable, result.config.slug], ['Shared Two', 'key-new', 1, 'shared'])
-  assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).APIKey, 'key-new')
+  assert.deepStrictEqual([result.config.name, result.config.APIKey, result.config.disable, result.config.slug], ['Shared Two', 'key-new-0123456789', 1, 'shared'])
+  assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).APIKey, 'key-new-0123456789')
 
   // Two processes of the forum at once, neither seeing the other's change.
   const { getObject, setObject } = db
@@ -106,5 +106,24 @@ test('an editor that was open for long saves only what was changed in it', async
 
   // Without what it was filled with, all of it is saved.
   await save({ sid, config: loaded })
-  assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).APIKey, 'key-Shared')
+  assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).APIKey, 'key-Shared-0123456789')
+})
+
+test('a new key needs 16 characters, and a server keeps the shorter one it has', async () => {
+  await assert.rejects(save({ config: config('Short', { APIKey: 'x'.repeat(15) }) }), /at least 16/)
+  const { sid, config: loaded } = await save({ config: config('Short', { APIKey: 'x'.repeat(16) }) })
+  await assert.rejects(save({ sid, config: { ...loaded, APIKey: 'short' }, loaded }), /at least 16/)
+  assert.strictEqual((await db.getObject(`mi:server:${sid}:config`)).APIKey, 'x'.repeat(16))
+
+  // Stored by an older version.
+  await db.setObjectField(`mi:server:${sid}:config`, 'APIKey', 'old')
+  const old = { ...loaded, APIKey: 'old' }
+  await save({ sid, config: { ...old, name: 'Renamed' }, loaded: old })
+  await save({ sid, config: { ...old, name: 'Renamed again' } })
+  await assert.rejects(save({ sid, config: { ...old, APIKey: 'older' }, loaded: old }), /at least 16/)
+  const stored = await db.getObject(`mi:server:${sid}:config`)
+  assert.deepStrictEqual([stored.name, stored.APIKey], ['Renamed again', 'old'])
+
+  // One the forum makes is long enough.
+  assert((await save({ config: config('Made', { APIKey: '' }) })).config.APIKey.length >= 16)
 })
