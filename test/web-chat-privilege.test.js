@@ -67,7 +67,7 @@ test('the widget shows the box for sending only to linked users with the privile
     db.setObject(`mi:profile:abc${uid}`, { id: `abc${uid}`, name: `Steve${uid}` })
   }
 
-  const template = fs.readFileSync(path.join(h.dir, 'public/templates/widgets/chat.tpl'), 'utf8').replace(/<!-- IMPORT [^>]*-->/, '')
+  const template = fs.readFileSync(path.join(h.dir, 'public/templates/minecraft-integration/widgets/chat.tpl'), 'utf8').replace(/<!-- IMPORT [^>]*-->/, '')
   benchpress.registerHelper('tx', key => key)
   const hasInput = async uid => {
     const data = await h.call(W.render, { sid: 0, uid })

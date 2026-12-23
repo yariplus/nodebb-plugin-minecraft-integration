@@ -39,7 +39,7 @@ test('extra rows fill in placeholders, shown as text', async () => {
     { label: 'Missing', text: '[] a|b', labelFrom: '', textFrom: '[%unknown%] a|b' },
   ])
 
-  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/widgets/status.tpl'), 'utf8'), widget)
+  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/minecraft-integration/widgets/status.tpl'), 'utf8'), widget)
   assert(html.includes('&lt;b&gt;$5') && !html.includes('<b>$5'))
   // What the page fills in again with each status.
   assert(html.includes('data-mi-text="%server_online% players">3 players<'))

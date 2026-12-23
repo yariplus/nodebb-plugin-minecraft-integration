@@ -30,10 +30,10 @@
 
 					<form id="minecraft-integration" autocomplete="off" data-socket-get="admin.MinecraftIntegration.getSettings" data-socket-set="admin.MinecraftIntegration.saveSettings">
 
-						<!-- IMPORT admin/plugins/avatarSelectCDN.tpl -->
+						<!-- IMPORT admin/partials/minecraft-integration/avatarSelectCDN.tpl -->
 
             <div id="avatarVariables">
-						<!-- IMPORT admin/plugins/avatarVariables.tpl -->
+						<!-- IMPORT admin/partials/minecraft-integration/avatarVariables.tpl -->
             </div>
 
 						<div class="row input-row mb-3">

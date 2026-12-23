@@ -100,12 +100,12 @@ test('a widget of a deleted or disabled server is left out, whatever it is set t
 })
 
 test('the widget editor offers only options that do something', () => {
-  const fields = tpl => new Set([...load(`admin/widgets/${tpl}`).matchAll(/name="([^"]+)"/g)].map(m => m[1]))
+  const fields = tpl => new Set([...load(`admin/partials/minecraft-integration/widgets/${tpl}`).matchAll(/name="([^"]+)"/g)].map(m => m[1]))
 
   // The players grid has no MOTD.
   assert(!fields('players-grid').has('colorMOTD'))
   // Each opens by itself: one opened by its class opened those of every widget.
-  assert(!/data-bs-target="\./.test(load('admin/widgets/status')))
+  assert(!/data-bs-target="\./.test(load('admin/partials/minecraft-integration/widgets/status')))
 })
 
 test('the preview has the title as text', async () => {

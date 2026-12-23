@@ -1,4 +1,4 @@
-<!-- IMPORT admin/widgets/partials/server-select.tpl -->
+<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/server-select.tpl -->
 
 <div class="mi-accordion">
     <details class="card mb-2">
@@ -32,7 +32,7 @@
         <summary class="card-header">[[mi:style_options]]</summary>
         <div class="card-body">
 
-			<!-- IMPORT admin/widgets/partials/style-colors-check.tpl -->
+			<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/style-colors-check.tpl -->
 
             <div class="mb-3">
                 <label class="form-label">Title&nbsp;Color</label>
@@ -51,7 +51,7 @@
                 <input type="color" class="form-control form-control-color ajaxInputColorPicker" name="colorText" preview=".mcWidgetText">
             </div>
 
-			<!-- IMPORT admin/widgets/partials/style-avatar-borders.tpl -->
+			<!-- IMPORT admin/partials/minecraft-integration/widgets/partials/style-avatar-borders.tpl -->
 
         </div>
     </details>

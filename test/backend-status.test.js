@@ -78,7 +78,7 @@ test('a backend adds its details and leaves the proxy\'s alone', async () => {
 
   // The widget shows the TPS beside the server.
   const widget = await h.call(Status.render, { ...st })
-  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/widgets/status.tpl'), 'utf8'), widget)
+  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/minecraft-integration/widgets/status.tpl'), 'utf8'), widget)
   assert(/lobby<\/span> <span class="opacity-75">\(<span class="mi-proxy-server-players">1<\/span>\)<\/span> <span class="opacity-75 mi-proxy-server-tps" title="world">TPS 19.5/.test(html))
 })
 
@@ -92,7 +92,7 @@ test('a backend whose name the proxy doesn\'t list shows as a server of its own'
   assert.deepStrictEqual(st.servers.map(s => [s.name, s.uncounted || false, s.tps]), [['lobby', false, undefined], ['survival', false, undefined], ['My Paper', true, '19.5']])
 
   const widget = await h.call(Status.render, { ...st })
-  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/widgets/status.tpl'), 'utf8'), widget)
+  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/minecraft-integration/widgets/status.tpl'), 'utf8'), widget)
   assert(html.includes('My Paper</span> <span class="opacity-75 mi-proxy-server-tps"'))
 })
 

@@ -36,7 +36,7 @@ test('a proxy lists its servers with their player counts', async () => {
 
   // The widget shows the names as text.
   const widget = await h.call(Status.render, { ...st })
-  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/widgets/status.tpl'), 'utf8'), widget)
+  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/minecraft-integration/widgets/status.tpl'), 'utf8'), widget)
   assert(html.includes('&lt;b&gt;survival') && !html.includes('<b>survival') && html.includes('creative'))
 })
 
