@@ -30,7 +30,7 @@
 	"help_server_slug": "Changes the URL that the server data is viewable at.",
 	"error_server_slug": "A slug needs at least 4 characters and can only have letters, numbers and dashes.",
 	"server_trusted": "Trusted",
-	"help_server_trusted": "Turn this off for a server run by someone you don't fully trust. It then isn't sent the forum notifications of its players, and can't set the prefix and name shown for them on posts and profiles.",
+	"help_server_trusted": "Turn this off for a server run by someone you don't fully trust. It then isn't sent the forum notifications of its players, can't set the prefix and name shown for them on posts and profiles, and can't use /link or linked groups.",
 	"server_disable": "Disable Server",
 	"help_server_disable": "The server's data is kept, but the forum ignores updates sent with its API key, stops pinging it, and its widgets show no data.",
 	"log_level": "Log Level",
