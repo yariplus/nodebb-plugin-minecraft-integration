@@ -144,6 +144,8 @@ These show which forum account belongs to which player, so they need the forum's
 
 The three head styles are drawn by the forum from the player's Mojang skin, whichever avatar source is set in the settings. If the skin cannot be fetched, the default avatar is returned.
 
+They and the faces of pocket players are drawn one at a time, with a pause after each, so that the forum has time for its other requests, and the drawn ones are kept. Visitors, told apart by their IP address, take turns. At most 500 pictures wait to be drawn, in each NodeBB process. When more are asked for, the visitor with the most waiting is answered with the default avatar and `Cache-Control: no-store`, or with the head drawn from the player's skin before.
+
 Avatars and skins are stored by the forum, and these routes only read what is stored. The forum's pages and widgets start fetching the avatars of the players they list, from the avatar source they show them from, without waiting for them. An avatar or skin that is not stored yet is answered with the default avatar and `Cache-Control: no-store`, and fetched in the background. Once a stored one is older than the avatar expiry (the `avatarExpiry` setting, in minutes, 60 if unset), it is fetched again in the background, and the stored one is answered until the new one replaces it. A player whose skin cannot be fetched keeps their stored avatar. Avatars and skins that nothing has asked for in 30 days are removed. The forum fetches the avatars and skins of players it doesn't know (ones no server has reported and no one has linked) only a few times a minute, so a name asked for by these routes alone may keep the default avatar for a while.
 
 ## Notifications sent to the game
