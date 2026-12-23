@@ -40,7 +40,7 @@ The server connects to the forum, and sends its status every minute and events s
 | Server Name | The name shown on widgets and pages. |
 | Server Address | The address players use to connect. Also used for the Server List Ping. |
 | Server Slug | The server's page is at `/mc/server/<slug>`. Changing it frees the old one; leaving it empty gives the server none. |
-| API Key | Connects the Minecraft server to the forum. **Regenerate** makes a new one. |
+| API Key | Connects the Minecraft server to the forum. **Regenerate** makes a new one. A new key has at least 16 characters; a shorter one from before keeps working. |
 | Avatar Source | Where this server's player avatars come from. Defaults to the forum's setting. |
 | Ping the Server | Turns the Server List Ping on or off. On by default. |
 | Hide Plugins | Keeps the server's plugin list off widgets and the API. |
