@@ -7,6 +7,7 @@ const h = require('./helpers/harness')()
 const { db, emitted } = h
 const C = h.load('lib/controllers/controllers-servers')
 const Servers = h.load('lib/servers')
+const Players = h.load('lib/players')
 const Sockets = h.load('lib/sockets')
 const { GRAPH } = h.load('lib/widgets/tps-graph')
 
@@ -122,4 +123,130 @@ test('the TPS graph of a network shows its slowest backend, and nothing where no
   assert.deepStrictEqual((await readings()).map(point => point.value), [12.3])
   await store({})
   assert.deepStrictEqual((await readings()).map(point => point.value), [0, 12.3])
+})
+
+// Quits of players the forum doesn't show, such as staff who are hidden.
+const NOTCH = '069a79f444e94726a5befca90e38aaf5'
+const members = sid => db.getSortedSetRange(`mi:server:${sid}:players`, 0, -1)
+const quits = () => emitted.filter(e => e.ev === 'mi.PlayerQuit').map(e => [e.d.player.name, e.d.player.id, e.d.onlinePlayers])
+const seen = async () => { await h.tick(); return (await h.call(Players.getPlayersSeenSince, 0)).map(player => player.name).sort() }
+const fresh = async sid => {
+  await h.tick()
+  await db.deleteAll([`mi:server:${sid}`, `mi:server:${sid}:players`, `mi:server:${sid}:instances`, 'mi:players:seen', 'mi:players:seen:names', 'mi:players:seen:byname', `yuuid:${STEVE}`, 'mi:name:Notch', 'mi:name:pocket:Pocket_Pete'])
+  await db.setObject(`mi:server:${sid}:config`, { name: sid })
+  emitted.length = 0
+}
+// Mojang knows only Notch. Each question asked is noted.
+const mojang = (t, whileAsked = async () => {}) => {
+  const asked = []
+  const { fetch } = global
+  t.after(() => { global.fetch = fetch })
+  global.fetch = async url => {
+    asked.push(String(url))
+    await whileAsked()
+    return new global.Response(JSON.stringify({ id: NOTCH, name: 'Notch' }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }
+  return asked
+}
+
+test('the quit of a player who is not listed is told to nobody and not stored', async t => {
+  await fresh('4')
+  const asked = mojang(t)
+  // Copied, without the empty sets that reading makes in the harness.
+  const stored = () => Object.fromEntries([...db.store]
+    .filter(([key, value]) => !(value instanceof Map && !value.size))
+    .map(([key, value]) => [key, value && typeof value === 'object' ? (value[Symbol.iterator] ? [...value] : { ...value }) : value]))
+  // Known from a join, and hidden since.
+  await join('4', '.Steve', STEVE, { playtime: 1000, prefix: '[A]' })
+  await status('4', [{ name: '.Alex', id: ALEX }])
+  await h.tick()
+  await db.deleteAll(['mi:players:seen', 'mi:players:seen:names', 'mi:players:seen:byname'])
+  const before = stored()
+  emitted.length = 0
+
+  await quit('4', '.Steve', STEVE, { playtime: 5000, prefix: '[B]' })
+  await quit('4', 'Notch', NOTCH)
+  await quit('4', 'Pocket_Pete', POCKET, { pocket: true })
+  // Listed, but on another server.
+  await quit('5', '.Alex', ALEX)
+  await h.tick()
+
+  assert.deepStrictEqual(emitted, [])
+  assert.deepStrictEqual(await seen(), [])
+  assert.deepStrictEqual(stored(), before)
+  assert.deepStrictEqual(asked, [])
+
+  await assert.rejects(quit('4', 'bad:name', STEVE), /quit\(\)/)
+})
+
+test('the quit of a player listed by a status counts, once', async () => {
+  await fresh('4')
+  await status('4', [{ name: '.Steve', id: STEVE }, { name: '.Alex', id: ALEX }])
+  await h.tick()
+  await db.deleteAll(['mi:players:seen', 'mi:players:seen:names'])
+
+  await Promise.all([quit('4', '.Steve', STEVE), quit('4', '.Steve', STEVE)])
+  assert.deepStrictEqual(quits(), [['.Steve', STEVE, 1]])
+  assert.deepStrictEqual(await seen(), ['.Steve'])
+  assert.deepStrictEqual(await members('4'), [`.Alex:${ALEX}`])
+})
+
+test('a player listed under another name or an older form of the id quits with the name shown', async () => {
+  const dashed = '00000000-0000-0000-0009-000000000001'
+  for (const member of [`.steve:${STEVE}`, `.Old_name:${STEVE}`, `.steve:${dashed}`]) {
+    await fresh('4')
+    await db.sortedSetAdd('mi:server:4:players', 0, member)
+    await quit('4', '.Steve', STEVE)
+    const name = member.split(':')[0]
+    assert.deepStrictEqual(quits(), [[name, STEVE, 0]])
+    assert.deepStrictEqual(await members('4'), [])
+    assert.deepStrictEqual(await seen(), [name])
+  }
+
+  // The same name with another id is another player.
+  await fresh('4')
+  await db.sortedSetAdd('mi:server:4:players', 0, `.Steve:${ALEX}`)
+  await quit('4', '.Steve', STEVE)
+  assert.deepStrictEqual([quits(), await members('4')], [[], [`.Steve:${ALEX}`]])
+})
+
+test('a quit comes after the status sent before it, and not after one that already dropped the player', async t => {
+  await fresh('4')
+  await Promise.all([status('4', [{ name: '.Steve', id: STEVE }]), quit('4', '.Steve', STEVE)])
+  assert.deepStrictEqual([quits(), await members('4')], [[['.Steve', STEVE, 0]], []])
+
+  // The status comes while Mojang is asked about the player.
+  await fresh('4')
+  await db.sortedSetAdd('mi:server:4:players', 0, `Notch:${NOTCH}`)
+  const asked = mojang(t, () => status('4', []))
+  await quit('4', 'Notch', NOTCH)
+  assert.strictEqual(asked.length, 1)
+  assert.deepStrictEqual([quits(), await seen()], [[], []])
+})
+
+test('a proxy\'s listed player quits, and one no longer listed is quietly forgotten', async () => {
+  await fresh('4')
+  const steve = { name: '.Steve', id: STEVE }
+  const alex = { name: '.Alex', id: ALEX }
+  await status('4', [steve], { instance: 'proxy-a' })
+  await status('4', [alex], { instance: 'proxy-b' })
+  await quit('4', '.Steve', STEVE, { instance: 'proxy-b' })
+  assert.deepStrictEqual(quits(), [['.Steve', STEVE, 1]])
+
+  // Only the stored players of an instance still have this one.
+  await h.call((d, n) => Servers.addInstancePlayer('4', 'proxy-a', steve, n))
+  emitted.length = 0
+  await quit('4', '.Steve', STEVE)
+  assert.deepStrictEqual(quits(), [])
+  await status('4', [alex], { instance: 'proxy-b' })
+  assert.deepStrictEqual(await members('4'), [`.Alex:${ALEX}`])
+})
+
+test('a stop that names a player who is not listed does not tell who it is', async () => {
+  await fresh('4')
+  await status('4', [{ name: '.Alex', id: ALEX }])
+  emitted.length = 0
+  await h.call(C.stop, { sid: '4', players: [{ id: STEVE, name: '.Steve' }, ALEX] })
+  assert.deepStrictEqual(quits(), [['.Alex', ALEX, 0]])
+  assert(!(await seen()).includes('.Steve') && !JSON.stringify(emitted).includes('.Steve'))
 })
