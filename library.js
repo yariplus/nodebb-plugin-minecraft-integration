@@ -85,7 +85,7 @@ function started (next) {
   if (nconf.get('runJobs')) {
     convertOldData(err => err && Logger.error('The data of older versions could not be converted:', err))
     setTimeout(Updater.updateServers, 10000)
-    setTimeout(pruneSeenNames, 120000)
+    setTimeout(prunePlayerData, 120000)
     setTimeout(() => Servers.removeStaleData(err => err && Logger.error('Stale data could not be removed:', err)), 60000)
     setTimeout(() => Players.repairLinks(err => err && Logger.error('The links of older versions could not be repaired:', err)), 15000)
   }
@@ -94,9 +94,10 @@ function started (next) {
 }
 
 // At the start, and once a day.
-function pruneSeenNames () {
-  Players.pruneSeenNames().catch(err => Logger.error('The names of players not seen in a long time could not be removed:', err))
-  setTimeout(pruneSeenNames, 24 * 60 * 60 * 1000).unref()
+async function prunePlayerData () {
+  await Players.pruneSeenNames().catch(err => Logger.error('The names of players not seen in a long time could not be removed:', err))
+  await Players.prunePlayers().catch(err => Logger.error('Players not seen in a long time could not be removed:', err))
+  setTimeout(prunePlayerData, 24 * 60 * 60 * 1000).unref()
 }
 
 // Modify Templates
