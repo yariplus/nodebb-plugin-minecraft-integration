@@ -103,7 +103,7 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 
 Player ids are Minecraft UUIDs without dashes. A Bedrock player who joins through Geyser and Floodgate has the id Floodgate gives them, which starts with sixteen zeros, and a name that usually starts with `.`; the forum takes their joins and quits without looking them up at Mojang.
 
-As the forum user routes below, these need the forum's privilege to view the user list, and without it answer 403.
+As the forum user routes below, these need the forum's privilege to view the user list. Without it they answer 403, or 401 to a guest.
 
 | Route | Answer |
 | --- | --- |
