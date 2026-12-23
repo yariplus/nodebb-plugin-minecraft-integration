@@ -6,7 +6,11 @@ const h = require('./helpers/harness')()
 const { db, settings, stubs } = h
 
 const names = { 5: 'yariplus', 6: 'alice' }
-stubs['./src/user'] = { getUsersFields: async (uids, fields) => uids.map(uid => ({ uid, username: names[uid] })) }
+stubs['./src/user'] = {
+  exists: async uid => !!names[uid],
+  // As NodeBB's for an account that is gone.
+  getUsersFields: async (uids, fields) => uids.map(uid => ({ uid, username: names[uid] || '[[global:former-user]]' })),
+}
 stubs['./src/controllers/helpers'] = {}
 
 const { keygen } = h.load('lib/controllers/controllers-integration')
@@ -60,4 +64,19 @@ test('every forum user a shared player is linked to is named', async () => {
   const result = await h.call(keygen, { id: A, name: 'Alice' })
 
   assert.deepStrictEqual(result.linked, ['yariplus', 'alice'])
+})
+
+test('an account deleted while the plugin was off does not keep the player', async () => {
+  const C = 'c'.repeat(32)
+  db.sortedSetAdd(`yuuid:${C}:uids`, 1, '9')
+  db.sortedSetAdd('uid:9:yuuids', 1, C)
+  await h.tick()
+
+  settings.allowSharedPlayers = '0'
+  const result = await h.call(keygen, { id: C, name: 'Carol' })
+  delete settings.allowSharedPlayers
+
+  assert.deepStrictEqual(result.linked, [])
+  assert.strictEqual(result.linkAnother, true)
+  assert.deepStrictEqual(await db.getSortedSetRange(`yuuid:${C}:uids`, 0, -1), [])
 })
