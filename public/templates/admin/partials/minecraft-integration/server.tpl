@@ -83,6 +83,15 @@
     <div class="row input-row mb-3">
       <div class="col-12 col-sm-7 input-field">
         <label class="form-label">
+          <input name="trusted" class="" type="checkbox" style="width:16px;height:16px;">
+          [[mi:server_trusted]]
+        </label>
+      </div>
+      <div class="col-sm-5 help-text" data-help="[[mi:help_server_trusted]]"></div>
+    </div>
+    <div class="row input-row mb-3">
+      <div class="col-12 col-sm-7 input-field">
+        <label class="form-label">
           <input name="disable" class="" type="checkbox" style="width:16px;height:16px;">
           [[mi:server_disable]]
         </label>
