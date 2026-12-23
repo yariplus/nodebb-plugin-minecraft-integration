@@ -40,11 +40,21 @@ The server connects to the forum, and sends its status every minute and events s
 | Server Name | The name shown on widgets and pages. |
 | Server Address | The address players use to connect. Also used for the Server List Ping. |
 | Server Slug | The server's page is at `/mc/server/<slug>`. Changing it frees the old one; leaving it empty gives the server none. |
-| API Key | Connects the Minecraft server to the forum. **Regenerate** makes a new one. |
+| API Key | Connects the Minecraft server to the forum. **Regenerate** makes a new one. A new key has at least 16 characters; a shorter one from before keeps working. |
 | Avatar Source | Where this server's player avatars come from. Defaults to the forum's setting. |
 | Ping the Server | Turns the Server List Ping on or off. On by default. |
 | Hide Plugins | Keeps the server's plugin list off widgets and the API. |
+| Trusted | On by default. Turn it off for a server run by someone you don't fully trust, see below. |
 | Disable Server | Keeps the server's data, but the forum stops taking its updates (its API key is refused), stops pinging it, and its widgets show nothing. |
+
+### Servers run by others
+
+Whoever has a server's API key can report any player as online or joined on it. With **Trusted** off, that server:
+
+- isn't sent the forum notifications of its players, or how many are unread. Players who are on a trusted server still get theirs there.
+- doesn't set the prefix, display name, group and play time the forum keeps for a player. Prefixes and names it set while it was trusted are no longer shown on posts and profiles, until the player joins a trusted server.
+
+Its own page, widgets, chat, `/link` and linked groups work as before. **Forum Groups Servers Can Link** in the settings limits the groups.
 
 ### Without the plugin
 
@@ -70,7 +80,7 @@ Settings for linking, under the **Settings** tab:
 - **Let More Than One User Link the Same Player**
 - **Require a Linked Player to Post**: users without a linked player can't post. Admins and global moderators are exempt.
 - **Show Prefixes** and **Show Display Names** on posts.
-- **Send Forum Notifications to Players in Game**: linked players who are online are told about new forum notifications, and get a count of unread ones when they join.
+- **Send Forum Notifications to Players in Game**: linked players who are online are told about new forum notifications, and get a count of unread ones when they join. Only servers with **Trusted** on are sent these.
 
 The NodeBB Integration plugin can also require players to link an account before they can play. See its README.
 

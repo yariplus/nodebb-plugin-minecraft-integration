@@ -260,7 +260,7 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
     var SERVER_FIELDS = { name: 'name', address: 'address', slug: 'slug', APIKey: 'api-key', avatarCDN: 'server-avatar-cdn' }
 
     // And its checkboxes.
-    var SERVER_FLAGS = { hidePlugins: 'hide-plugins', listPing: 'list-ping', disable: 'disable' }
+    var SERVER_FLAGS = { hidePlugins: 'hide-plugins', listPing: 'list-ping', disable: 'disable', trusted: 'trusted' }
 
     // A server's config as its editor shows it.
     function readServer ($server) {
@@ -332,6 +332,8 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       // On unless turned off, also for servers saved before it existed.
       $server.find('[name="list-ping"]').prop('checked', !server || String(server.listPing) !== '0')
       $server.find('[name="disable"]').prop('checked', !!server && String(server.disable) === '1')
+      // On unless turned off, also for servers saved before it existed.
+      $server.find('[name="trusted"]').prop('checked', !server || String(server.trusted) !== '0')
 
       if (server) rememberSaved($server)
 

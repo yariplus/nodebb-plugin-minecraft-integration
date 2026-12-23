@@ -54,10 +54,10 @@ test('a changed key stops working, and the new one works', async () => {
 
 test('a server\'s new key works at once after it is saved', async () => {
   const { setServerConfig } = h.load('lib/controllers/controllers-admin')
-  assert((await lookup('key-saved')).err.invalidKey)
+  assert((await lookup('key-saved-0123456789')).err.invalidKey)
 
-  await h.call(setServerConfig, { sid: '1', config: { name: 'One', APIKey: 'key-saved' } })
-  assert.strictEqual((await lookup('key-saved')).sid, '1')
+  await h.call(setServerConfig, { sid: '1', config: { name: 'One', APIKey: 'key-saved-0123456789' } })
+  assert.strictEqual((await lookup('key-saved-0123456789')).sid, '1')
 
   // Saved through another process of the forum.
   assert((await lookup('key-other')).err.invalidKey)
