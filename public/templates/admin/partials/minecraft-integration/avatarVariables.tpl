@@ -1,29 +1,29 @@
-<!-- BEGIN avatar.variables -->
+{{{ each avatar.variables }}}
 
-<!-- IF avatar.variables.select -->
+{{{ if ./select }}}
 
 <div class="row input-row mb-3">
   <div class="col-12 col-sm-7 input-field">
-    <label for="{avatar.variables.field}" class="form-label">{avatar.variables.name}</label>
-    <select id="{avatar.variables.field}" name="{avatar.variables.field}" class="form-select">
-    <!-- BEGIN avatar.variables.values -->
-      <option value="{@key}"<!-- IF avatar.variables.values.default --> selected="selected"<!-- ENDIF avatar.variables.values.default -->>{avatar.variables.values.name}</option>
-    <!-- END avatar.variables.values -->
+    <label for="{./field}" class="form-label">{./name}</label>
+    <select id="{./field}" name="{./field}" class="form-select">
+    {{{ each ./values }}}
+      <option value="{@key}"{{{ if ./default }}} selected="selected"{{{ end }}}>{./name}</option>
+    {{{ end }}}
     </select>
   </div>
   <div class="col-sm-5 help-text" data-help=""></div>
 </div>
 
-<!-- ELSE -->
+{{{ else }}}
 
 <div class="row input-row mb-3">
   <div class="col-12 col-sm-7 input-field">
-    <label for="{avatar.variables.field}" class="form-label">{avatar.variables.name}</label>
-    <input id="{avatar.variables.field}" name="{avatar.variables.field}" <!-- IF avatar.variables.number --> type="number" min="1" max="512" step="1"<!-- ENDIF avatar.variables.number --> class="form-control" value="{avatar.variables.default}" />
+    <label for="{./field}" class="form-label">{./name}</label>
+    <input id="{./field}" name="{./field}" {{{ if ./number }}} type="number" min="1" max="512" step="1"{{{ end }}} class="form-control" value="{./default}" />
   </div>
   <div class="col-sm-5 help-text" data-help=""></div>
 </div>
 
-<!-- ENDIF avatar.variables.select -->
+{{{ end }}}
 
-<!-- END avatar.variables -->
+{{{ end }}}

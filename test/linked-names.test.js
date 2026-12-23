@@ -57,3 +57,18 @@ test('a player linked or unlinked is found, or not, at once', async () => {
   await promise(next => unlink(A, '5', next))
   assert.strictEqual(await byName('alice'), undefined)
 })
+
+test('the route finds a Bedrock player by a name with spaces and other letters', async () => {
+  stubs['./src/privileges'] = { global: { can: async () => true } }
+  const { user } = h.load('lib/controllers/controllers-users')
+  const get = name => new Promise(resolve => user({ params: { name } }, {
+    status: code => ({ json: () => resolve(code) }),
+    render: (view, { data }) => resolve(data.username),
+  }))
+  const id = `${'0'.repeat(16)}0009000000000abc`
+  db.setObject(`yuuid:${id}`, { id, name: '.ゲーマー 太郎' })
+  await promise(next => link(id, '5', next))
+
+  assert.strictEqual(await get('.ゲーマー 太郎'), 'yariplus')
+  assert.strictEqual(await get('a:b'), 404)
+})

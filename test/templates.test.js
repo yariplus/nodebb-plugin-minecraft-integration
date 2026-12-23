@@ -58,3 +58,16 @@ test('another error of a template is not taken for one that is missing', async (
   Widgets.init({ render: (name, data, next) => next(new Error('broken')) })
   await assert.rejects(h.call(Widgets.getWidgets, []), /broken/)
 })
+
+test('no template gives a warning when it is compiled', async () => {
+  const files = fs.readdirSync(views, { recursive: true }).map(String).filter(file => file.endsWith('.tpl'))
+  const warnings = []
+  const { warn } = console
+  console.warn = (...args) => warnings.push(args.join(' '))
+  try {
+    for (const file of files) await benchpress.precompile(fs.readFileSync(path.join(views, file), 'utf8'), { filename: file })
+  } finally {
+    console.warn = warn
+  }
+  assert.deepStrictEqual(warnings, [])
+})

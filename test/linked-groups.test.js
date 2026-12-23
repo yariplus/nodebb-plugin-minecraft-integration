@@ -174,6 +174,28 @@ test('syncing every member catches up players who are offline', async () => {
   assert(!members('VIP').includes('5'))
 })
 
+test('a sync keeps Bedrock players whatever their names have', async () => {
+  const { writeRanksWithMembers } = h.load('lib/controllers/controllers-ranks')
+  const sync = async names => {
+    // The player's ranks haven't changed just now.
+    await db.delete('mi:server:0:rank-changes')
+    await h.call(writeRanksWithMembers, { sid: '0', ranks: [{ name: 'Bedrock', linked: true, members: names.map(name => ({ id: A, name })) }] })
+  }
+
+  const before = await db.getSortedSetRange('mi:server:0:linked-ranks', 0, -1)
+  for (const name of ['.Gamer_Two', '.Bedrock Two', '.ゲーマー太郎', 'a:b', undefined]) {
+    await sync([name])
+    assert.deepStrictEqual(members('Bedrock'), ['5'], String(name))
+  }
+
+  // Stored without a name that can't be shown.
+  assert.deepStrictEqual(await db.getSortedSetRange('mi:server:0:rank:Bedrock:members', 0, -1), [`${A}:`])
+
+  await sync([])
+  assert.deepStrictEqual(members('Bedrock'), [])
+  await h.call(LG.writeLinkedRanks, { sid: '0', ranks: before.map(name => ({ name })) })
+})
+
 test('a rank that changed after the server made its list counts over the list', async () => {
   const vip = members => [{ name: 'VIP', linked: true, members }]
 
