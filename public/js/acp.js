@@ -754,6 +754,16 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       return yuuid.slice(0, 8) + '-' + yuuid.slice(8, 12) + '-' + yuuid.slice(12, 16) + '-' + yuuid.slice(16, 20) + '-' + yuuid.slice(20, 32)
     }
 
+    // A user's picture, or the letter on a colour that the forum shows for
+    // those without one.
+    function userPicture (user) {
+      if (user.picture) return $('<img class="userpic" width="40" height="40" alt="">').attr('src', user.picture)
+
+      return $('<span class="userpic d-inline-flex align-items-center justify-content-center text-white" aria-hidden="true"></span>')
+        .css({ width: 40, height: 40, backgroundColor: user['icon:bgColor'] || '#aaa' })
+        .text(user['icon:text'] || '?')
+    }
+
     // Populate tables.
     // Names, prefixes and pictures come from players and users, so they are
     // set as text and attributes, never as HTML.
@@ -761,12 +771,12 @@ define('admin/plugins/minecraft-integration', ['settings', 'translator', 'alerts
       if (err) return log(err)
 
       users.forEach(user => {
-        const $row = $('<tr><td class="compact no-break"><a target="_blank"><img class="userpic" width="40px" height="40px">&nbsp;&nbsp;<span></span></a></td><td></td><td class="compact"><button type="button" class="btn btn-danger mi-btn-delete-user">Unlink</button></td></tr>')
+        const $row = $('<tr><td class="compact no-break"><a target="_blank"><span class="mi-user-picture"></span>&nbsp;&nbsp;<span class="mi-user-name"></span></a></td><td></td><td class="compact"><button type="button" class="btn btn-danger mi-btn-delete-user">Unlink</button></td></tr>')
 
         $row.attr('data-uid', user.uid)
         $row.find('a').attr('href', config.relative_path + '/user/' + encodeURIComponent(user.userslug))
-        $row.find('img').attr('src', user.picture || '')
-        $row.find('span').text(user.username)
+        $row.find('.mi-user-picture').append(userPicture(user))
+        $row.find('.mi-user-name').text(user.username)
 
         if (Array.isArray(user.players) && user.players.length) {
           const $players = $('<table class="table table-striped table-bordered" style="margin:0"><tr><th></th><th>Name</th><th>UUID</th></tr></table>')

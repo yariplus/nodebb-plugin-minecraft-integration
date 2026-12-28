@@ -183,6 +183,7 @@
 	"error_chat_too_fast": "You are sending chat messages too quickly. Please wait a moment.",
 	"game_notifications": "Send Forum Notifications to Players in Game",
 	"help_game_notifications": "When a user gets a notification, any of their linked players who are online get a message in game. Players are also told how many unread notifications they have when they join. Requires support in the server's NodeBB Integration plugin.",
+	"game_notifications_unread_one": "You have 1 unread notification on the forum.",
 	"game_notifications_unread": "You have %1 unread notifications on the forum.",
 	"online": "Online",
 	"offline": "Offline",

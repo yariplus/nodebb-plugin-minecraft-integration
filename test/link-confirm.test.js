@@ -88,3 +88,26 @@ test('a key past its hour does not link, though the database still has it', asyn
   assert.match(await confirm(9, 'k5'), /\/user\/user9\/minecraft/)
   assert.deepStrictEqual(playersOf(9), [B])
 })
+
+test('confirming a player that is linked already keeps the link, whatever the limits are now', async () => {
+  settings.allowSharedPlayers = 1
+  settings.maxPlayersPerUser = 0
+  db.setObject('mi:playerkey:k10', { id: A, name: 'Alice' })
+  db.setObject('mi:playerkey:k11', { id: B, name: 'Bob' })
+  await h.tick()
+  await confirm(10, 'k10')
+  await h.tick()
+  await confirm(10, 'k11')
+  const before = new Map(db.store.get('uid:10:yuuids'))
+  assert.strictEqual(before.size, 2)
+
+  // Fewer players than the user has, and A is another user's too.
+  settings.allowSharedPlayers = 0
+  settings.maxPlayersPerUser = 1
+  db.setObject('mi:playerkey:k12', { id: A, name: 'Alice' })
+  await h.tick()
+
+  assert.match(await confirm(10, 'k12'), /\/user\/user10\/minecraft$/)
+  assert.deepStrictEqual(db.store.get('uid:10:yuuids'), before)
+  assert.strictEqual(db.store.has('mi:playerkey:k12'), false)
+})

@@ -43,3 +43,12 @@ test('warns once that a server is not connected, and logs when it connects', asy
   await cycle(); await cycle()
   assert.strictEqual(messages().filter(m => m.includes('is not connected')).length, 1)
 })
+
+test('times are numbers, also from Redis, which stores them as text', async () => {
+  db.setObject('mi:server:0', { timestamp: '1798357560000', lastPing: '1798357595257' })
+  await h.tick()
+
+  const status = await h.call((d, n) => Servers.getServerStatus('0', n))
+  assert.strictEqual(status.timestamp, 1798357560000)
+  assert.strictEqual(status.lastPing, 1798357595257)
+})

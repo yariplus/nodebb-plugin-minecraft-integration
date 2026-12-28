@@ -70,3 +70,14 @@ test('the characters the forum writes as entities are shown as themselves', () =
   // Decoded once, and nothing that would break the line.
   assert.strictEqual(N.toPlainText('&amp;lt;b&amp;gt; &unknown; x&#10;y&#xd800;&#x110000;'), '&lt;b&gt; &unknown; xy')
 })
+
+test('one unread notification is not "1 notifications"', async () => {
+  emitted.length = 0
+  settings.gameNotifications = 1
+  stubs['./src/user'].notifications.getUnreadCount = async () => 1
+  await db.delete('mi:yuuid:aaa:join-notice')
+
+  N.onPlayerJoin('0', 'aaa', 'Notch')
+  await h.tick(300)
+  assert.deepStrictEqual(emitted.map(e => e.d.message), ['You have 1 unread notification on the forum.'])
+})
