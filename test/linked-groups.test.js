@@ -16,7 +16,8 @@ const Groups = {
   exists: async name => groups.has(name),
   getGroupData: async name => (groups.has(name) ? { name, ...groups.get(name).data } : null),
   getGroupNameByGroupSlug: async slug => [...groups.keys()].find(name => name.toLowerCase() === slug) || null,
-  create: async data => { groups.set(data.name, { data: { ...data }, members: new Set() }) },
+  // As NodeBB's, which has no use for the colours it is given.
+  create: async ({ labelColor, textColor, ...data }) => { groups.set(data.name, { data: { ...data, labelColor: '#000000', textColor: '#ffffff' }, members: new Set() }) },
   update: async (name, values) => { Object.assign(groups.get(name).data, values) },
   isMemberOfGroups: async (member, names) => names.map(name => groups.has(name) && groups.get(name).members.has(String(member))),
   isMember: async (uid, name) => groups.has(name) && groups.get(name).members.has(String(uid)),
@@ -82,6 +83,9 @@ test('linked ranks make groups, link existing ones, and never forum-power groups
 
   assert(groups.has('VIP'))
   assert.strictEqual(groups.get('VIP').data.userTitle, 'VIP')
+  assert.strictEqual(groups.get('VIP').data.labelColor, '#ffaa00')
+  assert.strictEqual(groups.get('VIP').data.textColor, '#000000')
+  assert.match(groups.get('VIP').data.description, /VIP group/)
   assert.strictEqual(groups.get('VIP').data.private, 1)
   assert.strictEqual(groups.get('VIP').data.disableJoinRequests, 1)
   // The existing group is linked, kept, and closed to join requests.

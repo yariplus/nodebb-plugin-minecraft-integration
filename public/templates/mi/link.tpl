@@ -47,10 +47,16 @@
 		<a class="btn btn-outline-secondary mi-link-cancel" href="{config.relative_path}/">Back to the forum</a>
 	</div>
 	{{{ else }}}
+	{{{ if alreadyLinked }}}
+	<p class="mi-link-note">{{tx("mi:link_already_linked")}}</p>
+	<div class="d-flex gap-2">
+		<a class="btn btn-primary" href="{config.relative_path}/user/{user.userslug}/minecraft">{{tx("mi:link_manage_players")}}</a>
+		<a class="btn btn-outline-secondary mi-link-cancel" href="{config.relative_path}/">Back to the forum</a>
+	</div>
+	{{{ else }}}
 	<p>Link this Minecraft player to the forum account <b>{user.username}</b>? If this is not your account, cancel and log in to the right one first.</p>
 	<div class="alert alert-warning mi-link-warning">{{tx("mi:link_confirm_warning")}}</div>
 
-	{{{ if alreadyLinked }}}<p class="text-muted mi-link-note">{{tx("mi:link_already_linked")}}</p>{{{ end }}}
 	{{{ if hasOtherPlayers }}}<p class="text-muted mi-link-note">{{tx("mi:link_has_other_players", linkedCount)}}</p>{{{ end }}}
 
 	<form method="post" action="{config.relative_path}/m/link/{key}" class="d-flex gap-2">
@@ -58,6 +64,7 @@
 		<button type="submit" class="btn btn-primary mi-link-confirm">Confirm</button>
 		<a class="btn btn-outline-secondary mi-link-cancel" href="{config.relative_path}/">Cancel</a>
 	</form>
+	{{{ end }}}
 	{{{ end }}}
 	{{{ end }}}
 	{{{ end }}}

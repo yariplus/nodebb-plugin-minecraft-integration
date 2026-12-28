@@ -31,7 +31,7 @@ Install **nodebb-plugin-minecraft-integration** from **Extend > Plugins** in the
    /nodebb key <API key>
    ```
 
-The server connects to the forum, and sends its status every minute and events such as joins, quits and chat as they happen. The **Servers** tab shows each server as connected, answering pings or not connected, and updates live.
+The server connects to the forum, and sends its status every minute and events such as joins, quits and chat as they happen. The **Servers** tab shows each server as connected, answering pings or not connected, and updates live. Only administrators can open the plugin's page, not other staff with the **Settings** admin privilege, because it shows the servers' API keys.
 
 ### Server settings
 
