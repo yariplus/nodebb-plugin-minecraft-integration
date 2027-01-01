@@ -17,6 +17,9 @@ stubs['./src/user'] = {
 
 const C = h.load('lib/controllers/controllers-chat')
 const W = h.load('lib/widgets/chat')
+
+// The users who send web chat have a linked player, but 11.
+for (const uid of [7, 8, 9, 10]) db.sortedSetAdd(`uid:${uid}:yuuids`, 1, `player${uid}`)
 const { getChats } = h.load('lib/chat')
 
 test('stores player, broadcast and web chat, and formats it safely', async () => {
@@ -108,4 +111,33 @@ test('banned and muted users can\'t send web chat to the game', async () => {
   // Anyone else still can.
   await h.call(C.web, { socket: { uid: 10 }, sid: 3, message: 'hi' })
   assert.strictEqual(await db.sortedSetCard('mi:server:3:chat'), 1)
+})
+
+test('users without a linked player can\'t send web chat to the game', async () => {
+  db.setObject('mi:server:4:config', { name: 'D' })
+  emitted.length = 0
+
+  await assert.rejects(h.call(C.web, { socket: { uid: 11 }, sid: 4, message: 'hi' }), /no-privileges/)
+  assert.deepStrictEqual(emitted.filter(e => e.ev === 'eventWebChat' || e.ev === 'mi.PlayerChat'), [])
+  assert.strictEqual(await db.sortedSetCard('mi:server:4:chat'), 0)
+
+  db.sortedSetAdd('uid:11:yuuids', 1, 'player11')
+  await h.call(C.web, { socket: { uid: 11 }, sid: 4, message: 'hi' })
+  assert.strictEqual(await db.sortedSetCard('mi:server:4:chat'), 1)
+})
+
+// #283: their faces are drawn from the skins the server sent.
+test('chat from a pocket server\'s player shows the face the server sent', async () => {
+  // One whose status says it is a pocket server, and one with a pocket player in its list.
+  db.setObject('mi:server:5', { pocket: '1' })
+  db.sortedSetAdd('mi:server:6:players', 0, 'PocketGuy:pocket:0000pe1')
+  await h.tick()
+  for (const sid of [5, 6]) await h.call(C.playerChat, { sid, id: '0000-pe1', name: 'PocketGuy', message: 'hi' })
+  await h.call(C.playerChat, { sid: 6, id: '069a', name: 'Notch', message: 'hi' })
+
+  const template = fs.readFileSync(path.join(h.dir, 'public/templates/partials/mi-chat-messages.tpl'), 'utf8')
+  const show = async sid => benchpress.compileRender(template, { ...(await h.call(W.render, { sid, uid: 0 })), config: { relative_path: '' } })
+
+  for (const sid of [5, 6]) assert((await show(sid)).includes('integration/pocketavatar/PocketGuy/24"'))
+  assert((await show(6)).includes('/sid/6/avatar/Notch/24"'))
 })

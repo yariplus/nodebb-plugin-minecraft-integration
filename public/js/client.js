@@ -602,6 +602,9 @@ $(() => {
       }
     })
 
+    // A server's own page, as the forum made it.
+    serverPage = $('.mi-server-page').length && ajaxify.data.hasStatus ? { ...ajaxify.data } : null
+
     // What came while the forum made this page may not be on it yet.
     const events = missedEvents || []
     missedEvents = null
@@ -613,7 +616,10 @@ $(() => {
   let missedEvents = null
   const MAX_MISSED_EVENTS = 500
 
-  $(window).on('action:ajaxify.start', () => { missedEvents = [] })
+  $(window).on('action:ajaxify.start', () => {
+    missedEvents = []
+    serverPage = null
+  })
 
   const onEvent = (name, handle) => socket.on(name, data => {
     if (missedEvents && missedEvents.length < MAX_MISSED_EVENTS) missedEvents.push({ handle, data })
@@ -635,7 +641,7 @@ $(() => {
   // shows once it has one again.
   function catchUp () {
     const sidsOf = $widgets => [...new Set($widgets.get().map(el => el.getAttribute('data-sid')))]
-    const sids = sidsOf($('.mi-container[data-widget][data-sid]'))
+    const sids = sidsOf($('.mi-container[data-widget][data-sid], .mi-server-page[data-sid]'))
 
     loadPlaceholders()
     if (!sids.length) return
@@ -659,11 +665,13 @@ $(() => {
 
   function onPlayerJoin (data) {
     addPlayer(data)
+    addPagePlayer(data)
     // updateCharts(data)
   }
 
   function onPlayerQuit (data) {
     removePlayer(data)
+    removePagePlayer(data)
     // updateCharts(data)
   }
 
@@ -672,6 +680,7 @@ $(() => {
 
     if (data.placeholders) setPlaceholders(data.sid, data.placeholders)
     setPlayers(data)
+    setPageStatus(data)
     setMapOnline(data.sid, !!data.isServerOnline)
     refreshLineGraphs(data.sid)
 
@@ -733,6 +742,120 @@ $(() => {
       .text(function (i, text) { return $(this).attr('data-offline') || text })
       $widget.find('.mc-playercount').hide()
     }
+  }
+
+  // What a server's own page shows, in the fields of buildServerPage in
+  // lib/controllers/controllers-servers.js. Null on other pages.
+  let serverPage = null
+  const isServerPage = sid => !!serverPage && String(serverPage.sid) === String(sid)
+
+  // The template prints these as they are, and older forums translate what it
+  // makes, so square brackets are escaped as well.
+  const escapeText = text => utils.escapeHTML(String(text || '')).replace(/\[/g, '&lsqb;').replace(/\]/g, '&rsqb;')
+
+  const pagePlayer = player => ({
+    id: escapeText(player.id),
+    name: escapeText(player.name),
+    afk: player.afk === true,
+    pocket: String(player.id).startsWith('pocket:'),
+  })
+
+  // A quit has the id in lower case, whatever the status had.
+  const isSameId = (a, b) => a.toLowerCase() === b.toLowerCase()
+
+  // What the status doesn't have stays as it was, as in the widgets.
+  function setPageStatus (data) {
+    if (!isServerPage(data.sid)) return
+
+    Object.assign(serverPage, {
+      isServerOnline: !!data.isServerOnline,
+      onlinePlayers: data.onlinePlayers || 0,
+      maxPlayers: data.maxPlayers || 0,
+      players: (data.players || []).filter(player => player && player.name).map(pagePlayer),
+    })
+    if (data.motd && typeof data.motdHTML === 'string') serverPage.motd = data.motdHTML
+    if (data.version && data.version !== 'unknown') serverPage.version = escapeText(data.version)
+    if (Array.isArray(data.pluginList)) {
+      serverPage.pluginList = data.pluginList.filter(plugin => plugin && plugin.name)
+        .map(plugin => ({ name: escapeText(plugin.name), version: escapeText(plugin.version) }))
+    }
+    if (data.address) {
+      const $page = $('.mi-server-page')
+      $page.find('.card-body .mi-serveraddress').first().text(data.address)
+      $page.find('.card-body .mi-serveraddresscopy').first().attr('data-clipboard-text', data.address)
+    }
+
+    showServer()
+  }
+
+  function addPagePlayer ({ sid, player, onlinePlayers }) {
+    if (!isServerPage(sid)) return
+
+    const added = pagePlayer(player)
+    const listed = serverPage.players.some(({ id }) => isSameId(id, added.id))
+    // In the forum's order, by name and id.
+    const key = ({ name, id }) => `${name}:${id}`
+    if (!listed) serverPage.players = [...serverPage.players, added].sort((a, b) => (key(a) < key(b) ? -1 : 1))
+
+    setPageCount(onlinePlayers, listed ? 0 : 1)
+  }
+
+  function removePagePlayer ({ sid, player, onlinePlayers }) {
+    if (!isServerPage(sid)) return
+
+    const gone = escapeText(player.id)
+    const before = serverPage.players.length
+    serverPage.players = serverPage.players.filter(({ id }) => !isSameId(id, gone))
+
+    setPageCount(onlinePlayers, serverPage.players.length - before)
+  }
+
+  function setPageCount (onlinePlayers, change) {
+    serverPage.onlinePlayers = onlinePlayers !== undefined ? onlinePlayers : Math.max(0, (parseInt(serverPage.onlinePlayers, 10) || 0) + change)
+    showServer()
+  }
+
+  // Draws the server's card again, and puts in the parts that changed. Once
+  // for what comes close together, such as many players joining.
+  let showingServer = null
+  let drawings = 0
+
+  function showServer () {
+    if (!showingServer) showingServer = setTimeout(drawServer, 200)
+  }
+
+  function drawServer () {
+    showingServer = null
+
+    const shown = serverPage
+    if (!shown) return
+    const drawing = ++drawings
+    const $parts = $('.mi-server-page [data-mi-part]')
+    // A forum that was updated without a build has the old page.
+    if (!$parts.length) return
+
+    app.parseAndTranslate('partials/mi-server-card', { ...shown }, $card => {
+      // Another page by now, or a newer drawing.
+      if (serverPage !== shown || drawing !== drawings) return
+
+      const $new = $('<div></div>').append($card)
+
+      $parts.each((i, part) => {
+        const fresh = $new.find(`[data-mi-part="${part.getAttribute('data-mi-part')}"]`)[0]
+        if (!fresh || fresh.innerHTML === part.innerHTML) return
+
+        // The players who stay keep their elements, so that their pictures
+        // don't load again.
+        const kept = new Map($(part).find('.mi-server-player').get().map(el => [el.outerHTML, el]))
+        $(fresh).find('.mi-server-player').each((i, el) => {
+          const same = kept.get(el.outerHTML)
+          if (same) el.replaceWith(same)
+        })
+
+        part.replaceChildren(...fresh.childNodes)
+        if (part.getAttribute('data-mi-part') === 'version') $(part).closest('tr').prop('hidden', !shown.version)
+      })
+    })
   }
 
   // What a page opened while the server was offline doesn't have yet, and what

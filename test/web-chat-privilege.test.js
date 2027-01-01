@@ -45,6 +45,7 @@ test('the defaults are given once, to verified users and global moderators', asy
 
 test('a user without the privilege cannot send web chat', async () => {
   db.setObject('mi:server:0:config', { name: 'S' })
+  for (const uid of [5, 6]) db.sortedSetAdd(`uid:${uid}:yuuids`, 1, `abc${uid}`)
   privileges.denied.add(5)
 
   await assert.rejects(h.call(C.web, { socket: { uid: 5 }, sid: 0, message: 'hello' }), /no-privileges/)
