@@ -24,7 +24,7 @@ A server is named by its id (`sid/0`) or by its slug (`server/survival`). Every 
 | `/sid/:sid` or `/sid/:sid/status` | In `data`: the server's current status, see below. Without `/api` in front, this address is the server's page. An unknown server gives a 404. |
 | `/sid/:sid/pings` | In `data`: the last 30 stored pings, newest first. |
 | `/sid/:sid/pings/:last` | In `data`: the last `:last` stored pings, at most 1440. Only the newest 30 list their players, see below. |
-| `/sid/:sid/plugins` | In `data`: the server's plugin list, unless the server is set to hide it. |
+| `/sid/:sid/plugins` | In `data`: the server's plugin list, with those of the servers behind it if it is a proxy, unless the server is set to hide it. |
 | `/sid/:sid/chat` | The data of the server's chat page, not wrapped in `data`: `{sid, chats, title, height, showAvatars, showTimes, showBroadcasts, user}`, with the last 50 messages in `chats`. Without `/api` in front, this address is the chat page. An unknown server gives a 404. |
 | `/sid/:sid/chat/:chats` | In `data`: `{sid, chats}`, the last `:chats` stored messages, at most 200. The newest 200 messages are kept. |
 | `/sid/:sid/ranks` | In `data`: the server's permission groups with their members: `[{name, members: [{id, name}], memberCount}]`. Empty until the server has sent them with `/nodebb syncgroups`. Without `/api` in front, this address is a page that lists them. |
@@ -97,7 +97,7 @@ A server behind a proxy that shares the proxy's API key sends, each minute, the 
 { "date": 1796966597294, "id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch", "message": "hello" }
 ```
 
-`date` is the time in milliseconds the server sent with the message, or the time the forum received it when the server sent none or one more than a day from the forum's clock.
+A message from a player of a pocket server also has `pocket`. `date` is the time in milliseconds the server sent with the message, or the time the forum received it when the server sent none or one more than a day from the forum's clock.
 
 ## Players
 

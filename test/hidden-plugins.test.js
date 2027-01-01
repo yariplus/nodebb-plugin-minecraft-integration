@@ -33,3 +33,17 @@ test('a server that shows its plugins lists them', async () => {
   const list = await h.call((d, n) => Servers.getServerPlugins('0', n))
   assert.deepStrictEqual(list.map(plugin => plugin.name), ['LuckPerms'])
 })
+
+// #282
+test('the plugin list route has the plugins of the servers behind a proxy', async () => {
+  await h.call((d, n) => Servers.setBackendStatus('0', 'b', { server: 'lobby', plugins: [{ name: 'Essentials', version: '2' }, { name: 'LuckPerms', version: '5' }] }, n))
+  db.setObjectField('mi:server:0', 'lastPing', Date.now())
+  await h.tick()
+
+  const list = () => h.call((d, n) => Servers.getServerPlugins('0', n))
+  assert.deepStrictEqual((await list()).map(plugin => plugin.name), ['Essentials', 'LuckPerms'])
+
+  db.setObjectField('mi:server:0:config', 'hidePlugins', '1')
+  await h.tick()
+  assert.deepStrictEqual(await list(), [])
+})

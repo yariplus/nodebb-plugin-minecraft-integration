@@ -369,12 +369,65 @@
   white-space: nowrap;
 }
 
-.mi-full-width {
-  width: 100%;
-}
-
 #miTablePlayers td, .miTablePlayers td {
   vertical-align: middle;
+}
+
+// The linked players on the account page. The id is long and has no spaces.
+.mi-players-table {
+  .mi-player-cell {
+    min-width: 11rem;
+
+    > img {
+      float: left;
+    }
+
+    > div {
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .mi-player-actions button {
+    white-space: nowrap;
+  }
+
+  // Without room for the columns, each player's are below each other.
+  @media (max-width: 991.98px) {
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: block;
+      position: relative;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    td {
+      display: block;
+      padding-top: 0.125rem;
+      padding-bottom: 0.125rem;
+      border: 0;
+
+      &[data-label]::before {
+        content: attr(data-label) ": ";
+        opacity: 0.75;
+      }
+
+      // The star of the primary player, in the corner.
+      &:first-child {
+        position: absolute;
+        right: 0;
+      }
+
+      // Nothing was sent for it.
+      &:not([class], [data-label]) {
+        display: none;
+      }
+    }
+  }
 }
 
 .mi-link-page {

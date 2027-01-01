@@ -40,6 +40,10 @@ test('players the server reports as away are marked afk', async () => {
   assert.match(html, /title="jeb_"[^>]*class="mi-avatar not-responsive"/)
 })
 
+// The page with its card in place, as NodeBB builds it.
+const readTemplate = name => fs.readFileSync(path.join(h.dir, `public/templates/${name}.tpl`), 'utf8')
+const serverTemplate = () => readTemplate('mi/server').replace('<!-- IMPORT partials/mi-server-card.tpl -->', () => readTemplate('partials/mi-server-card'))
+
 test('the server page marks away players', async () => {
   const page = await new Promise((resolve, reject) => {
     C.getstatus({ params: { sid: '30' } }, { render: (template, data) => resolve(data) }, reject)
@@ -48,7 +52,7 @@ test('the server page marks away players', async () => {
 
   // NodeBB's tx helper translates as the page renders. Here it leaves the key, to be checked.
   benchpress.registerHelper('tx', key => `[[${key}]]`)
-  const html = await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/mi/server.tpl'), 'utf8'), page)
+  const html = await benchpress.compileRender(serverTemplate(), page)
   assert.match(html, /mi-afk[^>]*>\s*<img[^>]*avatar\/Notch[\s\S]*?<bdi>Notch<\/bdi> <span class="opacity-75">\(\[\[mi:afk\]\]\)<\/span>/)
   assert(!/jeb_<\/bdi> <span class="opacity-75">/.test(html))
 })
@@ -59,7 +63,7 @@ test('brackets in what the server page shows stay brackets', async () => {
   const page = await new Promise((resolve, reject) => {
     C.getstatus({ params: { sid: '32' } }, { render: (template, data) => resolve(data) }, reject)
   })
-  const html = (await benchpress.compileRender(fs.readFileSync(path.join(h.dir, 'public/templates/mi/server.tpl'), 'utf8'), page))
+  const html = (await benchpress.compileRender(serverTemplate(), page))
   assert(!html.includes('&amp;'), html)
   // As a browser shows it.
   const shown = html.replace(/&lsqb;/g, '[').replace(/&rsqb;/g, ']')
@@ -74,4 +78,16 @@ test('players from a server that does not send afk are not away', async () => {
 
   const st = await status('31')
   assert.deepStrictEqual(st.players.map(player => player.afk), [false])
+})
+
+// #283
+test('the server page shows the faces a pocket server sent', async () => {
+  db.setObject('mi:server:33:config', { name: 'P', address: 'x' })
+  await h.call(C.status, { sid: '33', timestamp: Date.now(), pocket: true, players: [{ id: '0000-pe1', name: 'PocketGuy' }], plugins: [], mods: [] })
+  db.setObjectField('mi:server:33', 'lastPing', Date.now())
+  const page = await new Promise((resolve, reject) => {
+    C.getstatus({ params: { sid: '33' } }, { render: (template, data) => resolve(data) }, reject)
+  })
+  const html = await benchpress.compileRender(serverTemplate(), page)
+  assert(html.includes('/pocketavatar/PocketGuy/64"'), html)
 })
